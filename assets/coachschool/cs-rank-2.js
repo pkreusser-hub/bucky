@@ -73,7 +73,7 @@
     ] });
   P('r2-def', { name: 'Nickel', formation: 'gun-2x2', defense: 'c3-nickel', teams: { off: 'MIA', def: 'BAL' }, home: 'def', hash: 'R', spot: 38, to: 'H', throwT: 1.1, catchT: 1.8,
     callouts: [
-      { t: -1.0, focus: ['H', 'Y'], text: 'Three receivers: 11 personnel.' },
+      { t: -1.0, focus: ['X', 'Z', 'H'], text: 'One back, one tight end, three wide receivers: 11 personnel.' },
       { t: -0.6, focus: 'NB', text: 'So the defense brings in a fifth defensive back, the nickel back.' },
       { t: -0.2, focus: ['MIKE', 'WILL'], text: 'Four linemen, two linebackers, five DBs: a 4-2-5.' },
     ] });
@@ -199,7 +199,7 @@
           [['QB', 'FB', 'RB'], 'In the I-formation the quarterback is under center, with the fullback and the tailback stacked in a line behind him.'],
           ['RB', 'Coaches build it for a downhill run game, running straight at the defense.']), 'r2-v-iform'),
         onPlay(card('Singleback and Ace', ['form:single'],
-          ['RB', 'Singleback means one back, about 6 or 7 yards behind a quarterback under center.'],
+          ['RB', 'Singleback means one back, about 6 or 7 yards deep, behind a quarterback under center.'],
           [['U', 'Y'], 'The Ace is a singleback formation with two tight ends.'],
           [['X', 'Z'], 'Here both tight ends are the ends of the line, so both wide receivers stand off it: a receiver on the line outside a tight end would cover him up and make him ineligible.']), 'r2-v-ace'),
         onPlay(card('Shotgun', ['form:gun'],
@@ -249,7 +249,7 @@
         card('Counting receivers', ['set:numbers'],
           ['Z', 'Receivers are numbered from the outside in on each side: #1 is the widest, #2 next, #3 next.'],
           [['H', 'Y'], 'In this trips right, Z is #1, H is #2 and Y is #3.'],
-          ['db', 'Defenses and pass plays call receivers by these numbers, not by their names.']),
+          ['db', 'Defenses, and many pass plays, count receivers by these numbers instead of by name.']),
       ],
       walk: [
         { prompt: 'Count from the outside in on the right. Tap #1.', look: ['los'], find: { num: 1, side: 'R' }, answer: 'Z' },
@@ -260,7 +260,7 @@
         tap('r2-u3-p2', 'r2-trips', 'Tap #2 on the right.', { num: 2, side: 'R' }, 'H', ['set:numbers'], 'From the outside in: Z is #1, H is #2.'),
         place('r2-u3-p3', 'r2-v-trips', 'Make this trips right: drag H, the slot, to his spot.', 'H', { x: 15, y: -1 }, ['set:count'], 'Trips right puts three receivers on the right: H stands between Z and Y, a yard off the line.', { zoom: ['receivers'], trap: { H: 'H~mirror' } }),
         choice('r2-u3-p4', 'r2-v-gun', 'What receiver set is this?', 'set', SETS, 0, ['set:count'], 'Two receivers on each side: 2x2.'),
-        choice('r2-u3-p5', 'r2-v-bunch', 'What receiver set is this?', 'set', SETS, 2, ['set:bunch'], 'Three receivers packed in a tight triangle: bunch.'),
+        choice('r2-u3-p5', 'r2-v-bunch', 'Three receivers on the right, packed in a tight triangle. What is this set called?', 'set', SETS.filter(([, v]) => v !== '3x1'), 1, ['set:bunch'], 'It is three and one, and packed this tight it has its own name: bunch.'),
         choice('r2-u3-p6', 'r2-v-empty-m', 'What receiver set is this?', 'set', SETS, 3, ['set:empty'], 'Nobody beside or behind the quarterback, five receivers out: empty.'),
         choice('r2-u3-p7', 'r2-v-gun', 'What number is the ringed receiver?', 'recNum', NUMS, 1, ['set:numbers'], 'On the right, Z is the widest (#1) and Y is next (#2).', { of: 'Y', focus: ['Y'] }),
         tap('r2-u3-p8', 'r2-v-empty-m', 'Tap #3 on the left.', { num: 3, side: 'L' }, 'Y', ['set:numbers', 'set:empty'], 'Count from the sideline in: Z is #1, the back is #2 and Y is #3.'),
@@ -272,12 +272,12 @@
       cards: [
         card('Shift', ['move:shift'],
           ['backs', 'Before the snap an offense can change its look.'],
-          ['line', 'A shift is two or more players changing position before the snap.'],
+          ['line', 'A shift is two or more players changing position at the same time before the snap.'],
           ['line', 'After a shift, all 11 must be set, standing still, for at least one full second.']),
         card('Motion', ['move:motion'],
           ['Z', 'Motion is one player moving at the snap.'],
           ['Z', 'He must be a backfield player, off the line, and he may not be moving toward the opponent\'s goal line when the ball is snapped.'],
-          ['X', 'Only one player may be in motion, so a man on the line like X never can be.']),
+          ['X', 'A man on the line like X may not be in motion at the snap, and only one player may be in motion at a time.']),
         card('Why move', ['move:motion'],
           ['Z', 'Motion can change the formation\'s strength.'],
           ['db', 'It also changes leverage, which side of a receiver his defender lines up on.'],
@@ -293,7 +293,7 @@
         tap('r2-u4-p3', 'r2-v-iform', 'Tap the receiver who may go in motion.', { onLine: false, pos: ['WR', 'TE'] }, 'Z', ['move:motion'], 'X and the tight end are on the line. Z is the only receiver off it.'),
         choice('r2-u4-p4', 'r2-v-iform', 'How many players may be in motion at the snap?', 'fact', [['One', 1], ['Two', 2], ['Three', 3], ['Any number', 'any']], 0, ['move:motion'], 'Only one player may be in motion.', { truth: 1, src: 'facts A, rank 2, Shift vs motion' }),
         choice('r2-u4-p5', 'r2-v-pistol', 'At the snap, a man in motion may not be moving which way?', 'fact', [['Toward the opponent\'s goal line', 'forward'], ['Across the field', 'across'], ['Back, away from the line', 'back']], 0, ['move:motion'], 'He may move across or back, but not toward the opponent\'s goal line.', { truth: 'forward', src: 'facts A, rank 2, Shift vs motion' }),
-        choice('r2-u4-p6', 'r2-v-pistol', 'Two receivers change places before the snap. What is that called?', 'fact', [['A shift', 'shift'], ['Motion', 'motion'], ['An audible', 'audible']], 0, ['move:shift'], 'Two or more players changing position before the snap is a shift. Then all 11 must be set for a second.', { truth: 'shift', src: 'facts A, rank 2, Shift vs motion' }),
+        choice('r2-u4-p6', 'r2-v-pistol', 'Two receivers change places at the same time before the snap. What is that called?', 'fact', [['A shift', 'shift'], ['Motion', 'motion'], ['An audible', 'audible']], 0, ['move:shift'], 'Two or more players changing position at the same time is a shift. Then all 11 must be set for a second.', { truth: 'shift', src: 'facts A, rank 2, Shift vs motion' }),
         tap('r2-u4-p7', 'r2-v-trips-m', 'Tap the one player on the right who may go in motion.', { side: 'R', onLine: false, team: 'off' }, 'RB', ['move:motion'], 'The running back is a backfield player, so he may go in motion. X, the only receiver on the right, is on the line.'),
       ],
     },
@@ -319,7 +319,7 @@
           [['NB', 'DIME'], 'Against 10 personnel, four wide receivers, the common answer is nickel or dime.']), 'r2-v-dime'),
         card('Matching personnel', ['dpk:match'],
           [['H', 'Y'], 'The defense substitutes to match the offense\'s personnel.'],
-          ['NB', 'Against 11 personnel and its three receivers, the common answer is nickel.'],
+          ['NB', 'Against 11 personnel and its three wide receivers, the common answer is nickel.'],
           ['dl', 'Against 21, two backs and a tight end, it is base.']),
       ],
       walk: [
@@ -365,20 +365,20 @@
           // DT-L 26.17, the center's left shade -> left A; DT-R 28.67, outside the RG (28.17) -> right B; DE-R 30.17,
           // outside the RT (29.67), inside the tight end (31.17) -> right C.
           { 'DE-L': 'C-gap-L', 'DT-L': 'A-gap-L', 'DT-R': 'B-gap-R', 'DE-R': 'C-gap-R' }, ['gap:fit'], 'Each lineman stands in the gap on the side he is shaded to: left C, left A, right B, right C.'),
-        choice('r2-u6-p2', 'r2-gaps', 'Which gap is the 6 hole?', 'hole', gapOpts('C-gap-L', 'B-gap-R', 'C-gap-R', 'D-gap-R'), 2, ['gap:holes'], 'Even holes are on the right: 2 A, 4 B, 6 C. The 6 hole is the right C gap.', { hole: 6 }),
+        choice('r2-u6-p2', 'r2-gaps', 'In Coach School, which gap is the 6 hole?', 'hole', gapOpts('C-gap-L', 'B-gap-R', 'C-gap-R', 'D-gap-R'), 2, ['gap:holes'], 'Even holes are on the right: 2 A, 4 B, 6 C. The 6 hole is the right C gap.', { hole: 6 }),
         fit('r2-u6-p3', 'r2-v-under', 'A 4-3 Under. Connect each defensive lineman to the gap he stands in.', ['DE-L', 'DT-L', 'NT', 'DE-R'],
           // By hand (1d Under vs singleback): DE-L 22.67, outside the LT -> left C; DT-L 24.67, outside the LG
           // (25.17) -> left B; NT 27.17, the center's right shade -> right A; DE-R 30.17 -> right C.
-          { 'DE-L': 'C-gap-L', 'DT-L': 'B-gap-L', NT: 'A-gap-R', 'DE-R': 'C-gap-R' }, ['gap:fit'], 'In the Under the nose shades to the strong side, into the right A gap, and the 3 technique goes weak, into the left B gap.'),
-        choice('r2-u6-p4', 'r2-v-under', 'What number is the left B gap?', 'holeNum', [['2', 2], ['3', 3], ['4', 4], ['5', 5]], 1, ['gap:holes'], 'Odd numbers on the left, from the center out: 1 is A, 3 is B.', { gap: 'B-gap-L' }),
-        choice('r2-u6-p5', 'r2-v-under', 'Which gap is the 1 hole?', 'hole', gapOpts('A-gap-L', 'A-gap-R', 'B-gap-L', 'D-gap-L'), 0, ['gap:holes'], 'The 1 is the first hole on the left: the left A gap.', { hole: 1 }),
+          { 'DE-L': 'C-gap-L', 'DT-L': 'B-gap-L', NT: 'A-gap-R', 'DE-R': 'C-gap-R' }, ['gap:fit'], 'In the Under the nose shades to the strong side, into the right A gap, and the other tackle lines up on the weak side, in the left B gap.'),
+        choice('r2-u6-p4', 'r2-v-under', 'In Coach School, what number is the left B gap?', 'holeNum', [['2', 2], ['3', 3], ['4', 4], ['5', 5]], 1, ['gap:holes'], 'Odd numbers on the left, from the center out: 1 is A, 3 is B.', { gap: 'B-gap-L' }),
+        choice('r2-u6-p5', 'r2-v-under', 'In Coach School, which gap is the 1 hole?', 'hole', gapOpts('A-gap-L', 'A-gap-R', 'B-gap-L', 'D-gap-L'), 0, ['gap:holes'], 'The 1 is the first hole on the left: the left A gap.', { hole: 1 }),
         fit('r2-u6-p6', 'r2-v-nickel-m', 'No tight end on the line here. Connect each defensive lineman to the gap he stands in.', ['DE-L', 'DT-L', 'DT-R', 'DE-R'],
           // By hand (1e nickel, mirrored with the 2x2 left; the ball on the left hash shifts everyone alike):
           // mirrored, the 3 technique is outside the LG -> left B, the 1 is on the center's right -> right A,
           // the ends are outside the tackles with no tight end inline -> left C and right C.
           { 'DE-L': 'C-gap-L', 'DT-L': 'B-gap-L', 'DT-R': 'A-gap-R', 'DE-R': 'C-gap-R' }, ['gap:fit', 'gap:letters'], 'With no tight end inline, the C gap is just outside each tackle, and both ends stand there.'),
         choice('r2-u6-p7', 'r2-v-over', 'Does every team number its holes the same way?', 'fact', [['Yes, it is a rule', 'yes'], ['No, it varies by team', 'no']], 1, ['gap:holes'], 'It varies: some teams number over the players, or switch the sides. Even right, odd left is Coach School\'s system.', { truth: 'no', src: 'facts B 8, Hole numbering' }),
-        choice('r2-u6-p8', 'r2-v-over', 'What number is the right D gap?', 'holeNum', [['6', 6], ['7', 7], ['8', 8]], 2, ['gap:holes', 'gap:letters'], 'The D gap is outside the tight end, the fourth hole out: on the right that is 8.', { gap: 'D-gap-R' }),
+        choice('r2-u6-p8', 'r2-v-over', 'In Coach School, what number is the right D gap?', 'holeNum', [['6', 6], ['7', 7], ['8', 8]], 2, ['gap:holes', 'gap:letters'], 'The D gap is outside the tight end, the fourth hole out: on the right that is 8.', { gap: 'D-gap-R' }),
       ],
     },
     /* ── 7. reading a huddle call ── */
@@ -386,10 +386,11 @@
       id: 'r2-u7', title: 'The huddle call', blurb: 'Formation, motion, play, snap count: reading a call.', play: 'r2-call',
       cards: [
         card('A play call', ['call:order'],
-          ['backs', 'A play call is an ordered list: the formation, then any shift or motion, then the play, then the snap count.'],
+          ['backs', 'A play call is an ordered list. In Coach School, and on many teams, it goes: the formation, then any shift or motion, then the play, then the snap count.'],
           [['QB', 'RB'], 'This one reads "I right, 26 Power, on two".'],
-          ['Y', '"I right" is the formation: the I-formation, with the tight end on the right.'],
-          ['C', '"On two" is the snap count: the ball is snapped on the second "hut".']),
+          // One sentence for the formation and the snap count, so the card stays at 4 with the
+          // Coach School qualifier the rules review added to the first bubble.
+          [['Y', 'C'], '"I right" is the formation, the I with the tight end on the right, and "on two" is the snap count: the ball is snapped on the second "hut".']),
         card('The back and the hole', ['call:digits'],
           ['RB', 'In Coach School the first digit of a run call is the back who carries: 1 is the quarterback, 2 the tailback, 3 the fullback.'],
           [['RT', 'Y'], 'The second digit is the hole, so 26 sends the tailback to the 6 hole, the right C gap.'],
@@ -401,17 +402,17 @@
       ],
       walk: [
         { prompt: 'The call is 26 Power. Tap the back who carries the ball.', look: ['QB'], find: { role: 'RB' }, answer: 'RB' },
-        { prompt: 'The 6 hole is just outside which lineman? Tap him.', look: ['ol'], find: { role: 'RT' }, answer: 'RT' },
+        { prompt: 'In Coach School, the 6 hole is just outside which lineman? Tap him.', look: ['ol'], find: { role: 'RT' }, answer: 'RT' },
       ],
       puzzles: [
         tap('r2-u7-p1', 'r2-call', 'The call is 26 Power. Tap the back who carries the ball.', { role: 'RB' }, 'RB', ['call:digits'], 'The 2 is the tailback, the deep back in the I.'),
-        choice('r2-u7-p2', 'r2-call', 'In "26 Power", which gap is the 6 hole?', 'hole', gapOpts('C-gap-L', 'B-gap-R', 'C-gap-R', 'D-gap-R'), 2, ['call:digits', 'gap:holes'], 'Even is right: 2 A, 4 B, 6 C. The tailback runs at the right C gap.', { hole: 6 }),
+        choice('r2-u7-p2', 'r2-call', 'In Coach School\'s "26 Power", which gap is the 6 hole?', 'hole', gapOpts('C-gap-L', 'B-gap-R', 'C-gap-R', 'D-gap-R'), 2, ['call:digits', 'gap:holes'], 'Even is right: 2 A, 4 B, 6 C. The tailback runs at the right C gap.', { hole: 6 }),
         choice('r2-u7-p3', 'r2-v-iform-m', 'A run call starts with 3. In Coach School, who carries?', 'backDigit', [['The quarterback', 'QB'], ['The tailback', 'RB'], ['The fullback', 'FB']], 2, ['call:digits'], 'In Coach School 1 is the quarterback, 2 the tailback, 3 the fullback.', { digit: 3 }),
-        tap('r2-u7-p4', 'r2-v-iform-m', 'The call is 32. Tap the back who carries the ball.', { role: 'FB' }, 'FB', ['call:digits'], 'The 3 is the fullback, the back in front.'),
-        choice('r2-u7-p5', 'r2-v-iform-m', 'In a play call, what comes first?', 'fact', [['The formation', 'formation'], ['The play', 'play'], ['The snap count', 'snap'], ['The motion', 'motion']], 0, ['call:order'], 'Formation first, then any shift or motion, then the play, then the snap count.', { truth: 'formation', src: 'facts A, rank 2, Reading a huddle call' }),
+        tap('r2-u7-p4', 'r2-v-iform-m', 'The call is 32. Tap the back who carries the ball.', { role: 'FB' }, 'FB', ['call:digits'], 'In Coach School the 3 is the fullback, the back in front.'),
+        choice('r2-u7-p5', 'r2-v-iform-m', 'In a Coach School play call, what comes first?', 'fact', [['The formation', 'formation'], ['The play', 'play'], ['The snap count', 'snap'], ['The motion', 'motion']], 0, ['call:order'], 'Formation first, then any shift or motion, then the play, then the snap count.', { truth: 'formation', src: 'facts A, rank 2, Reading a huddle call' }),
         choice('r2-u7-p6', 'r2-v-trips', 'The call ends "on two". When is the ball snapped?', 'fact', [['On the second "hut"', 'hut2'], ['With two seconds left on the play clock', 'clock2'], ['After two players go in motion', 'motion2']], 0, ['call:order'], 'On two: the ball is snapped on the second "hut".', { truth: 'hut2', src: 'facts A, rank 2, Reading a huddle call' }),
         choice('r2-u7-p7', 'r2-v-trips', 'The call starts "Gun Trips Right". What receiver set is that?', 'set', SETS, 1, ['call:order', 'set:count'], 'Trips is 3x1: three receivers on the right, and here they are.'),
-        choice('r2-u7-p8', 'r2-v-trips', 'In "23", which gap does the tailback run at?', 'hole', gapOpts('A-gap-L', 'B-gap-L', 'B-gap-R', 'C-gap-L'), 1, ['call:digits', 'gap:holes'], 'Odd is left: 1 A, 3 B. The 3 hole is the left B gap.', { hole: 3 }),
+        choice('r2-u7-p8', 'r2-v-trips', 'In Coach School\'s "23", which gap does the tailback run at?', 'hole', gapOpts('A-gap-L', 'B-gap-L', 'B-gap-R', 'C-gap-L'), 1, ['call:digits', 'gap:holes'], 'Odd is left: 1 A, 3 B. The 3 hole is the left B gap.', { hole: 3 }),
       ],
     },
   ];
@@ -431,10 +432,10 @@
     g('r2-u4', choice('r2-gd-10', 'r2-g-1', 'How many players may be in motion at the snap?', 'fact', [['One', 1], ['Two', 2], ['Any number', 'any']], 0, ['move:motion'], 'Only one.', { truth: 1, src: 'facts A, rank 2, Shift vs motion' })),
     g('r2-u5', choice('r2-gd-11', 'r2-g-1', 'What defense is this?', 'defense', DEFS, 1, ['dpk:base'], 'Three down linemen and four linebackers: a 3-4.')),
     g('r2-u5', choice('r2-gd-12', 'r2-g-4', 'What defense is this?', 'defense', DEFS, 3, ['dpk:sub'], 'Six defensive backs: dime.')),
-    g('r2-u5', choice('r2-gd-13', 'r2-g-2', 'The offense sends in 11 personnel. What is the defense\'s common answer?', 'persAnswer', [['Base', 'base'], ['Nickel', 'nickel'], ['Nickel or dime', 'nickel or dime']], 1, ['dpk:match'], 'Three receivers: nickel.', { code: '11' })),
+    g('r2-u5', choice('r2-gd-13', 'r2-g-2', 'The offense sends in 11 personnel. What is the defense\'s common answer?', 'persAnswer', [['Base', 'base'], ['Nickel', 'nickel'], ['Nickel or dime', 'nickel or dime']], 1, ['dpk:match'], 'Three wide receivers: nickel.', { code: '11' })),
     g('r2-u6', fit('r2-gd-14', 'r2-g-3', 'Connect each defensive lineman to the gap he stands in.', ['DE-L', 'DT-L', 'DT-R', 'DE-R'],
       { 'DE-L': 'C-gap-L', 'DT-L': 'A-gap-L', 'DT-R': 'B-gap-R', 'DE-R': 'C-gap-R' }, ['gap:fit'], 'Each lineman stands in the gap on the side he is shaded to.')),
-    g('r2-u6', choice('r2-gd-15', 'r2-g-5', 'Which gap is the 4 hole?', 'hole', gapOpts('B-gap-L', 'A-gap-R', 'B-gap-R', 'C-gap-R'), 2, ['gap:holes'], 'Even is right: 2 A, 4 B.', { hole: 4 })),
+    g('r2-u6', choice('r2-gd-15', 'r2-g-5', 'In Coach School, which gap is the 4 hole?', 'hole', gapOpts('B-gap-L', 'A-gap-R', 'B-gap-R', 'C-gap-R'), 2, ['gap:holes'], 'Even is right: 2 A, 4 B.', { hole: 4 })),
     g('r2-u7', choice('r2-gd-16', 'r2-g-3', 'A run call starts with 2. In Coach School, who carries?', 'backDigit', [['The quarterback', 'QB'], ['The tailback', 'RB'], ['The fullback', 'FB']], 1, ['call:digits'], '2 is the tailback.', { digit: 2 })),
   ];
 

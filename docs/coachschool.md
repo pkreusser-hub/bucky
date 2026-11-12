@@ -442,3 +442,25 @@ the full-library entry: the six runs are PLAYS, one per scheme (`RUN_SCHEMES[s].
   not shown); the sheet's huddle example "Gun Trips Right, Z Jet" puts Z in motion though 1b has Z on
   the line in gun trips (not used); "rub" (bunch) is undefined; bunch receiver numbering; a gap
   focus token for cards (cards point at the two linemen with the letters drawn).
+
+## 2026-11-12 — Fable 5.2 rules review of rank 2, applied
+
+- **Bunch had two right answers.** Bunch is three receivers on one side and one on the other, so
+  "3x1 (trips)" was also true; r2-u3-p5 now offers 2x2 / Bunch / Empty and says why bunch is the
+  name. Every rank-2 set question is checked against what its formation really is
+  (`rank2-review.mjs`, `SET_TRUTH`): exactly one true option, and it is the stored one. The other
+  set questions (trips, 2x2, empty) already had one.
+- **Wording made legal.** Motion: a man on the line may not be in motion at the snap, and one at a
+  time (not "never can be"). A shift is two or more changing position *at the same time*. 11
+  personnel is three *wide* receivers, pointed at X, Z and H (the gun 2x2 also flexes the tight
+  end out). Receiver numbers: defenses, and many pass plays, count by them. The call order is
+  Coach School's and many teams'. The Under's weak tackle is not called a 3 technique (rank 4
+  teaches techniques). Singleback: about 6-7 yd deep, behind a QB under center.
+- **Hole numbers are a convention, so every question about one says "Coach School"** (puzzles,
+  Game Day and the unit 7 walkthrough), and so does every card that numbers a hole. Answer
+  explanations and callouts are left alone: they follow a question or card that already said it.
+- **Fact sheet huddle example replaced.** "Gun Trips Right, Z Jet" put Z in motion from the line
+  (1b has him on it in gun trips; Rule 7-4-8 allows only a backfield player). Now "I Right, Z Jet,
+  26 Power, on two": Z is a yard off the line in the I (cs-lib `i-form`, y -1), checked.
+- The play-call card took the qualifier and would have hit 5 sentences, so its last two bubbles
+  (formation and snap count) became one sentence; 4 sentences.

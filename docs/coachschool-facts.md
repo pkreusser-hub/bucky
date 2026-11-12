@@ -123,7 +123,7 @@ Every concept: **What it is** (plain definition), **Spot it** (how to recognise 
   substitutes to match (section 2).
 - **Formation.** Where the 11 line up. Same personnel can line up in many formations.
 - **I-formation.** QB under center, FB and TB stacked in a line behind him. Downhill run game.
-- **Singleback.** One back about 6-7 yd behind the QB under center. **Ace** = singleback with two TEs.
+- **Singleback.** One back about 6-7 yd deep, behind a QB under center. **Ace** = singleback with two TEs.
 - **Shotgun.** QB about 5 yd behind the center, RB beside him. Pass-first, QB sees the field earlier.
 - **Pistol.** QB about 4 yd back, RB directly behind him. Lets a team run downhill and still see from depth.
 - **2x2.** Two receivers each side. **3x1 (trips)** — three to one side, one to the other.
@@ -140,9 +140,12 @@ Every concept: **What it is** (plain definition), **Spot it** (how to recognise 
   4-2-5), dime (six DBs). See sections 1 and 2.
 - **Gaps and holes.** See section 8. Spot it: the spaces between offensive linemen.
 - **Reading a huddle call.** A play call is an ordered list: formation, (shift/motion), play,
-  (snap count). Example in CS convention: *"Gun Trips Right, Z Jet, 26 Power, on two"* = shotgun,
-  trips to the right, Z in jet motion, the tailback (2) runs power through the 6 hole, ball snapped
-  on the second "hut". The back-and-hole digit system varies by team (section 8).
+  (snap count). Example in CS convention: *"I Right, Z Jet, 26 Power, on two"* = I-formation with
+  the tight end to the right, Z (the flanker, a yard off the line, so he may move) in jet motion
+  across the formation, the tailback (2) runs power through the 6 hole, ball snapped on the second
+  "hut". (Rules review 2026-11-12: the earlier example, gun trips with Z in jet motion, was
+  illegal: Z is on the line in gun trips (1b), and Rule 7-4-8 lets only a backfield player be in
+  motion.) The back-and-hole digit system varies by team (section 8).
 
 ## Rank 3 — Position Coach (Offense)
 
