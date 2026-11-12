@@ -14,11 +14,14 @@
      team     'off' | 'def'
      side     'L' | 'R' (of the ball, the offense's left/right)
      lineEnd  'L' | 'R' (the outermost offensive player on the line that side)
-     eligible true | false (never answers for the quarterback; see CS.isEligible) */
+     eligible true | false (never answers for the quarterback; see CS.isEligible)
+     onLine   true | false (on the line of scrimmage, cs-core ON_LINE_Y; rank 2: who may go in motion)
+     num      1 | 2 | 3 ... his receiver number, counted from the outside in on his side
+              (CS.receiverNumbers, rank 2); with side: "#3 on the right" */
 (function (root) {
   'use strict';
   const CS = root.CS;
-  const KEYS = ['role', 'pos', 'team', 'side', 'lineEnd', 'eligible'];
+  const KEYS = ['role', 'pos', 'team', 'side', 'lineEnd', 'eligible', 'onLine', 'num'];
   const list = (v) => (Array.isArray(v) ? v : [v]);
 
   function compiled(pz, lib) {
@@ -36,6 +39,8 @@
     if (f.side != null) ps = ps.filter((p) => p.side === f.side);
     if (f.lineEnd != null) { const e = CS.lineEnds(c)[f.lineEnd]; ps = ps.filter((p) => p.id === e); }
     if (f.eligible != null) ps = ps.filter((p) => CS.isEligible(c, p.id) === f.eligible);
+    if (f.onLine != null) ps = ps.filter((p) => p.team === 'off' && (p.y >= CS.ON_LINE_Y) === f.onLine);
+    if (f.num != null) { const rn = CS.receiverNumbers(c); ps = ps.filter((p) => rn[p.id] && rn[p.id].n === f.num); }
     return ps.map((p) => p.id).sort();
   }
   const T = {

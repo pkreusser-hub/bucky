@@ -1091,6 +1091,21 @@
     if (p.pos === 'S') return ['FS', 'SS'].includes(p.id) ? p.id : 'S';
     return p.pos;                                                // DE, LB (3-4 outside/inside), CB, NB, DB
   };
+  // Counting receivers (fact sheet, rank 2): "numbered from the outside in on each side: #1 is the
+  // widest, #2 next, #3 next." Who counts: every wide receiver and tight end, and a back only when he
+  // lines up as a receiver (the empty set's back as a slot, 1b: a yard off the line), never the back
+  // behind or beside the quarterback. A man over the ball counts on neither side.
+  // -> { id: { side: 'L' | 'R', n } }
+  CS.receiverNumbers = (c) => {
+    const out = {};
+    const rec = c.off.filter((p) => p.pos === 'WR' || p.pos === 'TE' || ((p.pos === 'RB' || p.pos === 'FB') && p.y >= -1.5));
+    for (const side of ['L', 'R']) {
+      rec.filter((p) => (side === 'L' ? p.x < c.ballX - 0.25 : p.x > c.ballX + 0.25))
+        .sort((a, b) => Math.abs(b.x - c.ballX) - Math.abs(a.x - c.ballX))
+        .forEach((p, i) => { out[p.id] = { side, n: i + 1 }; });
+    }
+    return out;
+  };
   // The ball's yard line, read the way a broadcast says it. spot = yards from the offense's own goal line.
   CS.yardLineOf = (spot) => (spot < 50 ? 'own ' + spot : spot > 50 ? 'opp ' + (100 - spot) : 'midfield');
   // Red zone (fact sheet): from the opponent's 20 to the goal line.
@@ -1436,6 +1451,50 @@
   };
   // The tags behind the questions he missed, in the order they were asked, no repeats.
   CS.missedTags = (qs, results) => [...new Set(qs.flatMap((q, i) => (results[i] ? [] : q.tags || [])))];
+
+  /* ── review mixing (plan: "After rank 1, every set mixes in 2 review puzzles from earlier ranks") ──
+     A unit's set in rank r > 0 is its own puzzles, then REVIEW_N review puzzles drawn from the unit
+     puzzles of ranks 0..r-1. The rule, smallest that does the job:
+       1. Candidates: an earlier rank's unit puzzle whose tags he has SEEN, every one of them in his
+          review boxes (state.srs). A tag he never met is never reviewed.
+       2. Order: a puzzle with a tag due now (CS.srsDue at `now`) before one with none due; among the
+          due, the one whose earliest due tag is oldest first; ties, and the not-due tier, in a
+          seeded shuffle (CS.rng), so a test can pin the pick and a student sees a different pair
+          next time (the seed carries his XP).
+       3. Pick down that order, skipping a puzzle that shares its first tag with one already picked
+          (two different concepts when he has them), then fill from what was skipped.
+     Fewer candidates than REVIEW_N: as many as there are (none in rank 0, or with no boxes yet).
+     Each pick is a copy marked review: true; cs-ui logs its answer with review: true (CS.XP.review).
+     Pure: no clock of its own (`now` is passed in), the seed from CS.reviewSeed. */
+  CS.REVIEW_N = 2;
+  CS.reviewSeed = (user, unitId, state) => `${user || 'guest'}:${unitId}:${num(state && state.xp, 0)}`;
+  CS.reviewPicks = (ranks, r, state, seed, now, n) => {
+    n = num(n, CS.REVIEW_N);
+    const srs = (state && state.srs) || {};
+    const due = new Set(CS.srsDue(srs, now));
+    const cands = [];
+    for (let i = 0; i < r; i++) {
+      const R = ranks[i];
+      if (!R) continue;
+      for (const u of R.units) for (const pz of u.puzzles) {
+        const tags = pz.tags || [];
+        if (tags.length && tags.every((t) => srs[t])) cands.push(pz);
+      }
+    }
+    const rnd = CS.rng(seed), key = new Map(cands.map((pz) => [pz.id, rnd()]));
+    const isDue = (pz) => (pz.tags || []).some((t) => due.has(t));
+    const firstDue = (pz) => Math.min(...(pz.tags || []).filter((t) => due.has(t)).map((t) => srs[t].due));
+    const order = cands.slice().sort((a, b) => (isDue(b) - isDue(a)) || (isDue(a) && isDue(b) ? firstDue(a) - firstDue(b) : 0) || key.get(a.id) - key.get(b.id) || (a.id < b.id ? -1 : 1));
+    const picked = [], skipped = [];
+    for (const pz of order) {
+      if (picked.length >= n) break;
+      if (picked.some((q) => q.tags[0] === pz.tags[0])) skipped.push(pz); else picked.push(pz);
+    }
+    for (const pz of skipped) { if (picked.length >= n) break; picked.push(pz); }
+    return picked.map((pz) => ({ ...pz, review: true }));
+  };
+  // Which rank a unit belongs to (its index in CS.RANK_DATA), or -1.
+  CS.rankOfUnit = (ranks, unitId) => ranks.findIndex((R) => R && R.units.some((u) => u.id === unitId));
 
   /* ── progress: state, XP, coach level, Leitner review ── */
   CS.RANKS = ['Intern', 'Quality Control Coach', 'Position Coach (Offense)', 'Position Coach (Defense)', 'Offensive Coordinator', 'Defensive Coordinator', 'Head Coach'];

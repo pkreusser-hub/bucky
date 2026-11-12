@@ -5,13 +5,18 @@
    through try/catch wrappers (goatcare.html's lsGet/lsSet pattern), and every XP or progress
    change goes through CS.applyLog, the same function the suite does the arithmetic on.
 
-   Routes (location.hash): #map (default), #unit/<id>, #unit/<id>/puzzles, #gameday, #film,
+   Routes (location.hash): #map (default), #unit/<id>, #unit/<id>/puzzles, #gameday (his rank), #gameday/<r> (rank index r), #film,
    #film/<playId>, #demo. */
 (function (root) {
   'use strict';
   const CS = root.CS, L = CS.lib, doc = root.document;
   const $ = (id) => doc.getElementById(id);
-  const R = CS.RANK_DATA[0];
+  /* ── ranks ── Every screen works off the rank being played: R is set by the route (a unit's own
+     rank, Game Day's rank) before anything reads it. A rank is playable when its cs-rank-<n>.js is
+     loaded (CS.RANK_DATA[r]) and he has reached it; a rank with no file stays locked, "Coming soon",
+     whatever his state says. */
+  const rankData = (r) => (CS.RANK_DATA && CS.RANK_DATA[r]) || null;
+  let R = rankData(0);
 
   /* ── storage ── */
   function lsGet(k) { try { return root.localStorage.getItem(k); } catch (e) { return null; } }
@@ -25,7 +30,8 @@
   // their review box too, without paying XP twice.
   function recordAnswer(pz, tryNo, correct) {
     const before = S.xp, tags = pz.tags || [], now = Date.now();
-    apply({ kind: 'answer', tag: tags[0], correct, try: tryNo });
+    // A review puzzle (mixed in from an earlier rank, CS.reviewPicks) logs as a review rep.
+    apply({ kind: 'answer', tag: tags[0], correct, try: tryNo, review: !!pz.review });
     for (const tag of tags.slice(1)) S.srs = CS.srsReview(S.srs, tag, correct, now);
     save();
     return S.xp - before;
@@ -93,6 +99,7 @@
   let screen = null;
   function show(id) {
     if (id !== 'scrStage') unmountPuzzle();
+    dropCardOverlay();
     for (const s of SCREENS) $(s).hidden = s !== id;
     screen = id;
     setBack(id !== 'scrMap');
@@ -178,7 +185,12 @@
 
   /* ── the lesson loop ── */
   let mode = null;
-  const unitById = (id) => R.units.find((u) => u.id === id);
+  // A unit by id, in whichever loaded rank holds it.
+  const unitById = (id) => { const r = CS.rankOfUnit(CS.RANK_DATA || [], id); return r >= 0 ? rankData(r).units.find((u) => u.id === id) : null; };
+  // A chalk-talk card may ask for the gap letters (`gaps: true`, rank 2's gaps cards): drawn with the
+  // field's own overlay hook and taken down on the next step or screen.
+  let cardOv = null;
+  function dropCardOverlay() { if (cardOv) { cardOv.remove(); cardOv = null; } }
   // Route and zone chalk are off unless the step asks (the dad, 2026-11-11: "don't show receiver
   // routes unless it's relevant for that puzzle or section of the lesson"). A card, walkthrough step
   // or puzzle carries `routes: true | ['Z', ...]` and `zones: true | [ids]` where they are the point;
@@ -194,6 +206,7 @@
       const s = steps[si];
       dots(steps.length, si);
       fopts.pauseAtCallouts = false;
+      dropCardOverlay();
       if (s.k === 'card') {
         // A chalk-talk card is a run of coach bubbles, each pointing at its own thing with the
         // camera on it. Next walks the bubbles, then on to the next step; Back walks them back.
@@ -210,7 +223,10 @@
           prev: () => { if (bi > 0) { bi--; sayIt(); } else if (si) { if (steps[si - 1].k === 'card') steps[si - 1].from = 'end'; go(-1); } else location.hash = '#map'; } };
         field.setPlay(play, { callouts: false, ...chalkOf(c) });
         field.setMarks([]);
+        // panel() takes down a puzzle still on the stage (Back from puzzle 1, or the browser's back),
+        // and with it every overlay; the gap letters go up after it, or they would be wiped.
         panel({ step: `${u.title}: chalk talk ${s.i + 1}/${u.cards.length}`, title: c.title });
+        if (c.gaps) cardOv = field.overlay.gaps(c.gaps === true ? {} : c.gaps);
         actions({ prev: true, main: 'Next' });
         sayIt();
       } else if (s.k === 'watch') {
@@ -263,19 +279,28 @@
     };
     ask();
   }
+  // A unit's set: its own puzzles, then (after rank 1) the review puzzles CS.reviewPicks draws from
+  // earlier ranks, picked once when the set starts. The unit's first-try score counts its own only.
   function puzzleSet(u) {
     let k = 0, firstTry = 0;
+    const r = CS.rankOfUnit(CS.RANK_DATA, u.id);
+    const reviews = r > 0 ? CS.reviewPicks(CS.RANK_DATA, r, S, CS.reviewSeed(USER, u.id, S), Date.now()) : [];
+    const list = u.puzzles.concat(reviews), setIds = list.map((p) => p.id);
     const next = () => {
       k++;
-      if (k < u.puzzles.length) return ask();
+      if (k < list.length) return ask();
       apply({ kind: 'unit', unit: u.id, score: firstTry });
       apply({ kind: 'seen', play: u.play });
       unitDone(u, firstTry);
     };
-    const ask = () => askPuzzle(u.puzzles[k], {
-      step: `${u.title}: puzzle ${k + 1}/${u.puzzles.length}`, tries: 2,
-      onResolved: (ok, tryNo) => { if (ok && tryNo === 1) firstTry++; }, next,
-    });
+    const ask = () => {
+      const pz = list[k];
+      askPuzzle(pz, {
+        step: `${u.title}: ${pz.review ? 'review' : 'puzzle'} ${k + 1}/${list.length}`, tries: 2,
+        onResolved: (ok, tryNo) => { if (ok && tryNo === 1 && !pz.review) firstTry++; }, next,
+      });
+      mode.set = setIds;
+    };
     ask();
   }
   /* ── one puzzle, any type ── The type (CS.puzzleTypes[pz.type], the plugin contract in cs-core.js)
@@ -385,14 +410,16 @@
     $('resText').textContent = `First-try answers: ${firstTry} of ${u.puzzles.length}. "${L.PLAYS[u.play].name}" is in the film room now.`;
     $('resTags').hidden = true;
     $('resNext').textContent = nextU ? 'Next unit' : 'Game Day';
-    $('resNext').onclick = () => { location.hash = nextU ? '#unit/' + nextU.id : '#gameday'; };
+    $('resNext').onclick = () => { location.hash = nextU ? '#unit/' + nextU.id : '#gameday/' + R.rank; };
     $('resMap').onclick = () => { location.hash = '#map'; };
     mode = { kind: 'unitdone', unit: u };
   }
 
   /* ── Game Day ── */
   let gdAttempt = 0;
-  function startGameDay() {
+  // Game Day of rank r (default: his current rank). Every rank's exam is its own pool.
+  function startGameDay(r) {
+    R = rankData(r);
     show('scrStage');
     $('scoreboard').hidden = false; $('stDots').hidden = true;
     gdAttempt++;
@@ -436,7 +463,8 @@
       tg.hidden = !units.length;
     }
     $('resNext').textContent = passed ? 'Career map' : 'Try again';
-    $('resNext').onclick = () => { if (passed) location.hash = '#map'; else startGameDay(); };
+    const gdRank = R.rank;
+    $('resNext').onclick = () => { if (passed) location.hash = '#map'; else startGameDay(gdRank); };
     $('resMap').onclick = () => { location.hash = '#map'; };
     mode = { kind: 'gdresult', passed, right };
   }
@@ -449,12 +477,16 @@
     const name = USER || 'Coach';
     $('promoText').textContent = `This agreement promotes ${name} from ${R.title} to`;
     $('promoNew').textContent = R.promotesTo;
+    // What comes next is the next rank's own subtitle; a rank whose file is not loaded yet says so.
+    const nx = rankData(R.rank + 1);
+    $('promoBody').textContent = nx ? `You passed Game Day. The staff room is yours now: ${nx.subtitle.toLowerCase()} are next.` : 'You passed Game Day. The lessons for your new job are coming soon.';
     $('promoDate').textContent = 'Signed ' + new Date().toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
     $('promo').hidden = false;
     $('promoOk').focus();
     SFX.fanfare();
   }
-  $('promoOk').addEventListener('click', () => { $('promo').hidden = true; });
+  // Signed: on to the career map, which opens on his new rank.
+  $('promoOk').addEventListener('click', () => { $('promo').hidden = true; location.hash = '#map'; if (screen === 'scrMap') renderMap(); });
 
   /* ── career map ── */
   const LOCK = '<svg class="lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>';
@@ -464,19 +496,30 @@
     renderLevel();
     const box = $('ranks');
     box.innerHTML = '';
+    let filmCard = null;
     CS.RANKS.forEach((title, r) => {
       const card = doc.createElement('section');
-      const data = CS.RANK_DATA[r];
-      const done = r < S.rank, now = r === S.rank && !!data, locked = !data || r > S.rank;
+      const data = rankData(r);
+      // Done: promoted past it. Now: his rank, and its file is loaded. Locked: not reached yet, or
+      // no file for it ("Coming soon"); a locked rank shows its title and nothing to press.
+      const done = r < S.rank && !!data, now = r === S.rank && !!data, locked = !data || r > S.rank;
       card.className = 'card rank' + (done ? ' done' : '') + (now ? ' now' : '') + (locked && !done ? ' locked' : '');
       card.dataset.rank = String(r);
       const head = doc.createElement('div'); head.className = 'rhead';
       head.innerHTML = `<span class="rnum">${r + 1}</span><div><div class="rtitle"></div><div class="rsub"></div></div>` + (locked && !done ? LOCK : '');
       head.querySelector('.rtitle').textContent = title;
-      head.querySelector('.rsub').textContent = done ? 'Promoted' : data ? data.subtitle : 'Locked';
+      head.querySelector('.rsub').textContent = done ? 'Promoted' : data ? data.subtitle : 'Coming soon';
       card.appendChild(head);
-      if (data && !locked || data && done) {
+      if (done || now) {
         const list = doc.createElement('div'); list.className = 'units';
+        // A rank he has passed folds away under one button, so his current rank is what the map opens on.
+        if (done) {
+          list.hidden = true; list.id = 'units-' + r;
+          const t = doc.createElement('button'); t.type = 'button'; t.className = 'expand'; t.setAttribute('aria-expanded', 'false'); t.setAttribute('aria-controls', list.id);
+          t.textContent = 'Show units';
+          t.addEventListener('click', () => { list.hidden = !list.hidden; t.setAttribute('aria-expanded', list.hidden ? 'false' : 'true'); t.textContent = list.hidden ? 'Show units' : 'Hide units'; });
+          card.appendChild(t);
+        }
         data.units.forEach((u, i) => {
           const open = CS.unitOpen(S, data.units, i), isDone = !!(S.units[u.id] && S.units[u.id].done);
           const b = doc.createElement('button'); b.type = 'button'; b.className = 'unit' + (isDone ? ' isdone' : ''); b.disabled = !open; b.dataset.unit = u.id;
@@ -486,21 +529,29 @@
           b.addEventListener('click', () => { location.hash = '#unit/' + u.id; });
           list.appendChild(b);
         });
-        const gd = doc.createElement('button'); gd.type = 'button'; gd.className = 'unit gd'; gd.id = 'btnGameDay';
-        const gdOpen = CS.gameDayOpen(S, data.units);
+        // The current rank's Game Day is #btnGameDay; a passed rank's is its own button, for a retake.
+        const gd = doc.createElement('button'); gd.type = 'button'; gd.className = 'unit gd'; if (now) gd.id = 'btnGameDay'; gd.dataset.gd = String(r);
+        const gdOpen = done || CS.gameDayOpen(S, data.units);
         gd.disabled = !gdOpen;
         gd.innerHTML = `<span class="un">GD</span><span class="ut"><span class="nm">Game Day</span><small></small></span>` + (gdOpen ? '' : LOCK);
         gd.querySelector('small').textContent = done ? 'Passed. Play it again any time.' : gdOpen ? `${CS.GAMEDAY.n} questions, ${CS.GAMEDAY.pass} to pass. Pass and you're promoted.` : 'Finish every unit to unlock it.';
-        gd.addEventListener('click', () => { location.hash = '#gameday'; });
+        gd.addEventListener('click', () => { location.hash = '#gameday/' + r; });
         list.appendChild(gd);
         card.appendChild(list);
-        const row = doc.createElement('div'); row.className = 'maprow';
-        const fb = doc.createElement('button'); fb.type = 'button'; fb.id = 'btnFilm'; fb.textContent = 'Film room';
-        fb.addEventListener('click', () => { location.hash = '#film'; });
-        row.appendChild(fb); card.appendChild(row);
+        filmCard = card;
       }
       box.appendChild(card);
     });
+    // One film room, under the furthest rank he can play.
+    if (filmCard) {
+      const row = doc.createElement('div'); row.className = 'maprow';
+      const fb = doc.createElement('button'); fb.type = 'button'; fb.id = 'btnFilm'; fb.textContent = 'Film room';
+      fb.addEventListener('click', () => { location.hash = '#film'; });
+      row.appendChild(fb); filmCard.appendChild(row);
+    }
+    // Past the Intern, the map opens on his current rank, not on the ranks he has passed.
+    const nowCard = box.querySelector('.rank.now');
+    if (nowCard && S.rank > 0 && nowCard.scrollIntoView) nowCard.scrollIntoView({ block: 'start' });
   }
 
   /* ── film room ── */
@@ -581,8 +632,15 @@
   function route() {
     const h = (location.hash || '#map').slice(1).split('/');
     if (h[0] === 'demo') { initDemo(); show('scrDemo'); demo.fit($('demoBox')); demo.draw(); return; }
-    if (h[0] === 'unit' && unitById(h[1])) { startUnit(unitById(h[1]), h[2]); fitStage(); return; }
-    if (h[0] === 'gameday') { startGameDay(); fitStage(); return; }
+    // A unit or a Game Day of a rank he has not reached (or whose file is not loaded) is the map.
+    if (h[0] === 'unit' && unitById(h[1])) {
+      const r = CS.rankOfUnit(CS.RANK_DATA, h[1]);
+      if (r <= S.rank) { R = rankData(r); startUnit(unitById(h[1]), h[2]); fitStage(); return; }
+    }
+    if (h[0] === 'gameday') {
+      const r = h[1] != null && /^\d+$/.test(h[1]) ? Number(h[1]) : S.rank;
+      if (rankData(r) && r <= S.rank) { startGameDay(r); fitStage(); return; }
+    }
     if (h[0] === 'film' && h[1]) { playFilm(h[1]); fitStage(); return; }
     if (h[0] === 'film') return renderFilm();
     renderMap();
@@ -604,7 +662,7 @@
     get camera() { return active.camera; }, get coach() { return active.coach; }, get saying() { return active.saying; }, get spot() { return active.spot; },
     ui: {
       get state() { return JSON.parse(JSON.stringify(S)); }, get key() { return KEY; }, get screen() { return screen; },
-      get mode() { return mode ? { kind: mode.kind, bubble: mode.bubble, step: mode.step, ended: !!mode.ended, pz: mode.pz ? mode.pz.id : null, done: !!mode.done, ok: mode.ok, explain: mode.explain || null, run: mode.run, tryNo: mode.tryNo, gdIndex: mode.gdIndex, passed: mode.passed, right: mode.right } : null; },
+      get mode() { return mode ? { kind: mode.kind, bubble: mode.bubble, step: mode.step, ended: !!mode.ended, pz: mode.pz ? mode.pz.id : null, done: !!mode.done, ok: mode.ok, explain: mode.explain || null, run: mode.run, tryNo: mode.tryNo, gdIndex: mode.gdIndex, passed: mode.passed, right: mode.right, review: !!(mode.pz && mode.pz.review), set: mode.set ? mode.set.slice() : null, rank: R ? R.rank : null } : null; },
       get promoCount() { return promoCount; },
       next: () => { if (mode && mode.main) mode.main(); },
       // Answer the current Game Day / lesson puzzle right or wrong through the same path a tap or

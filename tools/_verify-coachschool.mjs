@@ -1137,7 +1137,11 @@ async function sectionB() {
       check(r.s.rank === 1 && r.s.xp === 400 && r.pc === 0 && r.gone, `after reload: still rank 1 with 400 XP, and the promotion does not show again (${r.pc})`);
       check(r.sub === 'Promoted', 'the map marks the Intern rank as promoted');
       // A retake of the passed Game Day: no second promotion, no XP.
-      await pg.evaluate(() => { location.hash = '#gameday'; }); await settle(pg);
+      // RESTAGED 2026-11-12 (multi-rank): '#gameday' now means the Game Day of his CURRENT rank, and
+      // after this promotion that is rank 2's exam (cs-rank-2.js is loaded), which a 12/12 would pass
+      // and promote him again. The retake of the Intern's exam this check is about is '#gameday/0', the
+      // route the map's own Game Day button on the passed Intern card takes. The rule held is unchanged.
+      await pg.evaluate(() => { location.hash = '#gameday/0'; }); await settle(pg);
       const e3 = await runExam(12);
       const q = await pg.evaluate(() => ({ s: window.__CS__.ui.state, pc: window.__CS__.ui.promoCount, gone: document.getElementById('promo').offsetParent === null }));
       check(!e3 && q.s.rank === 1 && q.s.xp === 400 && q.pc === 0 && q.gone && JSON.stringify(q.s.promos) === '[1]', `a 12/12 retake pays nothing and promotes nobody (xp ${q.s.xp}, promos ${JSON.stringify(q.s.promos)})`);

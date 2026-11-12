@@ -39,6 +39,42 @@
     redZone: (c) => (CS.inRedZone(CS.num(c.play.spot, 25)) ? 'yes' : 'no'),
     // QB depth (fact sheet, rank 1): under center about 1 yd, pistol about 4, shotgun about 5.
     qbAlign: (c) => { const y = c.qb.y; return y >= -1.5 ? 'under' : y >= -4.5 ? 'pistol' : 'gun'; },
+    /* rank 2 (fact sheet Part A "Rank 2", sections 1b, 2, 8) */
+    // Personnel: backs (RB + FB) then tight ends, counted by who is on the field, not where he stands.
+    personnel: (c) => `${c.off.filter((p) => p.pos === 'RB' || p.pos === 'FB').length}${c.off.filter((p) => p.pos === 'TE').length}`,
+    // A grouping's wide receivers and the defense's common answer to it: section 2's table.
+    persWr: (c, pz, lib) => (lib.PERSONNEL[pz.code] ? lib.PERSONNEL[pz.code].wr : null),
+    persAnswer: (c, pz, lib) => (lib.PERSONNEL[pz.code] ? lib.PERSONNEL[pz.code].answer : null),
+    // The backfield, read off the alignment: under center with two backs stacked behind him is the
+    // I; under center with one back, singleback (the Ace is a singleback formation); about 4 yd back
+    // with the back right behind him, the pistol; about 5 yd back, the shotgun.
+    backfield: (c) => {
+      const q = c.qb, backs = c.off.filter((p) => (p.pos === 'RB' || p.pos === 'FB') && p.y < -1.5);
+      if (q.y >= -1.5) {
+        if (backs.length === 2 && backs.every((b) => Math.abs(b.x - q.x) < 0.25)) return 'I';
+        return backs.length === 1 ? 'singleback' : null;
+      }
+      if (q.y >= -4.5) return backs.length === 1 && Math.abs(backs[0].x - q.x) < 0.25 && backs[0].y < q.y ? 'pistol' : null;
+      return 'gun';
+    },
+    // The receiver set: no back in the backfield = empty; three on one side packed within 2 yd
+    // across = bunch; three and one = 3x1; two and two = 2x2.
+    set: (c) => {
+      if (!c.off.some((p) => (p.pos === 'RB' || p.pos === 'FB') && p.y < -1.5)) return 'empty';
+      const rn = CS.receiverNumbers(c), by = { L: [], R: [] };
+      for (const [id, r] of Object.entries(rn)) by[r.side].push(c.byId[id]);
+      const n = [by.L.length, by.R.length].sort().join('');
+      if (n === '13') { const three = by.L.length === 3 ? by.L : by.R, xs = three.map((p) => p.x); return Math.max(...xs) - Math.min(...xs) <= 2 ? 'bunch' : '3x1'; }
+      return n === '22' ? '2x2' : null;
+    },
+    recNum: ofPlayer((c, id) => { const r = CS.receiverNumbers(c)[id]; return r ? r.n : null; }),
+    // The defense's package: base 4-3 or 3-4 by its front, else nickel or dime (1d, 1e).
+    defense: (c) => { const f = c.defense && c.defense.front; return f === '43-over' || f === '43-under' ? '4-3' : f === '34' ? '3-4' : f === 'nickel' || f === 'dime' ? f : null; },
+    // Holes (section 8, CS convention): a hole's gap, and a gap's hole.
+    hole: (c, pz, lib) => lib.HOLES[pz.hole] || null,
+    holeNum: (c, pz, lib) => { const k = Object.keys(lib.HOLES).find((n) => lib.HOLES[n] === pz.gap); return k == null ? null : Number(k); },
+    // The back digit of a run call (section 8, CS convention): 1 QB, 2 tailback, 3 fullback.
+    backDigit: (c, pz, lib) => lib.BACK_DIGITS[pz.digit] || null,
   };
   function value(pz, lib) {
     lib = lib || CS.lib;
@@ -46,7 +82,7 @@
     if (!play) throw new Error(`puzzle ${pz.id}: unknown play ${pz.play}`);
     const f = Q[pz.q];
     if (!f) throw new Error(`puzzle ${pz.id}: unknown question kind ${pz.q}`);
-    return f(CS.compile(play, lib), pz);
+    return f(CS.compile(play, lib), pz, lib);
   }
   const same = (a, b) => a === b || (typeof a === 'number' && typeof b === 'number' && Math.abs(a - b) < 1e-9);
   const T = {
@@ -123,7 +159,8 @@
       if (pz.look) return CS.toArr(pz.look);
       const c = CS.compile(play), tes = c.off.filter((p) => p.pos === 'TE');
       const byQ = { fieldSide: ['field'], boundarySide: ['boundary'], redZone: ['redzone'], onLineCount: ['line'], qbAlign: ['QB'],
-        strength: tes.length === 1 ? [tes[0].id] : ['field'], count: pz.pos && pz.pos.includes('LB') ? ['lb'] : pz.pos && pz.pos.includes('CB') ? ['db'] : null };
+        strength: tes.length === 1 ? [tes[0].id] : ['field'], count: pz.pos && pz.pos.includes('LB') ? ['lb'] : pz.pos && pz.pos.includes('CB') ? ['db'] : pz.pos && pz.pos.includes('DE') ? ['dl'] : null,
+        personnel: ['backs'], backfield: ['backs'], set: ['receivers'], defense: ['dl'] };
       const f = pz.of ? [pz.of] : byQ[pz.q] || null;
       return f && f.every((tok) => CS.focusOf(play, tok, ctx.field.PRE)) ? f : null;
     },

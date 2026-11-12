@@ -394,3 +394,51 @@ the full-library entry: the six runs are PLAYS, one per scheme (`RUN_SCHEMES[s].
   is about 160 px tall: full width, but short. Lesson cards stay uncropped: a card about the sidelines or the numbers
   needs the whole width of the field (the first crop-everywhere try left "It is 53 1/3 yards wide"
   pointing at two sidelines off the canvas; B17 caught it).
+
+## 2026-11-12 — many ranks on one map; review mixing; rank 2, Quality Control Coach
+
+- **One file per rank.** `assets/coachschool/cs-rank-N.js` fills `CS.RANK_DATA[N-1]` with
+  `{ rank, id: 'rN', title, subtitle, promotesTo, units, gameDay }` (title and promotesTo are
+  `CS.RANKS[N-1]` and `CS.RANKS[N]`); its plays carry the `rN-` prefix and it changes no library
+  play. Its script tag goes after the one before it. The suite loads every file it finds.
+- **The map works off the rank being played.** Passed ranks fold under "Show units" (their Game
+  Day stays open for a retake, `#gameday/<r>`, which pays nothing); the current rank's card is open
+  with its units in order and `#btnGameDay`; later ranks, and any rank with no file, are locked with
+  their title only ("Coming soon" where no file). The film room sits under the furthest playable
+  rank. Past the Intern the map scrolls to the current rank. `#gameday` alone is the current rank's
+  exam; a unit or exam of a rank he has not reached is the map. Promotion's contract names the next
+  rank's subtitle (or says its lessons are coming soon), and Sign lands on the map on the new rank.
+- **Review mixing (the rule).** From rank 2 on, every unit's puzzle set ends with `CS.REVIEW_N` = 2
+  puzzles from earlier ranks (`CS.reviewPicks`). Candidates: earlier ranks' unit puzzles whose every
+  tag has a Leitner box (he has met them). Order: a puzzle with a tag due now first, the oldest due
+  first; ties and the not-due in a seeded shuffle, the seed `user:unit:xp` (`CS.reviewSeed`), so a
+  test pins it and the next visit draws another pair. Pick down that order, skipping a second
+  puzzle with the same first tag while another concept is on offer. A review is labelled "review k/n",
+  is logged `review: true` (5 XP, `CS.XP.review`, any try), moves its tags' boxes, and does not count
+  toward the unit's first-try score.
+- **`tools/coachschool-checks/ranks.mjs`** holds every loaded rank to the same rules (A6 keeps rank
+  1's word-for-word ones): ids unique across ranks; tags taught (this rank or earlier) before
+  tested, and every taught tag tested; stored answers pass, distractors fail, validate clean; plays
+  exist, validate, two real NFL teams; 2-3 callouts per watched play; 3-4 sentence cards in bubbles of
+  1-2; every focus token resolves; no emoji; chalk only where the rank lists it in `chalk`; Game Day
+  pool >= 12 covering every unit. Review mixing on a hand fixture with a pinned clock. In the browser,
+  per rank: the map seeded at that rank, a real tap on unit 1, its first puzzle answered by touch,
+  the review pair the fixture pins (two tags made due), +5 per review, Game Day to the next rank's
+  map; chalk and gap letters on every card of every rank; layout at 390x844 and 360x740 on every
+  rank-2+ puzzle screen; kits told apart on every rank-2+ play.
+- **Engine additions for rank 2.** `CS.receiverNumbers(c)` (#1, #2, #3 outside in, per side; WR/TE
+  and backs at y >= -1.5). Choice questions `personnel`, `persWr`, `persAnswer`, `backfield`, `set`,
+  `recNum`, `defense`, `hole`, `holeNum`, `backDigit` (the last three read `L.HOLES` /
+  `L.BACK_DIGITS`, Coach School convention). Tap `find` keys `onLine` and `num`. A card may carry
+  `gaps: true` for the gap letters (drawn after `panel()`, which takes down any puzzle and its
+  overlays: arriving on a gaps card from a puzzle had wiped them; the browser check covers it).
+- **Rank 2 content** (fact sheet Part A "Rank 2", 1b, 1d, 1e, 2, 8): 7 units (Personnel, Formations,
+  Receiver sets, Shift and motion, Base/nickel/dime, Gaps and holes, The huddle call), 3-5 cards,
+  a watched play with 2-3 notes, a walkthrough and 7-8 puzzles each (choice and tap; place for the
+  pistol back, the fullback, the trips slot, the nickel back and the Sam; assign `fit` for gaps),
+  a 16-question Game Day. Route and zone chalk off throughout.
+- **Facts wanted and not on the sheet**: formations for 10/13/22 personnel (asked only as table
+  facts); pre-snap motion and shifts (the engine draws neither, so motion is taught on the stance,
+  not shown); the sheet's huddle example "Gun Trips Right, Z Jet" puts Z in motion though 1b has Z on
+  the line in gun trips (not used); "rub" (bunch) is undefined; bunch receiver numbering; a gap
+  focus token for cards (cards point at the two linemen with the letters drawn).
