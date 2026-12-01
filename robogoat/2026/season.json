@@ -184,19 +184,19 @@
   "12": [
    {
     "team": 4,
-    "result": ""
+    "result": "L"
    },
    {
     "team": 3,
-    "result": ""
+    "result": "W"
    },
    {
     "team": 9,
-    "result": ""
+    "result": "L"
    },
    {
     "team": 12,
-    "result": ""
+    "result": "L"
    }
   ]
  },
@@ -299,6 +299,16 @@
    3,
    1,
    4,
+   5
+  ],
+  "12": [
+   9,
+   12,
+   2,
+   11,
+   3,
+   4,
+   1,
    5
   ]
  },
@@ -1092,6 +1102,78 @@
      "name": "Jahmyr Gibbs",
      "pos": "RB",
      "pts": 25.8
+    }
+   ]
+  },
+  "12": {
+   "bench": {
+    "1": 28,
+    "2": 0.6,
+    "3": 25.12,
+    "4": 16.42,
+    "5": 26.52,
+    "9": 55.1,
+    "11": 25.6,
+    "12": 24.3
+   },
+   "scores": {
+    "1": 119.52,
+    "2": 227.24,
+    "3": 170.62,
+    "4": 110.9,
+    "5": 125.74,
+    "9": 195.9,
+    "11": 146.52,
+    "12": 108.34
+   },
+   "games": [
+    {
+     "away": 4,
+     "home": 1
+    },
+    {
+     "away": 3,
+     "home": 5
+    },
+    {
+     "away": 2,
+     "home": 9
+    },
+    {
+     "away": 12,
+     "home": 11
+    }
+   ],
+   "top": [
+    {
+     "team": 9,
+     "name": "Jahmyr Gibbs",
+     "pos": "RB",
+     "pts": 49.7
+    },
+    {
+     "team": 11,
+     "name": "Chuba Hubbard",
+     "pos": "RB",
+     "pts": 45
+    },
+    {
+     "team": 2,
+     "name": "Rhamondre Stevenson",
+     "pos": "RB",
+     "pts": 43
+    },
+    {
+     "team": 3,
+     "name": "Javonte Williams",
+     "pos": "RB",
+     "pts": 34.8
+    },
+    {
+     "team": 5,
+     "name": "Jonathan Taylor",
+     "pos": "RB",
+     "pts": 34.4
     }
    ]
   }

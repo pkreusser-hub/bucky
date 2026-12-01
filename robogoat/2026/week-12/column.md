@@ -19,7 +19,7 @@ At 11:30 that night John posted two words: "Darn Eagles." I believe he meant DeV
 
 [IMAGE: wp]
 
-On Saturday GFFL gave Elan 24.7 percent, and I called that generous. Elan was down 45.0 after Thanksgiving and sat at 6.9 percent on Thursday afternoon. Then Sunday happened to John.
+On Saturday GFFL gave Elan 24.7 percent, and I called that generous. Elan was down 45.0 after Thanksgiving and sat at 6.9 percent late Thursday afternoon. Then Sunday happened to John.
 
 Rhamondre Stevenson ran for three touchdowns against the Chargers and caught a fourth (43.0). The AP says he was the first player in the league this season to score four times in a game, and he did it with Tommy DeVito handing him the ball. Bucky Irving ran 69 yards for a touchdown on the first play of the second half and added another (31.7). Zay Flowers took a pass 75 yards (22.5). Chris Olave caught seven for 129, Drake London six for 108, and Matt Gay banked a 54-yarder in off the upright on his way to three field goals (14.5). The 49ers defense, the Thursday-night claim from Week 11, sacked Seattle nine times (13.0). Elan's worst starter was Travis Kelce at 9.1. When your tight end with the podcast is the low man on a 227-point day, the rest of the league should lock its doors.
 
@@ -86,14 +86,14 @@ Two benches changed a result this week. John's DeVonta Smith gets the headlines,
 
 These rank each roster's best lineup for the two weeks left, byes and IR out, by points per game.
 
-1. Scruffy Looking Nerfherders (John, 8-4). RANK1
-2. The GOAT Kids (Isaac, 7-5). RANK2
-3. Elanikan Skywalkers (Elan, 5-7). RANK3
-4. Kruz Control (Calvin, 8-4). RANK4
-5. Wyoming Cowboys (Joe, 7-5). RANK5
-6. Chula Vista Jaguarrams (Tom, 5-7). RANK6
-7. Battle Kreussers (Perry, 5-7). RANK7
-8. Laws Rule (Sandy, 3-9). RANK8
+1. Scruffy Looking Nerfherders (John, 8-4). Same spot. His best lineup averages 166.5, the most in the league by 16.9. Brock Bowers sits out Week 13 if the ankle holds him out again, which drops John to 163.9, still the top number on the page. He is in, and the only question left is whether he gets a bye.
+2. The GOAT Kids (Isaac, 7-5). Same spot, 149.6. CeeDee Lamb's Cowboys have the Week 14 bye, which costs Isaac about five points that week (144.3). The lineup is fine. The kicker question is open.
+3. Elanikan Skywalkers (Elan, 5-7). Same spot, 146.6, and on the outside of the bracket looking in. Week 13 is the hard one: Zay Flowers and Matt Gay both have byes, so Elan has no kicker and plays Tom at 140.1. Dak Prescott sits in Week 14.
+4. Kruz Control (Calvin, 8-4). Same spot, 138.2. Brandon Aubrey and the Cowboys are off in Week 14, so Calvin needs a kicker by then or he plays Tom at 137.1 with a hole in the lineup.
+5. Wyoming Cowboys (Joe, 7-5). Same spot, 136.5. Week 13 is his best week left (144.9). In Week 14 Javonte Williams and George Pickens are both on bye, and Joe drops to 128.1.
+6. Chula Vista Jaguarrams (Tom, 5-7). Up one, 131.4. Derrick Henry and the Ravens are off in Week 13, so Tom goes to Elan's house at 127.9, the lowest number of anyone fighting for that last spot.
+7. Battle Kreussers (Perry, 5-7). Down one, 130.4, sitting in fifth place in the standings and seventh on this list. Garrett Wilson has the Week 13 bye. Trey McBride has it in Week 14, and Perry has no other tight end, so the Elan game starts with an empty slot unless he finds one (125.7).
+8. Laws Rule (Sandy, 3-9). Same spot, 120.8. Week 13 takes Jonathan Taylor and Spencer Shrader, the two who just carried her, and leaves 111.6 against Isaac. Spoilers do not get to pick their weeks.
 
 ## Injury Desk
 
@@ -111,20 +111,20 @@ The Wednesday Kicker
 The Vikings defense, Tom, a free claim: three interceptions and a 99-yard kickoff return for a touchdown on the opening play (19.0).
 
 GFFL's Bust of the Week
-BUST
+None this week. GFFL settled Week 12 from archived stats on Tuesday, and a week settled that way skips the bust, same as Week 4.
 
 GFFL's Bench Blunder
-BLUNDER
+John, 55.1. His best lineup scored 251.0, which would have beaten Elan by 23.8. Smith is most of it.
 
 GFFL's Top Score
 Elan, 227.2.
 
 ## Week 13
 
-Battle Kreussers at Wyoming Cowboys. Perry versus Joe. NEXT1
-Elanikan Skywalkers at Chula Vista Jaguarrams. Elan versus Tom. NEXT2
-Laws Rule at The GOAT Kids. Sandy versus Isaac. NEXT3
-Scruffy Looking Nerfherders at Kruz Control. John versus Calvin. NEXT4
+Battle Kreussers at Wyoming Cowboys. Perry versus Joe. Joe leads the series 14-10 and won the Week 6 meeting 145.7 to 101.1. Perry needs it more.
+Chula Vista Jaguarrams at Elanikan Skywalkers. Tom versus Elan. Elan leads the series 15-10, and Tom has won the last two, 130.0 to 117.0 in Week 6. The loser needs help.
+Laws Rule at The GOAT Kids. Sandy versus Isaac. Isaac won the only other meeting, 123.1 to 114.5 in Week 6.
+Scruffy Looking Nerfherders at Kruz Control. John versus Calvin. John leads the series 13-9 and won Week 6, 159.7 to 140.1. Both are already in. This one is about the byes.
 
 Picks record: 26-18 after a 1-3 week. Picks on Saturday morning.
 
