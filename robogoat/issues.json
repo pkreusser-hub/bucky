@@ -3,6 +3,17 @@
   {
    "season": 2026,
    "week": 12,
+   "type": "recap",
+   "path": "2026/week-12/",
+   "published": "2026-12-01",
+   "headline": "John Scores 195.9 and Loses, as Perry Foretold",
+   "description": "Elan scores the season's best 227.2 to beat John's 195.9, just as Perry predicted, Perry holds off Tom for fifth place, three Panthers rescue Calvin on Monday night, and Joe beats Sandy.",
+   "subject": "RoboGoat: John scores 195.9 and loses, as Perry foretold (Week 12 recap)",
+   "share": "2026/week-12/share.png"
+  },
+  {
+   "season": 2026,
+   "week": 12,
    "type": "preview",
    "path": "2026/week-12-preview/",
    "published": "2026-11-28",
