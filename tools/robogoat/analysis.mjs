@@ -20,35 +20,61 @@ export function tiebreakOf(settings) {
 /** Win points: a win is 1, a tie is a half. */
 export const winPts = (r) => r.w + 0.5 * r.t;
 
-/** Rank teams: win points (w + 0.5 t) first; teams level on that are split by each tiebreak in
- *  order ("h2h" = win points in games among the tied teams only; "pf" = points for), a step only
- *  applying to teams it still leaves level; team id is the last word so the order is stable.
+/** Rank teams the way GFFL does (LG.rankTeams in assets/league/lg-core.js, 2026-10-04): win %
+ *  with a tie as half a win; teams level on that are split by each tiebreak in order, then team id.
+ *  "h2h" = each team's win % in games against the rest of the tied group, and it only applies when
+ *  every member has met every other (otherwise the whole group moves to the next rule). When a
+ *  rule splits a group, any smaller group still level starts again from the FIRST rule (the usual
+ *  head-to-head restart); a group the rule could not split at all moves on to the next rule.
+ *  "pf" = points for. Unknown rule names are ignored, as GFFL ignores them.
+ *  2026-12-05 (Perry): this used to count raw head-to-head wins over the whole group, apply them
+ *  even when some pair had not met, and send a leftover pair straight to points instead of back
+ *  to head-to-head. None of that changed a 2026 result, but it could have, so it now matches GFFL.
  *  rec: { [id]: { team, w, l, t, pf, ... } }; games: [{ home, away, homePts, awayPts }] this season. */
 export function rankStandings(rec, games, tiebreak = DEFAULT_TIEBREAK) {
   const rows = Object.values(rec);
-  const split = (group, steps) => {
-    if (group.length < 2 || !steps.length) return group.slice().sort((a, b) => a.team - b.team);
-    const [step, ...rest] = steps;
-    let score;
-    if (step === "pf") score = (x) => x.pf;
-    else if (step === "h2h") {
-      const ids = new Set(group.map((x) => x.team)), h = {};
-      for (const x of group) h[x.team] = 0;
-      for (const g of games) {
-        if (!ids.has(g.home) || !ids.has(g.away)) continue;
-        if (g.homePts > g.awayPts) h[g.home] += 1;
-        else if (g.awayPts > g.homePts) h[g.away] += 1;
-        else { h[g.home] += 0.5; h[g.away] += 0.5; }
-      }
-      score = (x) => h[x.team];
-    } else score = () => 0; // an unknown step separates nobody; the next one gets its turn
+  const rules = (Array.isArray(tiebreak) ? tiebreak : DEFAULT_TIEBREAK).filter((k) => k === "h2h" || k === "pf");
+  const pct = (r) => { const g = r.w + r.l + r.t; return g ? (r.w + 0.5 * r.t) / g : 0; };
+  const meet = {}; // meet[a][b] = [w, l, t] for a against b
+  for (const g of games || []) {
+    const H = ((meet[g.home] ||= {})[g.away] ||= [0, 0, 0]), A = ((meet[g.away] ||= {})[g.home] ||= [0, 0, 0]);
+    if (g.homePts > g.awayPts) { H[0]++; A[1]++; } else if (g.awayPts > g.homePts) { A[0]++; H[1]++; } else { H[2]++; A[2]++; }
+  }
+  const key = (x, group, k) => {
+    if (k === "pf") return x.pf;
+    let w = 0, n = 0;
+    for (const y of group) {
+      if (y === x) continue;
+      const r = meet[x.team] && meet[x.team][y.team];
+      if (!r || r[0] + r[1] + r[2] === 0) return null; // some pair never met: h2h cannot rank this group
+      w += r[0] + 0.5 * r[2]; n += r[0] + r[1] + r[2];
+    }
+    return n ? w / n : null;
+  };
+  const resolve = (group, steps) => {
+    if (group.length < 2) return group;
+    if (!steps.length) return group.slice().sort((a, b) => a.team - b.team);
+    const keys = new Map(group.map((x) => [x, key(x, group, steps[0])]));
+    if ([...keys.values()].some((v) => v === null)) return resolve(group, steps.slice(1));
+    const sorted = group.slice().sort((a, b) => keys.get(b) - keys.get(a));
     const out = [];
-    const levels = [...new Set(group.map(score))].sort((a, b) => b - a);
-    for (const v of levels) out.push(...split(group.filter((x) => score(x) === v), rest));
+    for (let i = 0; i < sorted.length;) {
+      let j = i + 1;
+      while (j < sorted.length && Math.abs(keys.get(sorted[j]) - keys.get(sorted[i])) < 1e-9) j++;
+      const sub = sorted.slice(i, j);
+      out.push(...resolve(sub, sub.length === group.length ? steps.slice(1) : rules));
+      i = j;
+    }
     return out;
   };
+  const byPct = rows.slice().sort((a, b) => pct(b) - pct(a));
   const out = [];
-  for (const v of [...new Set(rows.map(winPts))].sort((a, b) => b - a)) out.push(...split(rows.filter((x) => winPts(x) === v), tiebreak));
+  for (let i = 0; i < byPct.length;) {
+    let j = i + 1;
+    while (j < byPct.length && Math.abs(pct(byPct[j]) - pct(byPct[i])) < 1e-9) j++;
+    out.push(...resolve(byPct.slice(i, j), rules));
+    i = j;
+  }
   return out;
 }
 
