@@ -198,6 +198,24 @@
     "team": 12,
     "result": "L"
    }
+  ],
+  "13": [
+   {
+    "team": 1,
+    "result": ""
+   },
+   {
+    "team": 2,
+    "result": ""
+   },
+   {
+    "team": 12,
+    "result": ""
+   },
+   {
+    "team": 9,
+    "result": ""
+   }
   ]
  },
  "rankings": {

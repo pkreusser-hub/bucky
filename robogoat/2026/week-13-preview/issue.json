@@ -1,0 +1,149 @@
+{
+ "season": 2026,
+ "week": 13,
+ "type": "preview",
+ "published": "2026-12-05",
+ "subject": "RoboGoat: Sandy starts two Colts on their bye (Week 13 preview)",
+ "description": "Sandy starts Jonathan Taylor and Spencer Shrader on the Colts' bye, Tom faces elimination against Elan, Perry needs a win over Joe, and four teams have already clinched.",
+ "share": "https://goatfantasyleague.com/robogoat/2026/week-13-preview/share.png",
+ "window": "Dec. 3 to 7, 2026",
+ "picksRecord": "26-18",
+ "teams": {
+  "1": {
+   "name": "Battle Kreussers",
+   "owner": "Perry",
+   "color": "#001331",
+   "short": "Kreussers"
+  },
+  "2": {
+   "name": "Elanikan Skywalkers",
+   "owner": "Elan",
+   "color": "#000000",
+   "short": "Skywalkers"
+  },
+  "3": {
+   "name": "Wyoming Cowboys",
+   "owner": "Joe",
+   "color": "#cd9817",
+   "short": "Cowboys"
+  },
+  "4": {
+   "name": "Chula Vista Jaguarrams",
+   "owner": "Tom",
+   "color": "#406254",
+   "short": "Jaguarrams"
+  },
+  "5": {
+   "name": "Laws Rule",
+   "owner": "Sandy",
+   "color": "#c9953f",
+   "short": "Laws Rule"
+  },
+  "9": {
+   "name": "Scruffy Looking Nerfherders",
+   "owner": "John",
+   "color": "#009fe4",
+   "short": "Nerfherders"
+  },
+  "11": {
+   "name": "Kruz Control",
+   "owner": "Calvin",
+   "color": "#00246e",
+   "short": "Kruz Control"
+  },
+  "12": {
+   "name": "The GOAT Kids",
+   "owner": "Isaac",
+   "color": "#b4101f",
+   "short": "GOAT Kids"
+  }
+ },
+ "records": {
+  "1": "5-7",
+  "2": "5-7",
+  "3": "7-5",
+  "4": "5-7",
+  "5": "3-9",
+  "9": "8-4",
+  "11": "8-4",
+  "12": "7-5"
+ },
+ "games": [
+  {
+   "away": 1,
+   "home": 3,
+   "note": "Perry leads 19.8 to 17.0 and needs the win. Pick: Perry."
+  },
+  {
+   "away": 4,
+   "home": 2,
+   "note": "Elan leads 4.9 to 0.0, and Tom is out if he loses. Pick: Elan."
+  },
+  {
+   "away": 5,
+   "home": 12,
+   "note": "Sandy starts two Colts on their bye. Pick: Isaac."
+  },
+  {
+   "away": 9,
+   "home": 11,
+   "note": "Calvin leads 17.5 to 0.0, and both are already in. Pick: John."
+  }
+ ],
+ "standings": [
+  {
+   "team": 9,
+   "w": 8,
+   "l": 4,
+   "pf": 1949.22
+  },
+  {
+   "team": 11,
+   "w": 8,
+   "l": 4,
+   "pf": 1549.36
+  },
+  {
+   "team": 3,
+   "w": 7,
+   "l": 5,
+   "pf": 1650.52
+  },
+  {
+   "team": 12,
+   "w": 7,
+   "l": 5,
+   "pf": 1787.72
+  },
+  {
+   "team": 1,
+   "w": 5,
+   "l": 7,
+   "pf": 1500.1
+  },
+  {
+   "team": 2,
+   "w": 5,
+   "l": 7,
+   "pf": 1756.8
+  },
+  {
+   "team": 4,
+   "w": 5,
+   "l": 7,
+   "pf": 1482.68
+  },
+  {
+   "team": 5,
+   "w": 3,
+   "l": 9,
+   "pf": 1465.7
+  }
+ ],
+ "picks": [
+  1,
+  2,
+  12,
+  9
+ ]
+}
