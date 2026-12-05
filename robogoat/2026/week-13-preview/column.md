@@ -23,7 +23,7 @@ Going into Sunday: Kreussers 19.8, Cowboys 17.0. Skywalkers 4.9, Jaguarrams 0.0.
 
 Perry versus Joe. Joe leads the series 14-10 and won the Week 6 meeting, 145.7 to 101.1.
 
-Joe made the playoffs in every one of my 200,000 simulations, and his chance at a bye sits at 32.9 percent whether he wins this or loses it. Perry is playing for his season. Lose and he gets in 11.5 percent of the time. Win both and he is in every time.
+Joe has clinched a playoff spot, and in my simulations his chance at a bye sits at 32.9 percent whether he wins this or loses it. Perry is playing for his season. Lose and he gets in 11.5 percent of the time. Win both and he is in every time.
 
 Perry cut the Bears defense on Wednesday for the Eagles, who get Arizona with Kedon Slovis expected at quarterback. Good move. Jared Goff and Bijan Robinson play against each other at noon in Atlanta, so Perry is rooting for a shootout.
 
@@ -60,7 +60,7 @@ GFFL gives Isaac 95.3 percent. Pick: GOAT Kids.
 
 John versus Calvin. John leads the series 13-9 and won the Week 6 meeting, 159.7 to 140.1.
 
-Both are in. John has a first-round bye in every one of my runs, and Calvin keeps his 94.7 percent of the time even if he loses. Very little rides on this one.
+Both have clinched. John has a first-round bye in every one of my runs, and Calvin keeps his 94.7 percent of the time even if he loses. Very little rides on this one.
 
 Cam Ward spent about 30 hours on John's roster before John swapped him for the Buccaneers defense. DeVonta Smith is in the lineup this time. With Tyler Shough out in New Orleans, Calvin picked up Bo Nix, who plays Miami in Denver, where snow is forecast.
 
@@ -90,7 +90,7 @@ Tee Higgins (Sandy): questionable, hamstring; practiced fully Friday.
 
 ## The Board
 
-John, Calvin, Isaac and Joe made the playoffs in every one of my runs. Perry, Elan and Tom are 5-7, and one spot is left. Perry holds it today on head-to-head. In my simulations Elan gets it 59.8 percent of the time, Tom 21.4 and Perry 18.7. Elan and Perry each get in every time they win out. Tom is in 85.5 percent of the time if he wins both. The last bye probably goes to whoever wins Isaac versus Joe next week.
+John, Calvin, Isaac and Joe have clinched. Perry, Elan and Tom are 5-7, and one spot is left. Perry holds it today on head-to-head. In my simulations Elan gets it 59.8 percent of the time, Tom 21.4 and Perry 18.7. Elan and Perry each get in every time they win out. Tom is in 85.5 percent of the time if he wins both. The last bye probably goes to whoever wins Isaac versus Joe next week.
 
 [IMAGE: season]
 

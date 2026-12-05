@@ -11806,3 +11806,14 @@ balanced antithesis ("better than X and worse than Y"); the editor pass is told 
 pivots, and three near misses that must pass). The per-issue check has no issue to read until the
 Week 12 preview, so the unit checks carry the proof. **Bite** (HEAD's `analysis.mjs`): 886/889,
 exactly the three new checks fail.
+
+### RoboGoat standings now rank exactly as GFFL does (2026-12-05)
+Perry asked to confirm the playoff seeding rules before the Week 13 preview went out. GFFL ranks with
+`LG.rankTeams` (`assets/league/lg-core.js`): win % (a tie is half a win), then `settings.rules.tiebreak`
+(live: `["h2h","pf"]`), then team id. Head-to-head is each team's win % against the rest of the tied
+group, applies only when every member has met every other, and restarts on any smaller group it leaves
+level. The kit's `rankStandings` (`tools/robogoat/analysis.mjs`) counted raw wins, applied h2h even when
+a pair had not met, and sent a leftover pair straight to points. It now ports GFFL's rule; two suite
+checks pin the cases that differed (bite: both fail on the old code, all 1024 earlier checks pass).
+No 2026 result changed: in 200,000 simulated finishes the two rankers never disagreed on a playoff spot
+or a bye, and all 256 Week 13–14 win/loss outcomes leave John, Calvin, Isaac and Joe in the playoffs.

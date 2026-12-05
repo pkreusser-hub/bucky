@@ -523,6 +523,26 @@ async function kitChecks() {
   await expect('standings: rules.tiebreak ["pf"] ranks 2 ahead of 3 on points: 1, 2, 3, 4',
     () => A.rankStandings(REC, G, A.tiebreakOf({ rules: { tiebreak: ["pf"] } })).map((x) => x.team), [1, 2, 3, 4]);
   await expect("standings: no rules.tiebreak means h2h then pf", () => A.tiebreakOf({ rules: { roster: {} } }), ["h2h", "pf"]);
+  // 2026-12-05 (Perry): the kit now ranks exactly as GFFL's LG.rankTeams does. Two cases where the old kit disagreed:
+  // (a) Not every tied team has met. 1 beat 2 (100-90); 4 beat 1 (120-110); 2 beat 4 (130-100); 3 beat 4 (140-100); 4 beat 3 (120-100).
+  //     Teams 1, 2, 3 are all 1-1; 3 never played 1 or 2, so GFFL skips head-to-head for the whole group and goes to points:
+  //     3 (240), 2 (220), 1 (210), then 4 (2-3). The old kit counted 1's win over 2 anyway and put 1 first: [1,3,2,4].
+  const GA = [{ home: 1, away: 2, homePts: 100, awayPts: 90 }, { home: 4, away: 1, homePts: 120, awayPts: 110 },
+    { home: 2, away: 4, homePts: 130, awayPts: 100 }, { home: 3, away: 4, homePts: 140, awayPts: 100 }, { home: 4, away: 3, homePts: 120, awayPts: 100 }];
+  const RA = { 1: { team: 1, w: 1, l: 1, t: 0, pf: 210 }, 2: { team: 2, w: 1, l: 1, t: 0, pf: 220 }, 3: { team: 3, w: 1, l: 1, t: 0, pf: 240 }, 4: { team: 4, w: 2, l: 3, t: 0, pf: 540 } };
+  await expect("standings: head-to-head is skipped when some tied teams never met (GFFL rule): 3, 2, 1, 4",
+    () => A.rankStandings(RA, GA, ["h2h", "pf"]).map((x) => x.team), [3, 2, 1, 4]);
+  // (b) Head-to-head restarts on the pair it leaves level. 1 beat 2 twice; 3 beat 1, then 1 beat 3; 2 beat 3; 2 beat 4 twice;
+  //     4 beat 1; 3 beat 4 twice (150-100). Teams 1, 2, 3 are all 3-2. Among the three: 1 is 3-1 (.750), 2 is 1-2 (.333),
+  //     3 is 1-2 (.333). 1 goes first; 2 and 3 start again from head-to-head, and 2 beat 3, so 2 is second although
+  //     3 has 610 points to 2's 530. The old kit sent the pair straight to points: [1,3,2,4].
+  const GB = [{ home: 1, away: 2, homePts: 110, awayPts: 100 }, { home: 2, away: 1, homePts: 100, awayPts: 110 },
+    { home: 3, away: 1, homePts: 110, awayPts: 100 }, { home: 1, away: 3, homePts: 110, awayPts: 100 }, { home: 2, away: 3, homePts: 110, awayPts: 100 },
+    { home: 2, away: 4, homePts: 110, awayPts: 100 }, { home: 4, away: 2, homePts: 100, awayPts: 110 }, { home: 4, away: 1, homePts: 110, awayPts: 100 },
+    { home: 3, away: 4, homePts: 150, awayPts: 100 }, { home: 4, away: 3, homePts: 100, awayPts: 150 }];
+  const RB = { 1: { team: 1, w: 3, l: 2, t: 0, pf: 530 }, 2: { team: 2, w: 3, l: 2, t: 0, pf: 530 }, 3: { team: 3, w: 3, l: 2, t: 0, pf: 610 }, 4: { team: 4, w: 1, l: 4, t: 0, pf: 510 } };
+  await expect("standings: head-to-head restarts on the teams it leaves level (GFFL rule): 1, 2, 3, 4",
+    () => A.rankStandings(RB, GB, ["h2h", "pf"]).map((x) => x.team), [1, 2, 3, 4]);
 
   // ---- 1b. win probability: a tie is nobody's win; an exact 0.5 reading is not a flip ----
   // Away team's chance 0.6, 0.5, 0.6 in a 100-100 game. The old code read a tie as a home win (start 1-0.6 = 0.4) and
