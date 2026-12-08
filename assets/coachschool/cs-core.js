@@ -1329,6 +1329,36 @@
     }
     return out;
   };
+  // Rank 4: a defender's technique from where he stands (fact sheet 8 "Defensive line techniques",
+  // 1c: shade = 0.5 yd off a blocker's centre; CS numbering, odd = shade, even = head-up, "i" =
+  // inside shade). The nearest man on the offensive line (linemen and an inline TE); head-up within
+  // a tenth of a yard, a shade within a tenth of half a yard, inside meaning toward the ball. Further
+  // outside the end man of the line than a shade: 'wide' (wide 9 / wide 5). Anything else, or a
+  // defender off the line or not in the front: null. Moves with the ball on a hash and with a mirror, as the line does.
+  const TECH_BY = { C: ['1', '0', '1'], G: ['2i', '2', '3'], T: ['4i', '4', '5'], TE: ['7', '6', '9'] };
+  CS.techOf = (c, id) => {
+    const p = c.byId[id];
+    if (!p || p.team !== 'def' || p.y > 1.5 || !(CS.DL.includes(p.pos) || p.pos === 'LB')) return null;
+    const line = c.off.filter((q) => q.y >= CS.ON_LINE_Y && (CS.OL.includes(q.pos) || q.pos === 'TE')).sort((a, b) => a.x - b.x);
+    if (!line.length) return null;
+    const b = line.slice().sort((u, v) => Math.abs(u.x - p.x) - Math.abs(v.x - p.x))[0];
+    const off = p.x - b.x, out = Math.sign(b.x - c.ballX) || 0;
+    const T = TECH_BY[b.pos];
+    if (!T) return null;
+    if (Math.abs(off) < 0.1) return T[1];
+    if (Math.abs(Math.abs(off) - 0.5) < 0.1) return b.pos === 'C' ? T[0] : (Math.sign(off) === out ? T[2] : T[0]);
+    const end = out > 0 ? line[line.length - 1] : line[0];
+    if (b === end && Math.sign(off) === out && Math.abs(off) > 0.6) return 'wide';
+    return null;
+  };
+  // Rank 4: the edge player on one side (fact sheet, rank 4 "Run fits": contain is "the edge player
+  // who keeps the QB/runner from getting outside"): the outermost defender on the line of scrimmage
+  // (a down lineman or a linebacker at DL depth, y <= 1.5; a pressed corner is not one) on that side.
+  CS.edgeOf = (c, side) => {
+    const s = side === 'L' ? -1 : 1;
+    const on = c.def.filter((p) => p.y <= 1.5 && (CS.DL.includes(p.pos) || p.pos === 'LB') && s * (p.x - c.ballX) > 0).sort((a, b) => s * (b.x - a.x));
+    return on.length ? on[0].id : null;
+  };
   // The nearest landmark {x, y, name?} within `tol` yards of pos (inclusive), or null.
   CS.snapTo = (pos, landmarks, tol) => {
     let best = null;

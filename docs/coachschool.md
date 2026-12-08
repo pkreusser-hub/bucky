@@ -442,3 +442,43 @@ the full-library entry: the six runs are PLAYS, one per scheme (`RUN_SCHEMES[s].
   not shown); the sheet's huddle example "Gun Trips Right, Z Jet" puts Z in motion though 1b has Z on
   the line in gun trips (not used); "rub" (bunch) is undefined; bunch receiver numbering; a gap
   focus token for cards (cards point at the two linemen with the letters drawn).
+
+## 2026-11-12 — rank 4, Position Coach (Defense)
+
+- **Rank 4 content** (`assets/coachschool/cs-rank-4.js`; fact sheet 1c, 1d, 5a, 6, 8, STUNTS):
+  7 units (Techniques, Over and Under, One gap and two gaps, Man coverage, Zone coverage, Run fits,
+  Stunts and twists). Each has 3-5 cards, a watched play with 2-3 notes, a walkthrough and 7-8
+  puzzles: place puzzles for techniques (tol 0.4 yd, because shades sit 0.5 yd apart) and zone
+  landmarks; assign `fit` on Over, Under, nickel and 3-4 fronts; predict on smash against Cover 2;
+  tap and choice for the rest. A 16-question Game Day. The technique numbers are taught as a
+  convention that varies by team (8). Zone chalk appears only on the coverage cards, the
+  two coverage watched plays and the predict. It is off on place and deep-count puzzles, where it
+  would show the answer.
+- **Engine reads for rank 4.**
+  - `CS.techOf(c, id)` gives the technique of a DL, or of a LB at y <= 1.5, measured off the
+    nearest line man: head-up within 0.1 yd, a shade within 0.1 of 0.5, `wide` when more than 0.6
+    outside the end man, otherwise null. A pressed corner has none.
+  - `CS.edgeOf(c, side)` is the outermost front man on that side (the contain player).
+  - New choice kinds: `tech`, `gapping` (head-up even means two-gap, a shade means one), `front`
+    (which side the lone 3 technique is on, against `CS.strengthOf`), `coverage`, `deep` (zone
+    defenders in a deep `ZONES` entry), `job` (man/zone/rush) and `stunt`.
+  - New tap keys: `tech`, `job`, `zone`, `deep`, `edge`, and `stunt` (`first`/`loop`).
+  - `tools/coachschool-checks/defense-reads.mjs` pins all of these against values typed by hand
+    from the sheet, including 5a's whole deep column.
+- **engine-run restaged.** It counted exactly 8 plays with a run scheme or a stunt. Rank 4's stunt
+  copies keep their `stunt` label, so the count grew. The check now asserts that the library's 8 are
+  among the plays checked and that every play checked passes. The reason is written at the check.
+- **The rank-3 gap.** Rank 4 went in before rank 3, in a parallel worktree. `ranks.mjs` requires
+  the rank files to run 1..n with no hole. That rule is right: a student promoted from rank 2 would
+  land on a rank that isn't loaded. So the check was left as it is. This branch's battery was run
+  with a throwaway rank-3 placeholder that was never committed. Until rank 3 merges, `ranks.mjs`
+  fails here on contiguity.
+- **Facts wanted and not on the sheet:**
+  - No 1d front uses a 2i, so the 2i is placed by hand.
+  - A general definition of "twist" beyond the glossary's "Stunt / twist".
+  - Who has force on a given call: the sheet says only "usually CB or SS; varies", so force is asked
+    as "usually the corner or the strong safety" and never pinned to one man on a play.
+  - How blockers pass off a twist. The library comment has a rule; the sheet doesn't.
+  - Tampa 2's deep count is "2 + Mike", so it is never asked as a number.
+  - The technique of a 3-4 outside linebacker.
+  - Contain for the Under's Sam. The glossary's edge is DE/OLB, so the Sam is not asked as contain.

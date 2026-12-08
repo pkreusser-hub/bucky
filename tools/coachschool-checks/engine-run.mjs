@@ -184,7 +184,14 @@ export async function browser(H) {
     }
     return out;
   });
-  check(r.length === 8 && r.every((x) => x.on && x.held === x.who), `run and stunt plays on the field: the ball carrier on the canvas with the ball after the tackle ${JSON.stringify(r.filter((x) => !(x.on && x.held === x.who)))}`);
+  // RESTAGED 2026-11-12 (rank 4): this read `r.length === 8`, the library's six runs and two stunts,
+  // when they were the only plays carrying `scheme` or `stunt`. Rank 4 watches and quizzes rank-4
+  // copies of the stunt plays (r4-te, r4-v-et, ...: other teams, mirrored), which keep their `stunt`
+  // label (the tap and choice puzzles read it), so they are run and stunt plays too. The rule is kept
+  // whole and widened, not loosened: the library's eight (RUN_SCHEMES[s].play, STUNTS[k].play) must all
+  // be among the plays checked, and every play checked, theirs and the copies, must pass.
+  const eight = [...Object.values(H.L.RUN_SCHEMES).map((s) => s.play), ...Object.values(H.L.STUNTS).map((s) => s.play)];
+  check(eight.length === 8 && eight.every((id) => r.some((x) => x.id === id)) && r.every((x) => x.on && x.held === x.who), `run and stunt plays on the field (the library's 8 among ${r.length}): the ball carrier on the canvas with the ball after the tackle ${JSON.stringify(r.filter((x) => !(x.on && x.held === x.who)))}`);
   check(errors.length === 0, `run engine on the field: zero page errors ${JSON.stringify(errors.slice(0, 3))}`);
   await page.close();
 }

@@ -39,6 +39,29 @@
     redZone: (c) => (CS.inRedZone(CS.num(c.play.spot, 25)) ? 'yes' : 'no'),
     // QB depth (fact sheet, rank 1): under center about 1 yd, pistol about 4, shotgun about 5.
     qbAlign: (c) => { const y = c.qb.y; return y >= -1.5 ? 'under' : y >= -4.5 ? 'pistol' : 'gun'; },
+    /* rank 4 (fact sheet Part A "Rank 4", sections 1c, 1d, 4, 5, 8) */
+    // A defender's technique, from where he stands (CS.techOf: the nearest blocker and which shoulder).
+    tech: ofPlayer((c, id) => CS.techOf(c, id)),
+    // One-gap or two-gap, as the alignment shows it ("Spot it: head-up alignments"): head-up on a
+    // blocker (an even technique, no "i") is two-gap; a shade is one-gap.
+    gapping: ofPlayer((c, id) => { const t = CS.techOf(c, id); return t == null || t === 'wide' ? null : /^[0246]$/.test(t) ? 'two' : 'one'; }),
+    // Over or Under (4-3), by the sheet's "Spot it: which side the 3-technique is on": to the
+    // strength, Over; away from it, Under. No 3 technique on the field (a 3-4): no answer.
+    front: (c) => {
+      const three = c.def.filter((p) => CS.techOf(c, p.id) === '3'), str = CS.strengthOf(c);
+      if (three.length !== 1 || !str || str === 'M') return null;
+      return three[0].side === str ? 'over' : 'under';
+    },
+    // The coverage the play's defense plays (5a), as its tag: 'cov:3', 'cov:tampa2', ...
+    coverage: (c) => (c.defense && c.defense.coverage) || null,
+    // How many defenders are responsible for deep zones at the snap (5: "Deep counts defenders
+    // responsible for deep zones at the snap"), counted on the field: zone defenders whose zone is a
+    // deep one (fact sheet 4). Tampa 2's Mike runs the middle hole, which is not a deep zone: 2.
+    deep: (c, pz, lib) => c.def.filter((p) => p.role === 'zone' && lib.ZONES[p.src.zone] && lib.ZONES[p.src.zone].deep).length,
+    // A defender's job: man, zone or rush.
+    job: ofPlayer((c, id) => (c.byId[id].team === 'def' && ['man', 'zone', 'rush'].includes(c.byId[id].role) ? c.byId[id].role : null)),
+    // The stunt the play's line runs (L.STUNTS, rank 4): 'te-twist' | 'et-twist'.
+    stunt: (c) => c.play.stunt || null,
     /* rank 2 (fact sheet Part A "Rank 2", sections 1b, 2, 8) */
     // Personnel: backs (RB + FB) then tight ends, counted by who is on the field, not where he stands.
     personnel: (c) => `${c.off.filter((p) => p.pos === 'RB' || p.pos === 'FB').length}${c.off.filter((p) => p.pos === 'TE').length}`,

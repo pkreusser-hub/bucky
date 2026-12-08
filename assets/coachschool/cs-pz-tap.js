@@ -17,11 +17,20 @@
      eligible true | false (never answers for the quarterback; see CS.isEligible)
      onLine   true | false (on the line of scrimmage, cs-core ON_LINE_Y; rank 2: who may go in motion)
      num      1 | 2 | 3 ... his receiver number, counted from the outside in on his side
-              (CS.receiverNumbers, rank 2); with side: "#3 on the right" */
+              (CS.receiverNumbers, rank 2); with side: "#3 on the right"
+     rank 4 (fact sheet Part A "Rank 4", 1c, 4, 5a, 8):
+     tech     a technique ('0', '1', '2i', '3', '5', '9', 'wide' ...), read from where he stands (CS.techOf)
+     job      'man' | 'zone' | 'rush': his job in the play's defense (the compiled role)
+     zone     a ZONES name or list: the zone his coverage gives him
+     deep     true | false: his zone is a deep one (ZONES[z].deep; "deep" counts defenders
+              responsible for deep zones at the snap, 5)
+     edge     'L' | 'R': the edge player on that side, the outermost defender on the line (CS.edgeOf)
+     stunt    'first' | 'loop': in the play's stunt (L.STUNTS[play.stunt]), the man who goes first
+              or the one who waits and loops behind him */
 (function (root) {
   'use strict';
   const CS = root.CS;
-  const KEYS = ['role', 'pos', 'team', 'side', 'lineEnd', 'eligible', 'onLine', 'num'];
+  const KEYS = ['role', 'pos', 'team', 'side', 'lineEnd', 'eligible', 'onLine', 'num', 'tech', 'job', 'zone', 'deep', 'edge', 'stunt'];
   const list = (v) => (Array.isArray(v) ? v : [v]);
 
   function compiled(pz, lib) {
@@ -41,6 +50,17 @@
     if (f.eligible != null) ps = ps.filter((p) => CS.isEligible(c, p.id) === f.eligible);
     if (f.onLine != null) ps = ps.filter((p) => p.team === 'off' && (p.y >= CS.ON_LINE_Y) === f.onLine);
     if (f.num != null) { const rn = CS.receiverNumbers(c); ps = ps.filter((p) => rn[p.id] && rn[p.id].n === f.num); }
+    // rank 4
+    if (f.tech != null) ps = ps.filter((p) => list(f.tech).map(String).includes(CS.techOf(c, p.id)));
+    if (f.job != null) ps = ps.filter((p) => p.team === 'def' && list(f.job).includes(p.role));
+    if (f.zone != null) ps = ps.filter((p) => p.team === 'def' && p.role === 'zone' && list(f.zone).includes(p.src.zone));
+    if (f.deep != null) ps = ps.filter((p) => p.team === 'def' && (p.role === 'zone' && !!(lib.ZONES[p.src.zone] || {}).deep) === f.deep);
+    if (f.edge != null) { const e = CS.edgeOf(c, f.edge); ps = ps.filter((p) => p.id === e); }
+    if (f.stunt != null) {
+      const st = lib.STUNTS && c.play.stunt ? lib.STUNTS[c.play.stunt] : null;
+      const m = (id) => (st && st.moves[id] ? (st.moves[id].first ? 'first' : st.moves[id].loop ? 'loop' : null) : null);
+      ps = ps.filter((p) => m(p.id) === f.stunt);
+    }
     return ps.map((p) => p.id).sort();
   }
   const T = {
