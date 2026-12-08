@@ -7,7 +7,7 @@
 //
 // An issue directory holds:
 //   column.md    the column as edited: SUBJECT/KICKER/MASTHEAD/SUBHEAD header lines, then the body
-//                ("## Section", "### Game heading", "[IMAGE: board|stars|bench|wp|season]", paragraphs)
+//                ("## Section", "### Game heading", "[IMAGE: board|stars|bench|wp|season|bracket]", paragraphs)
 //   issue.json   everything that is not prose: teams, scores, records, stars, chart annotations
 //   wp.json      (recaps) the charted game's raw wpgraph series, so the build never needs the network
 // and the season directory holds season.json: RoboGoat's picks and rankings by week (written by
@@ -75,6 +75,11 @@ export function buildIssue(dir) {
   const seasonFile = join(D, "..", "season.json");
   const season = existsSync(seasonFile) ? JSON.parse(readFileSync(seasonFile, "utf8")) : {};
   const W = issue.week, RECAP = issue.type === "recap";
+  // 2026-12-08, the playoffs (Weeks 15 to 17). A playoff issue's games carry kind/label/seeds and may
+  // name a slot not set yet (team null, GFFL's "Winner of #4/#5"); it may show [IMAGE: bracket]. Its
+  // extra rules live in playoffs.css, added only for such an issue, so a regular-season page keeps
+  // its bytes.
+  const PO = (issue.games || []).some((g) => g.kind) || /^\[IMAGE:\s*bracket\b/m.test(md);
   // The hand-written picks columns must agree with the scores: season.json's pick results, this
   // issue's picksWeek / picksRecord / picks. Weeks are paired from season.json (facts.mjs keeps the
   // pairings) or, for an older week, from that week's recap issue.json.
@@ -117,19 +122,25 @@ export function buildIssue(dir) {
   function board() {
     let cards = "";
     for (const g of issue.games) {
-      const row = (t, p, win) => {
+      // A playoff game (2026-12-08): the round over it, each side's seed before the owner, and a slot
+      // not set yet drawn as an empty dashed circle with GFFL's label.
+      const row = (t, p, win, seed, label) => {
+        if (t == null) return `<div class="tr tbd" style="--tc:#b9b4aa"><span class="tbdl" aria-hidden="true"></span>` +
+          `<div class="tn"><b>${esc(label || "To be decided")}</b><span>Not set yet</span></div></div>`;
         const { name, owner, color } = tm(t);
         const score = p == null ? "" : `<div class="ts">${f1(p)}</div>`;
         return `<div class="tr${win ? " win" : ""}" style="--tc:${color}">${logo(t)}` +
-          `<div class="tn"><b>${esc(name)}</b><span>${owner} · <span class="nw">${REC[t]}</span></span></div>${score}</div>`;
+          `<div class="tn"><b>${esc(name)}</b><span>${seed ? `#${seed} · ` : ""}${owner} · <span class="nw">${REC[t]}</span></span></div>${score}</div>`;
       };
       const done = g.awayPts != null;
-      cards += `<div class="game">${row(g.away, g.awayPts, done && g.awayPts > g.homePts)}${row(g.home, g.homePts, done && g.homePts > g.awayPts)}<p class="gn">${typo(g.note)}</p></div>`;
+      cards += `<div class="game">${g.kind ? `<p class="gk">${esc(g.label || g.kind)}</p>` : ""}` +
+        `${row(g.away, g.awayPts, done && g.awayPts > g.homePts, g.seedAway, g.awayLabel)}${row(g.home, g.homePts, done && g.homePts > g.awayPts, g.seedHome, g.homeLabel)}<p class="gn">${typo(g.note)}</p></div>`;
     }
     const side = RECAP
       ? `${issue.window}<br><b>RoboGoat picks: <span class="nw">${issue.picksWeek}</span></b>`
       : `${issue.window}<br><b>Picks record: <span class="nw">${issue.picksRecord}</span></b>`;
-    return `<section class="board${RECAP ? "" : " pre"}" aria-label="Week ${W} ${RECAP ? "final scores" : "matchups"}"><div class="bhead"><div><span class="kick">Week ${W}</span>` +
+    const odd = PO && issue.games.length % 2 ? " odd" : ""; // three games: the third spans a wide board
+    return `<section class="board${RECAP ? "" : " pre"}${odd}" aria-label="Week ${W} ${RECAP ? "final scores" : "matchups"}"><div class="bhead"><div><span class="kick">Week ${W}${issue.round ? " · " + esc(issue.round) : ""}</span>` +
       `<span class="final">${RECAP ? "Final" : "Preview"}</span></div><div class="bside">${side}</div></div>` +
       `<div class="games">${cards}</div></section>`;
   }
@@ -285,7 +296,40 @@ export function buildIssue(dir) {
       `<p class="src">Team scores are GFFL’s final totals. Bench and starter points are from each week’s final stat lines, scored by league rules.</p></section>`;
   }
 
-  const GRAPHICS = { board, stars, bench, wp: wpchart, season: seasonPanel };
+  // The playoff bracket (2026-12-08), from issue.json's bracket snapshot (facts.mjs writes it into the
+  // skeleton): the seeds, each round's games with results so far, unset slots by GFFL's label, the
+  // consolation round robin that decides the Toilet Bowl, and the titles once they are decided.
+  // One column on a phone, the three weeks side by side from 640px.
+  function bracketPanel() {
+    const B = issue.bracket;
+    if (!B || !Array.isArray(B.rounds)) throw new Error(`${dir}: [IMAGE: bracket] needs issue.json bracket (facts.mjs puts it in the skeleton once GFFL has seeded the bracket)`);
+    const seedOf = (t) => { const s = (B.seeds || []).find((x) => x.team === t); return s ? s.seed : ""; };
+    const brow = (t, pts, g, label) => {
+      if (t == null) return `<div class="bkr tbd"><span class="tbdl" aria-hidden="true"></span><b class="bkb">${esc(label || "To be decided")}</b></div>`;
+      const decided = g && g.winner != null;
+      const cls = decided ? (g.winner === t ? " win" : " out") : "";
+      // The name takes the whole row; the seed, owner, record and score share the line under it. Three
+      // weeks side by side leave a card about 185px, and the first layout (seed and score columns beside
+      // the name) broke "Kreussers" and "Nerfherders" mid-word at 1280px.
+      return `<div class="bkr${cls}" style="--tc:${tm(t).color}">${logo(t, "lg sm")}<b class="bkb">${esc(tm(t).short)}</b>` +
+        `<span class="bkn">${seedOf(t) ? `<span class="sd">#${seedOf(t)}</span> · ` : ""}${esc(tm(t).owner)} · <span class="nw">${REC[t]}</span></span><span class="bks">${pts == null ? "" : f1(pts)}</span></div>`;
+    };
+    const card = (g) => `<div class="bkg"><span class="bkl">${esc(g.label || g.kind)}</span>${brow(g.away, g.awayPts, g, g.awayLabel)}${brow(g.home, g.homePts, g, g.homeLabel)}</div>`;
+    const title = (g) => g.kind !== "consolation";
+    const byeSeeds = (B.seeds || []).slice(0, B.byes || 0);
+    const cols = B.rounds.map((r, i) => `<div><h4 class="bkh">Week ${r.week} · ${esc(r.name)}</h4>${r.games.filter(title).map(card).join("")}` +
+      (i === 0 && byeSeeds.length ? `<div class="bkg"><span class="bkl">Byes</span>${byeSeeds.map((s) => brow(s.team, null, null)).join("")}</div>` : "") + "</div>").join("");
+    const cons = B.rounds.map((r) => `<div><h4 class="bkh">Week ${r.week}</h4>${r.games.filter((g) => !title(g)).map(card).join("")}</div>`).join("");
+    const who = (t) => `${esc(tm(t).short)} <span class="nw">(${tm(t).owner})</span>`;
+    const titles = [[B.champion, "Champion"], [B.thirdPlace, "Third place"], [B.toilet, "Toilet Bowl"]].filter(([t]) => t != null)
+      .map(([t, l]) => `<p class="bkt"><b>${l}</b>${who(t)}</p>`).join("");
+    return `<section class="panel bracket"><span class="kick">Playoffs</span><h3>The bracket</h3>` +
+      `<p class="dek">Seeded by the final regular-season standings. The top ${B.byes} skip Week ${B.seasonWeeks + 1}; the other three play for the Toilet Bowl.</p>` +
+      `<div class="bk">${cols}</div>${titles}<h4 class="bkh" style="margin-top:16px">Consolation</h4><div class="bk">${cons}</div>` +
+      `<p class="src">Pairings from GFFL’s bracket; scores are GFFL’s final totals.</p></section>`;
+  }
+
+  const GRAPHICS = { board, stars, bench, wp: wpchart, season: seasonPanel, bracket: bracketPanel };
 
   // ---------------- column text
   const header = {}, body = [];
@@ -369,11 +413,14 @@ export function buildIssue(dir) {
       out.push(`<div class="award"><b>${esc(lines[0])}</b><p>${typo(lines.slice(1).join(" "))}</p></div>`);
     } else if (RECAP && sec.startsWith(`week ${W + 1}`) && lines.length > 1) {
       let items = "";
+      // 2026-12-08: a playoff slot not set yet is named as GFFL labels it ("Winner of #4/#5", "Loser of
+      // Semifinal 2") and drawn as an empty dashed circle; any other unknown name still fails.
+      const slot = (x) => x in BYNAME || /^(Winner|Loser) of (#\d+\/#\d+|Semifinal \d+)$/.test(x);
+      const side = (x) => (x in BYNAME ? logo(BYNAME[x], "lg sm") : '<span class="tbdl" aria-hidden="true"></span>');
       for (const l of lines) {
         const m = /^(.+?) at (.+?)\. (.*)$/.exec(l);
-        if (!m || !(m[1] in BYNAME) || !(m[2] in BYNAME)) throw new Error(`next-week line does not parse: ${l}`);
-        const a = BYNAME[m[1]], h = BYNAME[m[2]];
-        items += `<li><span class="gl">${logo(a, "lg sm")}${logo(h, "lg sm")}</span><div><b>${esc(m[1])} at ${esc(m[2])}</b>` +
+        if (!m || !slot(m[1]) || !slot(m[2])) throw new Error(`next-week line does not parse: ${l}`);
+        items += `<li><span class="gl">${side(m[1])}${side(m[2])}</span><div><b>${esc(m[1])} at ${esc(m[2])}</b>` +
           `<p>${typo(m[3])}</p></div></li>`;
       }
       out.push(`<ul class="next">${items}</ul>`);
@@ -390,7 +437,7 @@ export function buildIssue(dir) {
   const sub = header.SUBHEAD.split("·").slice(1).join("·").trim();
   const kindLabel = RECAP ? "Recap" : "Preview";
   const TITLE = issue.title || `RoboGoat · GFFL Week ${W} ${kindLabel}`;
-  const css = readFileSync(join(ROOT, "tools/robogoat/page.css"), "utf8");
+  const css = readFileSync(join(ROOT, "tools/robogoat/page.css"), "utf8") + (PO ? readFileSync(join(ROOT, "tools/robogoat/playoffs.css"), "utf8") : "");
   // Canonical address, from the issue's share image (…/robogoat/2026/week-3/share.png).
   const pageUrl = String(issue.share).replace(/share\.png$/, "");
   const page = `<!doctype html>

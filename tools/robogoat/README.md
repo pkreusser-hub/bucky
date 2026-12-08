@@ -17,6 +17,7 @@ Everything that turns a week of GFFL into a RoboGoat column page at
 | `reads.mjs` | the private read log report: per issue, which teams read it (app or push), when, and how many untagged reads | reads Firestore |
 | `lib.mjs` | Firestore read helpers, names, browser launch | — |
 | `page.css` | the issue page's stylesheet, inlined by `build.mjs` | — |
+| `playoffs.css` | extra rules for a playoff issue (round labels, seeds, the bracket panel), inlined after `page.css` only when an issue has bracket games or `[IMAGE: bracket]` | — |
 
 Nothing in this kit writes league data. The only outbound write is `announce.mjs --send`.
 
@@ -125,6 +126,43 @@ the earlier weeks' results.
 Previews carry no power rankings (the arrows compare recap to recap). `[IMAGE: season]` shows the
 season through week N-1.
 
+## Playoff weeks (15 to 17)
+
+Added 2026-12-08. GFFL plays three weeks after `settings.rules.seasonWeeks` (14) from
+`bracket_<season>`, which GFFL writes once Week 14 is finalized: five teams, the top three seeds on a
+bye in Week 15, #4 hosting #5 in the play-in, then semifinals (#1 against the play-in winner, #2
+against #3), then the championship and the third-place game. The other three teams play a
+consolation round robin, one game a week, and its worst record takes the Toilet Bowl. A team not in
+a game that week is idle. The same `week.mjs` commands make a playoff preview or recap.
+
+- **Records stay regular-season.** Standings, records, the tiebreak games and the skeleton's
+  `records` use weeks 1 to 14 only, as `LG.loadStandings` does; a playoff result never changes a
+  W-L. Bench, team and player highs, `season.json` weeks and pick results include playoff weeks
+  (an idle team's lineup counts for nothing).
+- **Where the games come from.** `facts.mjs` reads the bracket and advances it from the weekly docs
+  the way `LG.advanceBracket` does (a tied bracket game goes to the home team, as GFFL rules it), so a
+  recap does not depend on a phone having opened GFFL since the finalize. Each game carries `kind`,
+  `id`, `label` ("Play-in", "Semifinal 1", "Championship", "Third place", "Consolation") and both
+  seeds. A slot not set yet has a null team and GFFL's label ("Winner of #4/#5"). With no bracket, a
+  playoff week fails with "bracket_<season> is missing: finalize week 14 so GFFL seeds the bracket".
+- **What the facts file adds:** `seasonWeeks`, `idle`, `regularStandings`, and `playoff` (round
+  name, seeds with records, the bracket snapshot, champion, third place, Toilet Bowl).
+- **The skeleton** lists every game, consolation included; the column decides what to cover. It
+  carries `round` and `bracket` (the snapshot for the panel). Game headings take a round label:
+  `### Wyoming Cowboys 140.2, Battle Kreussers 131.0 (Joe vs. Perry, play-in)`.
+- **`[IMAGE: bracket]`** draws the bracket from `issue.json`'s `bracket`: the seeds, each week's
+  games with results so far, the byes, unset slots by GFFL's label, the consolation games and the
+  titles once decided. It is one column on a phone and three weeks side by side from 640px.
+- **"## Week N+1"** in a recap accepts GFFL's label for an unset slot: `Winner of #4/#5 at Kruz
+  Control. …`.
+- **Power Rankings** at playoff time rank only the teams still alive for the championship (the five
+  seeds after Week 14, the four semifinalists after Week 15, the two finalists after Week 16), by
+  each roster's best lineup for the coming week alone, with that week's NFL byes and IR out.
+  `rankings.mjs` does this from `--week 14` on. The Week 17 recap has no Power Rankings, because the
+  season is over.
+- Subjects keep the weekly form, `RoboGoat: <hook> (Week 15 preview)`; the suite and
+  `announce.mjs` both expect it.
+
 ## Voice
 
 RoboGoat is funny. Perry on the first Week 4 preview (2026-10-03): "its a bit dry, more humor I
@@ -232,7 +270,8 @@ Header lines `SUBJECT:`, `KICKER:`, `MASTHEAD:`, `SUBHEAD: Week N · <headline>`
   (`Player (Owner): text`), **… Awards** (a title line, then text), and in a recap
   **Week N+1** (`Away Team at Home Team. Text.`).
 - `### Heading`: a game heading; team names in it get their logos.
-- `[IMAGE: board|stars|bench|wp|season]`: the graphics, built from `issue.json`/`season.json`.
+- `[IMAGE: board|stars|bench|wp|season|bracket]`: the graphics, built from `issue.json`/`season.json`
+  (`bracket` is for playoff issues; see Playoff weeks).
 - Chat quotes as their own paragraph, one per line: `Isaac, 4:22 p.m.: "…"`.
 - A line reading just `RoboGoat` is the sign-off.
 

@@ -22,6 +22,9 @@
 //                                               RB/WR/TE) minus the recomputed starters, per week
 //   standings                                   weekly docs: win points (w + 0.5 t), then settings.rules.tiebreak
 //                                               (default ["h2h","pf"]; see analysis.mjs rankStandings)
+//                                               — regular-season weeks only (<= settings.rules.seasonWeeks)
+//   playoff games (weeks seasonWeeks+1..+3)     bracket_<season> (LG.buildBracket), advanced here from the
+//                                               weekly docs exactly as LG.advanceBracket does (analysis.mjs)
 //   series                                      hist_<year> matchups + this season's weekly docs
 //   win probability (recap)                     wpgraph_<season>_w<n>: p is the AWAY team's chance;
 //                                               readings exist only while someone had the app open
@@ -35,7 +38,8 @@ import { resolve, join } from "node:path";
 import { execFileSync } from "node:child_process";
 import { ROOT, fsGet, fsIndex, firstName, shortName, r2 } from "./lib.mjs";
 import { tiebreakOf, rankStandings, summarizeWp, computeSeries, classifyAnomalies, pickResults, recordOf, rankMovement,
-  parseScoreboard, findLeads, restOfWeekend, injuryDesk, seriesLine, thursdayTallies, weekOpenBefore, sinceDefault, settlePicks } from "./analysis.mjs";
+  parseScoreboard, findLeads, restOfWeekend, injuryDesk, seriesLine, thursdayTallies, weekOpenBefore, sinceDefault, settlePicks,
+  seasonWeeksOf, roundKeyOf, ROUND_NAMES, resolveBracket, weekGamesOf, idleTeams, regularRecords, bracketSnapshot } from "./analysis.mjs";
 
 const argv = process.argv.slice(2);
 const arg = (n, d) => { const i = argv.indexOf(n); return i >= 0 && argv[i + 1] && !argv[i + 1].startsWith("--") ? argv[i + 1] : d; };
@@ -76,6 +80,14 @@ for (let w = 1; w <= LAST; w++) {
   if (!d) throw new Error(`weekly_${SEASON}_w${w} is missing — week ${w} is not finalized in the app yet`);
   weekly[w] = d;
 }
+// 2026-12-08: the playoffs. Weeks above seasonWeeks are played from bracket_<season> (LG.buildBracket
+// writes it once all regular weeks are finalized). It is advanced here from the weekly docs this
+// issue may know about (weeks 1..LAST), the way LG.advanceBracket does, so a recap never waits on a
+// phone to have opened GFFL since the last finalize.
+const SW = seasonWeeksOf(settings);
+const BRACKET_RAW = await fsGet(`bracket_${SEASON}`);
+const bracket = BRACKET_RAW && BRACKET_RAW.kind === "bracket" ? resolveBracket(BRACKET_RAW, weekly, SW) : null;
+const PLAYOFF = WEEK > SW;
 
 // ---------------- per-week player points (the shadow scorer, --dump) ----------------
 const ALLOW = (() => { try { return JSON.parse(readFileSync(join(ROOT, "tools/robogoat/known-anomalies.json"), "utf8")).known || []; } catch (e) { return []; } })();
@@ -123,7 +135,11 @@ function optimal(list) {
 const bench = {}; // week -> teamId -> { actual, optimal, left, shouldStart[], over[] }
 for (let w = 1; w <= LAST; w++) {
   bench[w] = {};
+  // 2026-12-08: in a playoff week a team with no game (a bracket bye, the idle consolation team)
+  // left nothing on any bench that mattered; its lineup is not counted.
+  const playing = w > SW ? new Set(weekly[w].matchups.flatMap((m) => [m.home, m.away]).map(String)) : null;
   for (const [tid, t] of Object.entries(players[w].teams)) {
+    if (playing && !playing.has(tid)) continue;
     const opt = optimal(t.players);
     const inOpt = new Set(opt.players.map((p) => p.key));
     bench[w][tid] = {
@@ -135,17 +151,10 @@ for (let w = 1; w <= LAST; w++) {
 }
 
 // ---------------- standings and season threads ----------------
-const rec = {}; for (const id of TEAM_IDS) rec[id] = { team: id, w: 0, l: 0, t: 0, pf: 0, pa: 0, weekly: [] };
-for (let w = 1; w <= LAST; w++) {
-  for (const m of weekly[w].matchups) {
-    const H = rec[m.home], A = rec[m.away];
-    H.pf += m.homePts; H.pa += m.awayPts; A.pf += m.awayPts; A.pa += m.homePts;
-    H.weekly.push(m.homePts); A.weekly.push(m.awayPts);
-    if (m.homePts > m.awayPts) { H.w++; A.l++; } else if (m.awayPts > m.homePts) { A.w++; H.l++; } else { H.t++; A.t++; }
-  }
-}
-const seasonGames = [];
-for (let w = 1; w <= LAST; w++) for (const m of weekly[w].matchups) seasonGames.push(m);
+// 2026-12-08: records, standings and the head-to-head games behind the tiebreak are the REGULAR
+// season only (weeks <= seasonWeeks), as LG.loadStandings counts them. This loop used to run to LAST,
+// so a Week 15 recap would have put a play-in result into a W-L record and re-ranked the seeds.
+const { rec, games: seasonGames } = regularRecords(weekly, TEAM_IDS, SW, LAST);
 const TIEBREAK = tiebreakOf(settings);
 const standings = rankStandings(Object.fromEntries(Object.entries(rec).map(([id, x]) => [id, { ...x, pf: r2(x.pf), pa: r2(x.pa) }])), seasonGames, TIEBREAK);
 const benchYTD = TEAM_IDS.map((id) => ({ team: id, left: r2(Object.values(bench).reduce((s, wk) => s + (wk[id] ? wk[id].left : 0), 0)),
@@ -157,25 +166,36 @@ for (let w = 1; w <= LAST; w++) for (const m of weekly[w].matchups) {
 teamHighs.sort((a, b) => b.pts - a.pts);
 const playerHighs = [];
 for (let w = 1; w <= LAST; w++) for (const [tid, t] of Object.entries(players[w].teams)) {
+  if (!bench[w][tid]) continue; // 2026-12-08: an idle team's lineup in a playoff week scored for nobody
   for (const p of t.players) if (p.slot !== "BENCH" && p.slot !== "IR" && p.pts != null) playerHighs.push({ week: w, team: Number(tid), name: p.name, key: p.key, pos: p.pos, pts: p.pts });
 }
 playerHighs.sort((a, b) => b.pts - a.pts);
 
 // ---------------- the target week's matchups + series ----------------
-const weekGames = (w) => (sched.weeks[w - 1] ? sched.weeks[w - 1].g : []).map((g) => ({ away: g.a, home: g.h }));
+// 2026-12-08: weeks <= seasonWeeks from the schedule as before; a playoff week from the bracket, every
+// kind (play-in, semis, championship, third place, consolation), unresolved slots kept with GFFL's label.
+const weekGames = (w) => weekGamesOf({ week: w, sw: SW, sched: sched.weeks, bracket, season: SEASON });
 const hist = [];
 for (const d of byKind("hist")) { const h = await fsGet(d); for (const m of h.matchups || []) hist.push({ season: h.season, ...m }); }
 for (let w = 1; w <= LAST; w++) for (const m of weekly[w].matchups) hist.push({ season: SEASON, week: w, ...m });
 const series = (a, b) => computeSeries(hist, a, b);
+// A recap's playoff games are the bracket's resolved pairings matched against the weekly doc (either
+// orientation, as LG's bkResult matches them); a pairing GFFL did not finalize is an error, not a 0-0.
 const games = weekGames(WEEK).map((g) => {
-  const out = { ...g, series: series(g.away, g.home) };
+  const out = { ...g, series: g.home != null && g.away != null ? series(g.away, g.home) : null };
   if (TYPE === "recap") {
-    const m = weekly[WEEK].matchups.find((x) => x.home === g.home && x.away === g.away);
-    Object.assign(out, { awayPts: m.awayPts, homePts: m.homePts, margin: r2(Math.abs(m.homePts - m.awayPts)) });
+    const m = weekly[WEEK].matchups.find((x) => (x.home === g.home && x.away === g.away) || (PLAYOFF && x.home === g.away && x.away === g.home));
+    if (!m) throw new Error(`weekly_${SEASON}_w${WEEK} has no result for ${g.away ?? g.awayLabel} at ${g.home ?? g.homeLabel}${g.label ? " (" + g.label + ")" : ""}`);
+    const [ap, hp] = m.home === g.home ? [m.awayPts, m.homePts] : [m.homePts, m.awayPts];
+    Object.assign(out, { awayPts: ap, homePts: hp, margin: r2(Math.abs(hp - ap)) });
   }
   return out;
 });
-const next = weekGames(WEEK + 1);
+const idle = idleTeams(games, TEAM_IDS);
+// The week after: a recap's "Week N+1" list. A playoff week with no bracket yet (the Week 14 recap can
+// run before GFFL seeds it) is a warning and an empty list, not a failed pull.
+let next = [];
+try { next = weekGames(WEEK + 1); } catch (e) { console.error(`warning: ${e.message}; the next-week draft is empty`); }
 
 // ---------------- win probability (recap) ----------------
 let wp = null;
@@ -184,6 +204,7 @@ if (TYPE === "recap") {
   if (g) {
     wp = {};
     for (const gm of games) {
+      if (gm.home == null || gm.away == null) continue;
       const s = g[`m_${gm.home}_${gm.away}`];
       if (!s) continue;
       // A tied game has no winner (winner null, series stays the away team's chance); it used to
@@ -272,22 +293,28 @@ const picksSeason = (() => { let w = 0, l = 0; for (const r of Object.values(pic
 
 // ---------------- leads and drafts for the writer ----------------
 const owners = Object.fromEntries(TEAM_IDS.map((id) => [id, teams[id]]));
+const recordStr = (id) => { const r = rec[id]; return `${r.w}-${r.l}` + (r.t ? `-${r.t}` : ""); };
 let leads = null, drafts = {};
 if (TYPE === "preview") {
-  const lineupObjs = Object.fromEntries(Object.entries(lineups).map(([t, ps]) => [t, ps.map((p) => ({ ...p, injury: (injuries && injuries[p.key]) || p.injury || "" }))]));
+  // 2026-12-08: in a playoff week an idle team's lineup plays for nothing, so it is no lead and no draft line.
+  const lineupObjs = Object.fromEntries(Object.entries(lineups).filter(([t]) => !(PLAYOFF && idle.includes(Number(t))))
+    .map(([t, ps]) => [t, ps.map((p) => ({ ...p, injury: (injuries && injuries[p.key]) || p.injury || "" }))]));
   const ctx = { teams: owners, lineups: lineupObjs, injuries, proj, sched: nflSched, now: NOW, played: new Set(playedKeys),
     updateTimes: rosterMeta, weekOpen: nflSched.length ? weekOpenBefore(nflSched[0].kickoff) : null, tx };
   leads = findLeads(ctx);
   drafts = {
     restOfWeekend: restOfWeekend(ctx).map((x) => x.text),
     injuryDesk: injuryDesk(ctx).map((x) => x.text),
-    series: games.map((g) => seriesLine(g.series, owners)),
-    thursday: thursdayTallies(games, thisWeek, owners).map((x) => x.text),
+    series: games.map((g) => (g.series ? seriesLine(g.series, owners) : `${g.awayLabel || teams[g.away].name} at ${g.homeLabel || teams[g.home].name}: not set yet.`)),
+    thursday: thursdayTallies(games.filter((g) => g.home != null && g.away != null), thisWeek, owners).map((x) => x.text),
   };
 } else {
   drafts = {
     series: games.map((g) => seriesLine(g.series, owners)),
-    nextWeek: next.map((g) => `${teams[g.away].name} at ${teams[g.home].name}. ${seriesLine(series(g.away, g.home), owners)}`),
+    // A playoff slot still waiting on this week's result reads as GFFL labels it ("Winner of #4/#5");
+    // build.mjs accepts that label in the "Week N+1" list.
+    nextWeek: next.map((g) => `${g.away != null ? teams[g.away].name : g.awayLabel} at ${g.home != null ? teams[g.home].name : g.homeLabel}. ` +
+      (g.away != null && g.home != null ? seriesLine(series(g.away, g.home), owners) : `${g.label}.`)),
     rankings: (() => {
       const prev = (seasonDoc.rankings || {})[String(WEEK - 1)] || null;
       const order = (weekly[WEEK].power || []).slice().sort((a, b) => a.rank - b.rank).map((x) => x.teamId);
@@ -306,6 +333,17 @@ const facts = {
   wp, chat, tx, lineups, proj, thisWeek,
   rosterMeta, nflSched, leads, drafts, newAnomalies: NEW_ANOMALIES,
   picks: { week: seasonDoc.picks ? seasonDoc.picks[WEEK] || null : null, results: pickRes, record: picksSeason },
+  // 2026-12-08: the playoffs. seasonWeeks and the final regular-season standings (frozen once Week
+  // seasonWeeks is in), this week's idle teams, and — once GFFL has seeded the bracket — the round,
+  // the seeds with their records, the bracket with results so far, and the three titles.
+  seasonWeeks: SW, idle,
+  regularStandings: LAST >= SW ? standings.map((s) => ({ team: s.team, w: s.w, l: s.l, t: s.t, pf: s.pf })) : null,
+  playoff: bracket ? {
+    round: PLAYOFF ? ROUND_NAMES[roundKeyOf(WEEK, SW)] || null : null,
+    seeds: bracket.seeds.map((t, i) => ({ seed: i + 1, team: t, record: recordStr(t) })),
+    bracket: bracketSnapshot(bracket, SW, Object.fromEntries(TEAM_IDS.map((id) => [id, recordStr(id)]))),
+    champion: bracket.champion ?? null, thirdPlace: bracket.thirdPlace ?? null, toilet: bracket.toilet ?? null,
+  } : null,
 };
 const file = join(OUT, `facts-${SEASON}-w${WEEK}-${TYPE}.json`);
 writeFileSync(file, JSON.stringify(facts, null, 1));
@@ -320,11 +358,12 @@ if (NEW_ANOMALIES.length) console.error(`${NEW_ANOMALIES.length} NEW scorer anom
 
 // ---------------- issue.json skeleton: the computed half; the column's author fills the rest ----------------
 const slug = TYPE === "recap" ? `week-${WEEK}` : `week-${WEEK}-preview`;
-const recStr = (id) => { const r = rec[id]; return `${r.w}-${r.l}` + (r.t ? `-${r.t}` : ""); };
+const recStr = recordStr;
 const skeleton = {
   season: SEASON, week: WEEK, type: TYPE,
   published: "YYYY-MM-DD",
   subject: `RoboGoat: <hook> (Week ${WEEK} ${TYPE})`,
+  ...(PLAYOFF ? { round: ROUND_NAMES[roundKeyOf(WEEK, SW)] || "" } : {}),
   description: "",
   share: `https://goatfantasyleague.com/robogoat/${SEASON}/${slug}/share.png`,
   window: "",
@@ -333,8 +372,14 @@ const skeleton = {
   ...(TYPE === "preview" && seasonDoc.picks && seasonDoc.picks[WEEK] ? { picks: seasonDoc.picks[WEEK].map((p) => p.team) } : {}),
   teams: Object.fromEntries(TEAM_IDS.map((id) => [id, { name: teams[id].name, owner: teams[id].owner, color: teams[id].color, short: teams[id].short }])),
   records: Object.fromEntries(TEAM_IDS.map((id) => [id, recStr(id)])),
-  games: games.map((g) => ({ away: g.away, ...(TYPE === "recap" ? { awayPts: g.awayPts } : {}), home: g.home, ...(TYPE === "recap" ? { homePts: g.homePts } : {}), note: "" })),
+  // 2026-12-08: a playoff game also carries its kind, id, label and seeds (and GFFL's label for a slot
+  // not set yet); the list includes the consolation games, and the column decides what to cover.
+  games: games.map((g) => ({ away: g.away, ...(TYPE === "recap" ? { awayPts: g.awayPts } : {}), home: g.home, ...(TYPE === "recap" ? { homePts: g.homePts } : {}),
+    ...(g.kind ? { kind: g.kind, id: g.id, label: g.label, seedAway: g.seedAway, seedHome: g.seedHome,
+      ...(g.awayLabel ? { awayLabel: g.awayLabel } : {}), ...(g.homeLabel ? { homeLabel: g.homeLabel } : {}) } : {}), note: "" })),
   standings: standings.map((s) => ({ team: s.team, w: s.w, l: s.l, pf: s.pf })),
+  // The [IMAGE: bracket] panel's data, once GFFL has seeded the bracket (results through this issue's week).
+  ...(bracket ? { bracket: bracketSnapshot(bracket, SW, Object.fromEntries(TEAM_IDS.map((id) => [id, recStr(id)]))) } : {}),
   ...(TYPE === "recap" ? {
     bench: Object.entries(bench[WEEK]).map(([t, b]) => ({ team: Number(t), left: b.left })).sort((a, b) => b.left - a.left),
     stars: { kick: "The week’s biggest numbers", title: "", items: [] },
@@ -354,15 +399,18 @@ if (SF) {
   const cur = seasonDoc;
   const weeks = { ...(cur.weeks || {}) };
   const added = [];
+  const gamesFor = (w) => weekGames(w).map((g) => (g.kind ? { away: g.away, home: g.home, kind: g.kind, id: g.id } : g));
   for (let w = 1; w <= LAST; w++) {
-    if (weeks[w] && !weeks[w].games) weeks[w] = { ...weeks[w], games: weekGames(w) }; // pairings added to a week stored before they were kept
+    if (weeks[w] && !weeks[w].games) weeks[w] = { ...weeks[w], games: gamesFor(w) }; // pairings added to a week stored before they were kept
     if (weeks[w] && !argv.includes("--refresh")) continue;
     const scores = {};
     for (const m of weekly[w].matchups) { scores[m.home] = m.homePts; scores[m.away] = m.awayPts; }
     weeks[w] = {
       bench: Object.fromEntries(Object.entries(bench[w]).map(([t, b]) => [t, b.left])),
       scores,
-      games: weekGames(w), // the pairings, so picks can be scored without a recap issue for that week
+      // the pairings, so picks can be scored without a recap issue for that week. 2026-12-08: a playoff
+      // week's carry their kind and bracket id too; a regular week's stay { away, home } as before.
+      games: gamesFor(w),
       top: playerHighs.filter((p) => p.week === w).slice(0, 5).map(({ key, week, ...p }) => p),
     };
     added.push(w);
