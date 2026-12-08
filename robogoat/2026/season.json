@@ -202,19 +202,19 @@
   "13": [
    {
     "team": 1,
-    "result": ""
+    "result": "W"
    },
    {
     "team": 2,
-    "result": ""
+    "result": "W"
    },
    {
     "team": 12,
-    "result": ""
+    "result": "L"
    },
    {
     "team": 9,
-    "result": ""
+    "result": "L"
    }
   ]
  },
@@ -1192,6 +1192,78 @@
      "name": "Jonathan Taylor",
      "pos": "RB",
      "pts": 34.4
+    }
+   ]
+  },
+  "13": {
+   "bench": {
+    "1": 6,
+    "2": 0,
+    "3": 12.12,
+    "4": 15.58,
+    "5": 17.5,
+    "9": 17,
+    "11": 29,
+    "12": 15.5
+   },
+   "scores": {
+    "1": 156.22,
+    "2": 132.32,
+    "3": 70.4,
+    "4": 127.9,
+    "5": 122.08,
+    "9": 151.66,
+    "11": 152.82,
+    "12": 121.84
+   },
+   "games": [
+    {
+     "away": 1,
+     "home": 3
+    },
+    {
+     "away": 4,
+     "home": 2
+    },
+    {
+     "away": 5,
+     "home": 12
+    },
+    {
+     "away": 9,
+     "home": 11
+    }
+   ],
+   "top": [
+    {
+     "team": 4,
+     "name": "Justin Jefferson",
+     "pos": "WR",
+     "pts": 38.4
+    },
+    {
+     "team": 2,
+     "name": "Brock Purdy",
+     "pos": "QB",
+     "pts": 32.32
+    },
+    {
+     "team": 9,
+     "name": "Carnell Tate",
+     "pos": "WR",
+     "pts": 30.7
+    },
+    {
+     "team": 11,
+     "name": "Rome Odunze",
+     "pos": "WR",
+     "pts": 30.4
+    },
+    {
+     "team": 9,
+     "name": "Zach Charbonnet",
+     "pos": "RB",
+     "pts": 28.5
     }
    ]
   }
