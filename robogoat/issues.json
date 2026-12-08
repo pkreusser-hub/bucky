@@ -3,6 +3,17 @@
   {
    "season": 2026,
    "week": 13,
+   "type": "recap",
+   "path": "2026/week-13/",
+   "published": "2026-12-08",
+   "headline": "Sandy Signs a Kicker at 11:10 and Wins by 0.24",
+   "description": "Sandy rebuilds her lineup on Sunday morning and beats Isaac by 0.24, Perry routs Joe's season-low 70.4, Elan knocks Tom out, and Calvin edges John by 1.16 for the inside track to the top seed.",
+   "subject": "RoboGoat: Sandy signs a kicker at 11:10 and wins by 0.24 (Week 13 recap)",
+   "share": "2026/week-13/share.png"
+  },
+  {
+   "season": 2026,
+   "week": 13,
    "type": "preview",
    "path": "2026/week-13-preview/",
    "published": "2026-12-05",
