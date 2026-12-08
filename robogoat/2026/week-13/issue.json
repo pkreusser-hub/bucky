@@ -88,7 +88,7 @@
    "awayPts": 122.08,
    "home": 12,
    "homePts": 121.84,
-   "note": "Sandy signed Will Reichard at 11:10 Sunday; Lamb finished 0.25 short Monday night."
+   "note": "Sandy signed Will Reichard at 11:10 Sunday; Lamb finished a quarter of a point short Monday night."
   },
   {
    "away": 9,
@@ -248,14 +248,16 @@
     "labels": [
      {
       "text": "4%",
-      "dx": 10,
+      "dx": -10,
       "dy": -26,
-      "cls": "strong"
+      "cls": "strong",
+      "anchor": "end"
      },
      {
       "text": "Mon 7:36 p.m.",
-      "dx": 10,
-      "dy": -10
+      "dx": -10,
+      "dy": -10,
+      "anchor": "end"
      }
     ]
    },
