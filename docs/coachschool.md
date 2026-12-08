@@ -442,3 +442,30 @@ the full-library entry: the six runs are PLAYS, one per scheme (`RUN_SCHEMES[s].
   not shown); the sheet's huddle example "Gun Trips Right, Z Jet" puts Z in motion though 1b has Z on
   the line in gun trips (not used); "rub" (bunch) is undefined; bunch receiver numbering; a gap
   focus token for cards (cards point at the two linemen with the letters drawn).
+
+### 2026-11-12: rank 3, Position Coach (Offense)
+
+- **`assets/coachschool/cs-rank-3.js`** (fact sheet Part A "Rank 3"; 3, 5b, 6, 7, 8, 9): 7 units
+  (The route tree, Beat the coverage, Drops and timing, Pass protection, Zone runs, Power and
+  counter, Trap/draw/play-action), 3-5 cards each, a watched play with 3 notes, a two-step
+  walkthrough and 8 puzzles per unit (first two on the unit's play), a 16-question Game Day covering
+  every unit. Types: route (L.ROUTE_BEATS), assign `slide` / `man` (5 rushers vs 5 linemen with the
+  back out on a route, so the count is never ambiguous) / `run` (inside zone, power, counter), choice
+  and tap. Route and zone chalk only on the route-tree, beater and drop steps (`R.chalk`).
+- **New choice kinds** `route` and `routeNum` (cs-pz-choice.js, additive): the receiver's route off
+  the play's own assignment, by name or by its CS tree number (null for a named route with no
+  number, so validate refuses the puzzle). ranks.mjs checks curl 4, post 8, seam none, and a missing
+  player throws; bite-proved (the 4 fail at HEAD, every older check passes).
+- **Left out**: screens (the engine has no blocking receiver and no lineman who sets and releases);
+  play-action shown on no play (a handoff makes a play a run), so it is a card and fact questions;
+  predict (its reads belong to rank 5); outside zone, trap and draw assign puzzles (the sheet gives
+  their rules, not each lineman's target on a given front, so those are taps and facts).
+- **Engine mismatch, worked around**: the engine drops the QB 2 / 3.5 / 5 yd from where he stands.
+  That fits the gun, not the sheet's under-center 5 / 7 / 9, so every pass play is from the gun and
+  the under-center depths are facts only. "Covered" (inside zone) is read as a down lineman in the
+  blocker's playside gap. Power, counter and trap need a Sam and fail validation on the 3-4 and
+  nickel; trap also fails on the Under, so those are shown on the 4-3 Over only.
+- **Facts wanted and not on the sheet**: each lineman's target on outside zone, trap and draw by
+  front; a hot rule for 6+ rushers against 5 linemen and a back (whom the back takes when two are
+  free); how a screen's linemen release; under-center vs gun drop timing; a definition of "covered"
+  the inside-zone rule can be checked against.

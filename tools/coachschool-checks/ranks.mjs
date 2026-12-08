@@ -218,6 +218,16 @@ export async function node(H) {
       `rank ${r + 1}: every unit's set gets 2 review puzzles from earlier ranks, two different concepts ${J(sets.map((s) => s.map((q) => q.id)))}`);
     check(new Set(sets.map((s) => s.map((q) => q.id).join())).size >= Math.min(3, sets.length), `rank ${r + 1}: the units do not all get the same review pair (the seed carries the unit)`);
   }
+  // Rank 3's choice kinds read the route off the play's own assignment (fact sheet 3, the CS tree):
+  // hand values from the tree, curl 4, post 8; a named route with no number (seam) has no answer.
+  // The variants are fresh objects, so CS.compile's identity cache cannot hand back the old play.
+  const QC = CS.puzzleTypes.choice.Q, base = L.PLAYS['r3-tree'];
+  const ask = (play, q, of = 'X') => { try { return QC[q](CS.compile(play, L), { id: 'fx', of }, L); } catch (e) { return 'threw: ' + e.message; } };
+  const withX = (route) => ({ ...base, assign: { ...(base || {}).assign, X: { ...((base || {}).assign || {}).X, route } } });
+  check(!!base && ask(base, 'route') === 'curl' && ask(base, 'routeNum') === 4, `choice route/routeNum: r3-tree's X curl reads curl, number 4 (${base && ask(base, 'route')}, ${base && ask(base, 'routeNum')})`);
+  check(!!base && ask(withX('post'), 'route') === 'post' && ask(withX('post'), 'routeNum') === 8, `choice route/routeNum: X on a post reads post, number 8 (${base && ask(withX('post'), 'routeNum')})`);
+  check(!!base && ask(withX('seam'), 'routeNum') === null, `choice routeNum: a seam has no tree number, so the question has no answer (${base && ask(withX('seam'), 'routeNum')})`);
+  check(!!base && /not on the field/.test(String(ask(base, 'routeNum', 'NOPE'))), 'choice routeNum: a player not on the field is an error, not a silent null');
 }
 
 /* ═════════════ browser ═════════════ */

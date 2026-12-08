@@ -75,6 +75,15 @@
     holeNum: (c, pz, lib) => { const k = Object.keys(lib.HOLES).find((n) => lib.HOLES[n] === pz.gap); return k == null ? null : Number(k); },
     // The back digit of a run call (section 8, CS convention): 1 QB, 2 tailback, 3 fullback.
     backDigit: (c, pz, lib) => lib.BACK_DIGITS[pz.digit] || null,
+    /* rank 3 (fact sheet Part A "Rank 3", section 3): the route a receiver runs on this play, read
+       from the play's own assignment, by name (a ROUTES key) or by its number in the CS tree (null
+       for a named route with no tree number, so a puzzle cannot ask it). */
+    route: ofPlayer((c, id) => ((c.play.assign || {})[id] || {}).route || null),
+    routeNum: (c, pz, lib) => {
+      if (!c.byId[pz.of]) throw new Error(`puzzle ${pz.id}: ${pz.of} is not on the field`);
+      const r = lib.ROUTES[((c.play.assign || {})[pz.of] || {}).route];
+      return r && r.n != null ? r.n : null;
+    },
   };
   function value(pz, lib) {
     lib = lib || CS.lib;
