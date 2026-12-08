@@ -495,3 +495,139 @@ export function mirrorLines(text) {
   }
   return hits;
 }
+
+// ---------------------------------------------------------------- playoffs (2026-12-08)
+// GFFL's playoffs (assets/league/lg-core.js: LG.buildBracket, LG.gamesForWeek, LG.advanceBracket)
+// run three weeks after settings.rules.seasonWeeks. The kit used to assume the regular season
+// everywhere: weekGames read sched_<season> (14 weeks), so Weeks 15 to 17 had no games at all, and
+// a W-L loop over every finalized week would have counted a playoff result in the standings. These
+// helpers are the kit's copy of GFFL's rules, pure, so the suite can check each against a bracket
+// fixture shaped exactly like LG.buildBracket's output.
+/** settings.rules.seasonWeeks, default 14 (LG.DEFAULT_RULES). Weeks above it are playoff weeks. */
+export function seasonWeeksOf(settings) {
+  const n = Number(settings && settings.rules && settings.rules.seasonWeeks);
+  return Number.isInteger(n) && n > 0 ? n : 14;
+}
+/** The bracket round a week plays (LG.gamesForWeek): sw+1 -> r1, sw+2 -> r2, sw+3 -> r3, else null. */
+export const roundKeyOf = (week, sw) => (week === sw + 1 ? "r1" : week === sw + 2 ? "r2" : week === sw + 3 ? "r3" : null);
+export const ROUND_NAMES = { r1: "Play-in", r2: "Semifinals", r3: "Finals" };
+/** A bracket game's label: "Play-in", "Semifinal 1", "Championship", "Third place", "Consolation". */
+export function gameLabel(g) {
+  if (!g || !g.kind) return "";
+  if (g.kind === "semi") return "Semifinal" + (/\d+$/.test(g.id || "") ? " " + /\d+$/.exec(g.id)[0] : "");
+  return { playin: "Play-in", championship: "Championship", third: "Third place", consolation: "Consolation" }[g.kind] || g.kind;
+}
+export const bracketMissing = (season, sw) => `bracket_${season} is missing: finalize week ${sw} so GFFL seeds the bracket`;
+// bkResult in lg-core.js: the pairing in either orientation, and a dead-even game goes to the HOME
+// side, so the bracket always advances someone. The kit advances it the same way.
+function bkResult(weeklyDoc, home, away) {
+  if (!weeklyDoc) return null;
+  const m = (weeklyDoc.matchups || []).find((x) => (x.home === home && x.away === away) || (x.home === away && x.away === home));
+  if (!m) return null;
+  const hp = m.home === home ? m.homePts : m.awayPts, ap = m.home === home ? m.awayPts : m.homePts;
+  return { winner: hp >= ap ? home : away, loser: hp >= ap ? away : home, homePts: hp, awayPts: ap };
+}
+/** The bracket as it stands once the finalized weeks are applied: LG.advanceBracket's fill (play-in
+ *  winner into the waiting semi, semi winners and losers into the championship and third-place
+ *  games, then champion, third place and the Toilet Bowl), done here on a clone so the facts never
+ *  wait for a phone to open GFFL and write the advance. weekly: { [week]: weekly doc } (only the
+ *  weeks this issue may know about). Each game with a result gets homePts, awayPts and winner. */
+export function resolveBracket(bracket, weekly, sw) {
+  if (!bracket) return null;
+  const b = JSON.parse(JSON.stringify(bracket));
+  const all = () => ["r1", "r2", "r3"].flatMap((k) => b.rounds[k] || []);
+  const find = (id) => all().find((g) => g.id === id) || null;
+  const fill = (games, doc) => {
+    for (const g of games || []) for (const side of ["home", "away"]) {
+      const from = g[side + "From"];
+      if (g[side] != null || !from) continue;
+      const src = find(from.game);
+      const r = src && src.home != null && src.away != null ? bkResult(doc, src.home, src.away) : null;
+      if (r) g[side] = r[from.result];
+    }
+  };
+  if (weekly[sw + 1]) fill(b.rounds.r2, weekly[sw + 1]);
+  if (weekly[sw + 2]) fill(b.rounds.r3, weekly[sw + 2]);
+  for (const g of all()) {
+    const r = g.home != null && g.away != null ? bkResult(weekly[g.week], g.home, g.away) : null;
+    if (r) Object.assign(g, { homePts: r.homePts, awayPts: r.awayPts, winner: r.winner });
+  }
+  const champ = find("champ");
+  if (b.champion == null && champ && champ.winner != null) {
+    b.champion = champ.winner;
+    const third = find("third");
+    if (third && third.winner != null) b.thirdPlace = third.winner;
+    // Toilet Bowl: fewest consolation wins across the three weeks, a tie going to the team seeded
+    // lower (later in b.seeds) — LG.advanceBracket's rule, crowned when the championship is.
+    const rec = {};
+    for (const g of all().filter((x) => x.kind === "consolation" && x.winner != null)) {
+      const loser = g.winner === g.home ? g.away : g.home;
+      (rec[g.winner] ||= { w: 0, l: 0 }).w++; (rec[loser] ||= { w: 0, l: 0 }).l++;
+    }
+    let toilet = null;
+    for (const t of Object.keys(rec).map(Number)) {
+      if (toilet == null || rec[t].w < rec[toilet].w) { toilet = t; continue; }
+      if (rec[t].w === rec[toilet].w && b.seeds.indexOf(t) > b.seeds.indexOf(toilet)) toilet = t;
+    }
+    b.toilet = toilet;
+  }
+  return b;
+}
+/** One playoff week's games from the (resolved) bracket, every kind, consolation included, in the
+ *  bracket's own order. An unresolved slot stays in with its team null and GFFL's label ("Winner of
+ *  #4/#5"), so a preview or a next-week list can name it. Seeds come from bracket.seeds, so a slot
+ *  filled by the advance carries its seed too. */
+export function playoffGames(bracket, week, sw) {
+  const rk = roundKeyOf(week, sw);
+  if (!bracket || !rk) return [];
+  const seed = (t) => (t == null ? null : bracket.seeds.indexOf(t) + 1 || null);
+  return (bracket.rounds[rk] || []).map((g) => ({
+    id: g.id, kind: g.kind, label: gameLabel(g), away: g.away ?? null, home: g.home ?? null,
+    seedAway: seed(g.away), seedHome: seed(g.home),
+    ...(g.away == null && g.awayLabel ? { awayLabel: g.awayLabel } : {}), ...(g.home == null && g.homeLabel ? { homeLabel: g.homeLabel } : {}),
+  }));
+}
+/** Every week's games: the schedule for weeks <= seasonWeeks, the bracket for the three after it.
+ *  sched: sched_<season>.weeks ([{ g: [{ a, h }] }]); bracket: resolveBracket()'s output or null. */
+export function weekGamesOf({ week, sw, sched, bracket, season }) {
+  if (week <= sw) return ((sched && sched[week - 1]) ? sched[week - 1].g : []).map((g) => ({ away: g.a, home: g.h }));
+  if (!roundKeyOf(week, sw)) return [];
+  if (!bracket) throw new Error(bracketMissing(season, sw));
+  return playoffGames(bracket, week, sw);
+}
+/** Teams with no game this week (byes in the bracket, the idle consolation team). */
+export const idleTeams = (games, teamIds) => teamIds.filter((t) => !games.some((g) => g.home === t || g.away === t));
+/** Regular-season records from the weekly docs, weeks 1..min(last, sw) only: a playoff result never
+ *  changes a W-L record (LG.loadStandings filters week <= seasonWeeks the same way). -> { rec, games } */
+export function regularRecords(weekly, teamIds, sw, last) {
+  const rec = {};
+  for (const id of teamIds) rec[id] = { team: id, w: 0, l: 0, t: 0, pf: 0, pa: 0, weekly: [] };
+  const games = [];
+  for (let w = 1; w <= Math.min(last, sw); w++) for (const m of (weekly[w] && weekly[w].matchups) || []) {
+    const H = rec[m.home], A = rec[m.away];
+    if (!H || !A) continue;
+    H.pf += m.homePts; H.pa += m.awayPts; A.pf += m.awayPts; A.pa += m.homePts;
+    H.weekly.push(m.homePts); A.weekly.push(m.awayPts);
+    if (m.homePts > m.awayPts) { H.w++; A.l++; } else if (m.awayPts > m.homePts) { A.w++; H.l++; } else { H.t++; A.t++; }
+    games.push(m);
+  }
+  return { rec, games };
+}
+/** The bracket as issue.json carries it for the [IMAGE: bracket] panel: seeds with their regular-
+ *  season records, each round with its games, labels and results so far, and the three titles.
+ *  records: { [team]: "10-4" }. */
+export function bracketSnapshot(b, sw, records) {
+  if (!b) return null;
+  return {
+    seasonWeeks: sw, playoffCount: b.playoffCount, byes: b.byes,
+    seeds: b.seeds.map((t, i) => ({ seed: i + 1, team: t, record: (records && records[t]) || "" })),
+    rounds: ["r1", "r2", "r3"].map((rk, i) => ({
+      key: rk, week: sw + 1 + i, name: ROUND_NAMES[rk],
+      games: playoffGames(b, sw + 1 + i, sw).map((g) => {
+        const src = (b.rounds[rk] || []).find((x) => x.id === g.id) || {};
+        return src.winner != null ? { ...g, awayPts: src.awayPts, homePts: src.homePts, winner: src.winner } : g;
+      }),
+    })),
+    champion: b.champion ?? null, thirdPlace: b.thirdPlace ?? null, toilet: b.toilet ?? null,
+  };
+}

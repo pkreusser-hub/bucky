@@ -4,6 +4,10 @@
 //   node tools/robogoat/share.mjs robogoat/2026/week-4-preview [--out file.png]
 //
 // Recap: the week's final scores. Preview: the week's matchups with records and RoboGoat's pick.
+// 2026-12-08, the playoffs: a playoff week has two or three games (Week 15: the play-in and one
+// consolation game; Weeks 16 and 17: three). Each game then carries its round ("Play-in",
+// "Championship") and each team its seed; a slot not set yet is a dashed circle and GFFL's label; with
+// an odd count the last game spans both columns. A regular-season issue renders exactly as before.
 // Fonts come from tools/robogoat/fonts (bundled, OFL) and logos from robogoat/logos, both served
 // from a throwaway local http server, so the render never depends on the network.
 "use strict";
@@ -18,14 +22,18 @@ export function shareHtml(issue) {
   const RECAP = issue.type === "recap";
   const tm = (id) => issue.teams[String(id)];
   const picks = new Set(((issue.picks || [])).map(Number));
-  const row = (t, pts, win) => {
+  const PO = issue.games.some((g) => g.kind);
+  const row = (t, pts, win, seed, label) => {
+    if (t == null) return `<div class="tr tbd" style="--c:#b9b4aa"><span class="tbdl"></span><div class="tn"><span class="nm">${esc(label || "To be decided")}</span><span class="ow">Not set yet</span></div></div>`;
     const x = tm(t);
     const right = RECAP ? `<div class="ts">${fx(pts, 1)}</div>`
       : `<div class="rec">${issue.records[t]}${picks.has(t) ? '<i class="pick">Pick</i>' : ""}</div>`;
     return `<div class="tr${win ? " win" : ""}" style="--c:${x.color}"><img src="/robogoat/logos/team-${t}.jpg">` +
-      `<div class="tn" data-short="${esc(x.short)}"><span class="nm">${esc(x.name)}</span><span class="ow">${esc(x.owner)}</span></div>${right}</div>`;
+      `<div class="tn" data-short="${esc(x.short)}"><span class="nm">${esc(x.name)}</span><span class="ow">${seed ? `#${seed} · ` : ""}${esc(x.owner)}</span></div>${right}</div>`;
   };
-  const games = issue.games.map((g) => `<div class="game">${row(g.away, g.awayPts, RECAP && g.awayPts > g.homePts)}${row(g.home, g.homePts, RECAP && g.homePts > g.awayPts)}</div>`).join("");
+  const games = issue.games.map((g) => `<div class="game">${g.kind ? `<div class="gk">${esc(g.label || g.kind)}</div>` : ""}` +
+    `${row(g.away, g.awayPts, RECAP && g.awayPts > g.homePts, g.seedAway, g.awayLabel)}${row(g.home, g.homePts, RECAP && g.homePts > g.awayPts, g.seedHome, g.homeLabel)}</div>`).join("");
+  const odd = PO && issue.games.length % 2 ? " odd" : "";
   const right = RECAP ? `Final scores<br><b>RoboGoat picks: ${issue.picksWeek}</b>` : `Picks record<br><b>${issue.picksRecord}</b>`;
   return `<!doctype html><html><head><meta charset="utf-8"><style>
 @font-face{font-family:Bar;src:url(/tools/robogoat/fonts/BarlowCondensed-700.woff2);font-weight:700}
@@ -52,17 +60,24 @@ body{margin:0}
 .rec{font:700 34px/1 Bar;color:#141414;text-align:right}
 .pick{display:block;font:600 14px Int;font-style:normal;letter-spacing:2px;text-transform:uppercase;color:#d50a0a;margin-top:4px}
 .win .tn,.win .ts{color:#141414}
-</style></head><body>
+${PO ? `.grid{align-content:center}
+.gk{font:600 15px Int;letter-spacing:3px;text-transform:uppercase;color:#d50a0a;margin:0 0 4px 20px}
+.tbdl{display:block;width:52px;height:52px;border-radius:50%;border:2px dashed #b9b4aa;flex:none}
+.tbd .tn{color:#8a8883}
+.grid.odd .game:nth-last-child(2){border-bottom:1px solid #dcd8cf}
+.grid.odd .game:last-child{grid-column:1/-1;max-width:calc(50% - 24px)}
+` : ""}</style></head><body>
 <div id="share"><div class="top">
-<div><div class="col">RoboGoat · Week ${issue.week} ${RECAP ? "Recap" : "Preview"}</div><div class="name">THE GFFL</div></div>
+<div><div class="col">RoboGoat · Week ${issue.week} ${RECAP ? "Recap" : "Preview"}${issue.round ? " · " + esc(issue.round) : ""}</div><div class="name">THE GFFL</div></div>
 <div class="right">${right}</div><img class="rg" src="/robogoat/robogoat.png"></div>
-<div class="grid">${games}</div></div>
+<div class="grid${odd}">${games}</div></div>
 </body></html>`;
 }
 
 const TYPES = { ".png": "image/png", ".jpg": "image/jpeg", ".woff2": "font/woff2", ".html": "text/html; charset=utf-8" };
 export async function renderShare(dir, out) {
-  const issue = JSON.parse(readFileSync(join(ROOT, dir, "issue.json"), "utf8"));
+  // resolve, not join: an absolute dir (the suite's temp tree) is read where it is.
+  const issue = JSON.parse(readFileSync(resolve(ROOT, dir, "issue.json"), "utf8"));
   const html = shareHtml(issue);
   const srv = createServer((q, r) => {
     const u = decodeURIComponent(q.url.split("?")[0]);
@@ -82,7 +97,7 @@ export async function renderShare(dir, out) {
     // to its short name (Scruffy Looking Nerfherders → Nerfherders).
     await p.evaluate(async () => {
       await document.fonts.ready;
-      for (const tn of document.querySelectorAll(".tn")) { const nm = tn.querySelector(".nm"); if (nm.scrollWidth > nm.clientWidth + 1) nm.textContent = tn.dataset.short; }
+      for (const tn of document.querySelectorAll(".tn")) { const nm = tn.querySelector(".nm"); if (tn.dataset.short && nm.scrollWidth > nm.clientWidth + 1) nm.textContent = tn.dataset.short; }
     });
     const el = await p.$("#share");
     await el.screenshot({ path: out });

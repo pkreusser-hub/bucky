@@ -11817,3 +11817,41 @@ a pair had not met, and sent a leftover pair straight to points. It now ports GF
 checks pin the cases that differed (bite: both fail on the old code, all 1024 earlier checks pass).
 No 2026 result changed: in 200,000 simulated finishes the two rankers never disagreed on a playoff spot
 or a bye, and all 256 Week 13–14 win/loss outcomes leave John, Calvin, Isaac and Joe in the playoffs.
+
+### RoboGoat covers the playoffs, Weeks 15 to 17 (2026-12-08)
+The kit assumed the regular season everywhere. `facts.mjs` read Weeks 1 to 14 from `sched_2026`,
+so a playoff week had no games. Its W-L loop ran to the last finished week, so a Week 15 recap
+would have put the play-in into a record and re-ranked the seeds. `rankings.mjs` ranked Week 15
+to 14, an empty range, so every team scored 0. The changes:
+- `analysis.mjs` holds GFFL's playoff rules as pure functions (`seasonWeeksOf`, `resolveBracket`,
+  `playoffGames`, `weekGamesOf`, `idleTeams`, `regularRecords`, `bracketSnapshot`). Records count
+  weeks <= `seasonWeeks` only, as `LG.loadStandings` does. Playoff games come from
+  `bracket_<season>`, advanced from the weekly docs exactly as `LG.advanceBracket` does it, a tie
+  going home included. An unset slot keeps GFFL's "Winner of #4/#5" label. With no bracket, the
+  error names the fix.
+- `facts.mjs` adds `seasonWeeks`, `idle`, `regularStandings` and `playoff` (round, seeds with
+  records, the bracket snapshot, the titles). Skeleton games carry kind, id, label and seeds, with
+  consolation games included. An idle team's lineup counts for no bench or high. `season.json`
+  playoff weeks store `{away, home, kind, id}`; regular weeks stay `{away, home}`. A live pull for
+  Week 13 matched HEAD's output key for key, apart from the new fields.
+- `build.mjs` adds round labels and seeds on the scoreboard, puts the third game across the row on
+  a wide 3-game board, and accepts GFFL slot labels in the "Week N+1" list. It also adds
+  `[IMAGE: bracket]`. The playoff CSS is in `playoffs.css`, inlined only for a playoff issue, so all
+  21 published pages rebuild byte-identical. `share.mjs` lays out 2 or 3 labelled games.
+- **Power Rankings at playoff time** rank only the teams still alive (5, 4, then 2), by each
+  team's best lineup for the coming week, with that week's NFL byes and IR out. There are none
+  after the final.
+- The first 1280px screenshot of the bracket broke "Kreussers" mid-word, and the spill check
+  passed anyway. Each name now takes its card's whole row, and a new check measures every word with
+  a Range.
+
+**VERIFY:** `node tools/_verify-robogoat.cjs` **1142/1142** (1077 + 65 new). They cover hand-computed
+standings that ignore a playoff week, weekGames over an LG-shaped bracket fixture (unset slots,
+consolation, idle teams, the Toilet Bowl tiebreak), per-game pick grading and the rankings scope.
+Full builds cover a 2-game Week 15 preview and a 3-game Week 16 recap, each with the bracket panel:
+no spills, no broken words, no horizontal scroll at 360/390/1280, and hand-entered scores. The
+share.png layout and its 1200x630 render are checked for 2 and 3 games. **Bite** (HEAD's kit files
+restored from a copy, `playoffs.css` removed): **1079/1142**. All 1077 pre-existing checks pass and
+63 new checks fail. Two new checks pass on HEAD by design: a negative check (a regular page carries
+no playoff CSS), and the announce check, because `announce.mjs` is unchanged and already accepted
+"(Week 15 preview)".

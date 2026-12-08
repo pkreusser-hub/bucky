@@ -65,6 +65,9 @@ const MIME = { ".html": "text/html; charset=utf-8", ".jpg": "image/jpeg", ".png"
 // this process, so it writes nothing and returns its pixel), and each hit's i and Referer are kept.
 const BEACON_HITS = [];
 let RGREAD = null;
+// 2026-12-08: the playoff fixture tree (a temp dir, never the repo) is served under /__fx/, so its
+// pages and share HTML load the repo's fonts and logos from this same origin.
+const FX = { root: null };
 function serve() {
   return new Promise((res) => {
     const srv = http.createServer(async (q, r) => {
@@ -74,9 +77,11 @@ function serve() {
         r.writeHead(resp.status, Object.fromEntries(resp.headers));
         return r.end(Buffer.from(await resp.arrayBuffer()));
       }
-      let f = path.join(ROOT, decodeURIComponent(q.url.split("?")[0]));
+      const fxUrl = FX.root && q.url.startsWith("/__fx/");
+      const base = fxUrl ? FX.root : ROOT;
+      let f = path.join(base, decodeURIComponent((fxUrl ? q.url.slice(5) : q.url).split("?")[0]));
       if (f.endsWith(path.sep) || f.endsWith("/")) f = path.join(f, "index.html");
-      if (!f.startsWith(ROOT) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { r.writeHead(404); return r.end("nope"); }
+      if (!f.startsWith(base) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { r.writeHead(404); return r.end("nope"); }
       r.writeHead(200, { "content-type": MIME[path.extname(f)] || "application/octet-stream" });
       r.end(fs.readFileSync(f));
     }).listen(0, "127.0.0.1", () => res(srv));
@@ -487,6 +492,7 @@ const PICKS = { 2: "3-1", 3: "4-0" };
   }
 
   await kitChecks();
+  await playoffChecks({ drv, browser, base });
   await browser.close();
   srv.close();
   finish();
@@ -814,6 +820,289 @@ async function kitChecks() {
   check("build: a tied game has no winner (bench panel shows one fewer 'won')", !/^ERR/.test(tied) && wonCount(tied) === wonCount(pg("robogoat/2026/week-3/index.html")) - 1,
     wonCount(tied) + " vs " + wonCount(pg("robogoat/2026/week-3/index.html")));
 }
+// ================================================================================================
+// The playoffs (2026-12-08). GFFL plays Weeks 15 to 17 from bracket_<season> (assets/league/lg-core.js
+// LG.buildBracket / LG.gamesForWeek / LG.advanceBracket); the kit assumed the regular season everywhere.
+// bracket_2026 does not exist yet (Week 14 is unplayed), so the bracket below is synthetic, shaped key
+// for key like LG.buildBracket's output for settings.rules { seasonWeeks: 14, playoffs: { teams: 5,
+// byes: 3 } }: seeds best first, playin1 = #4 at home to #5, semi1 = #1 against "Winner of #4/#5",
+// semi2 = #2 against #3, champ and third waiting on the semis, and the consolation round robin among
+// #6, #7, #8 exactly as LG.generateSchedule([s6, s7, s8], 3) pairs it:
+//   round 0: row [s6, s7, s8, null] -> (s6,null) skipped, (s7,s8) -> r even -> [s8, s7]  (home #8, away #7)
+//   round 1: row [s6, null, s7, s8] -> (s6,s8) -> r odd -> [s6, s8]                     (home #6, away #8)
+//   round 2: row [s6, s8, null, s7] -> (s6,s7) -> r even -> [s7, s6]                    (home #7, away #6)
+// Seeds (made-up final records): #1 Calvin 11 (10-4), #2 John 9 (9-5), #3 Joe 3 (8-6), #4 Isaac 12 (7-7),
+// #5 Perry 1 (7-7), #6 Elan 2 (6-8), #7 Tom 4 (6-8), #8 Sandy 5 (3-11). 56 wins = 56 losses = 4 games x 14 weeks.
+// Results (weekly docs, written home/away as LG.gamesForWeek pairs them):
+//   Week 15: Isaac 131.0 v Perry 140.2 (Perry wins the play-in); Sandy 120.5 v Tom 98.3.
+//   Week 16: Calvin 118.4 v Perry 125.6 (Perry); John 133.3 v Joe 101.9 (John); Elan 110.0 v Sandy 110.0,
+//            a tie, which LG's bkResult gives to the HOME side (Elan) so the bracket always advances.
+//   Week 17: Perry 141.1 v John 120.0 (champion Perry); Calvin 99.0 v Joe 105.5 (third place Joe);
+//            Tom 107.7 v Elan 90.0 (Tom).
+// Toilet Bowl: consolation wins Sandy 1 (W15), Elan 1 (the W16 tie), Tom 1 (W17); all level, so the team
+// seeded lowest takes it (later in seeds: Sandy #8 after Tom #7 after Elan #6): Sandy, team 5.
+// ================================================================================================
+async function playoffChecks({ drv, browser, base }) {
+  const os = require("os");
+  const safe = async (fn) => { try { return await fn(); } catch (e) { return "threw: " + (e && e.message ? e.message.split("\n")[0] : e); } };
+  const expect = async (name, fn, want) => { const got = await safe(fn); check(name, JSON.stringify(got) === JSON.stringify(want), JSON.stringify(got) + " want " + JSON.stringify(want)); };
+  const A = await safe(() => import(pathToFileURL(path.join(ROOT, "tools/robogoat/analysis.mjs")).href));
+  const SEEDS = [11, 9, 3, 12, 1, 2, 4, 5];
+  const BRACKET = {
+    kind: "bracket", season: 2026, seeds: SEEDS, playoffCount: 5, byes: 3,
+    rounds: {
+      r1: [{ id: "playin1", kind: "playin", week: 15, home: 12, away: 1, seedHome: 4, seedAway: 5 },
+        { id: "cons_w1_0", kind: "consolation", week: 15, home: 5, away: 4 }],
+      r2: [{ id: "semi1", kind: "semi", week: 16, home: 11, away: null, seedHome: 1, awayFrom: { game: "playin1", result: "winner" }, awayLabel: "Winner of #4/#5" },
+        { id: "semi2", kind: "semi", week: 16, home: 9, away: 3, seedHome: 2, seedAway: 3 },
+        { id: "cons_w2_0", kind: "consolation", week: 16, home: 2, away: 5 }],
+      r3: [{ id: "champ", kind: "championship", week: 17, home: null, away: null,
+        homeFrom: { game: "semi1", result: "winner" }, homeLabel: "Winner of Semifinal 1", awayFrom: { game: "semi2", result: "winner" }, awayLabel: "Winner of Semifinal 2" },
+      { id: "third", kind: "third", week: 17, home: null, away: null,
+        homeFrom: { game: "semi1", result: "loser" }, homeLabel: "Loser of Semifinal 1", awayFrom: { game: "semi2", result: "loser" }, awayLabel: "Loser of Semifinal 2" },
+      { id: "cons_w3_0", kind: "consolation", week: 17, home: 4, away: 2 }],
+    },
+    champion: null, thirdPlace: null, toilet: null,
+  };
+  const WK = {
+    15: { kind: "weekly", week: 15, matchups: [{ home: 12, away: 1, homePts: 131.0, awayPts: 140.2 }, { home: 5, away: 4, homePts: 120.5, awayPts: 98.3 }] },
+    16: { kind: "weekly", week: 16, matchups: [{ home: 11, away: 1, homePts: 118.4, awayPts: 125.6 }, { home: 9, away: 3, homePts: 133.3, awayPts: 101.9 }, { home: 2, away: 5, homePts: 110.0, awayPts: 110.0 }] },
+    17: { kind: "weekly", week: 17, matchups: [{ home: 1, away: 9, homePts: 141.1, awayPts: 120.0 }, { home: 11, away: 3, homePts: 99.0, awayPts: 105.5 }, { home: 4, away: 2, homePts: 107.7, awayPts: 90.0 }] },
+  };
+  const IDS = [1, 2, 3, 4, 5, 9, 11, 12];
+  const pick = (gs) => (Array.isArray(gs) ? gs.map((g) => [g.id, g.away, g.home, g.seedAway, g.seedHome, g.label, g.awayLabel || null, g.homeLabel || null]) : gs);
+
+  // ---- seasonWeeks and the regular-season standings ----
+  await expect("playoffs: seasonWeeks comes from settings.rules (2 here), default 14", () => [A.seasonWeeksOf({ rules: { seasonWeeks: 2 } }), A.seasonWeeksOf({}), A.seasonWeeksOf(null)], [2, 14, 14]);
+  // Four teams, seasonWeeks 2, one playoff week. W1: 1 beat 2 (100-90), 3 beat 4 (110-100). W2: 1 beat 3 (120-100),
+  // 2 beat 4 (95-90). W3 (playoff): 4 beat 3 (200-100), 2 beat 1 (150-100).
+  // Regular only: 1 2-0 (220), 2 1-1 (185), 3 1-1 (210), 4 0-2 (190). 2 and 3 never met: points, 3 then 2 -> [1, 3, 2, 4].
+  // Counting Week 3 would give 1 2-1 (320), 2 2-1 (335), 3 1-2 (310), 4 1-2 (390): 1 and 2 split their games,
+  // so points put 2 first, and 4 beat 3 -> [2, 1, 4, 3]. The playoff week must change nothing.
+  const SW2 = { 1: { matchups: [{ home: 1, away: 2, homePts: 100, awayPts: 90 }, { home: 3, away: 4, homePts: 110, awayPts: 100 }] },
+    2: { matchups: [{ home: 1, away: 3, homePts: 120, awayPts: 100 }, { home: 2, away: 4, homePts: 95, awayPts: 90 }] },
+    3: { matchups: [{ home: 4, away: 3, homePts: 200, awayPts: 100 }, { home: 2, away: 1, homePts: 150, awayPts: 100 }] } };
+  await expect("playoffs: records and standings count regular weeks only; a playoff result changes no W-L: [1, 3, 2, 4], team 1 2-0 with 220",
+    () => { const { rec, games } = A.regularRecords(SW2, [1, 2, 3, 4], 2, 3);
+      return [A.rankStandings(rec, games, ["h2h", "pf"]).map((x) => x.team), [rec[1].w, rec[1].l, rec[1].pf], games.length]; }, [[1, 3, 2, 4], [2, 0, 220], 4]);
+
+  // ---- weekGames from the bracket ----
+  await expect("playoffs: week 15 is the play-in (#5 Perry at #4 Isaac) and consolation #7 Tom at #8 Sandy",
+    () => pick(A.weekGamesOf({ week: 15, sw: 14, sched: [], bracket: BRACKET, season: 2026 })),
+    [["playin1", 1, 12, 5, 4, "Play-in", null, null], ["cons_w1_0", 4, 5, 7, 8, "Consolation", null, null]]);
+  await expect("playoffs: week 15's idle teams are the three byes and #6 Elan", () => A.idleTeams(A.weekGamesOf({ week: 15, sw: 14, sched: [], bracket: BRACKET, season: 2026 }), IDS), [2, 3, 9, 11]);
+  await expect('playoffs: before week 15 is final, semi1 keeps its slot open as "Winner of #4/#5" (team null)',
+    () => pick(A.weekGamesOf({ week: 16, sw: 14, sched: [], bracket: A.resolveBracket(BRACKET, {}, 14), season: 2026 })),
+    [["semi1", null, 11, null, 1, "Semifinal 1", "Winner of #4/#5", null], ["semi2", 3, 9, 3, 2, "Semifinal 2", null, null], ["cons_w2_0", 5, 2, 8, 6, "Consolation", null, null]]);
+  await expect("playoffs: with week 15 final, Perry (#5, 140.2 to 131.0) fills semi1; Isaac and #7 Tom are idle in week 16",
+    () => { const g = A.weekGamesOf({ week: 16, sw: 14, sched: [], bracket: A.resolveBracket(BRACKET, { 15: WK[15] }, 14), season: 2026 }); return [pick(g)[0], A.idleTeams(g, IDS)]; },
+    [["semi1", 1, 11, 5, 1, "Semifinal 1", null, null], [4, 12]]);
+  await expect("playoffs: week 17 before week 16 is final names all four finals slots by GFFL's labels",
+    () => pick(A.weekGamesOf({ week: 17, sw: 14, sched: [], bracket: A.resolveBracket(BRACKET, { 15: WK[15] }, 14), season: 2026 })),
+    [["champ", null, null, null, null, "Championship", "Winner of Semifinal 2", "Winner of Semifinal 1"], ["third", null, null, null, null, "Third place", "Loser of Semifinal 2", "Loser of Semifinal 1"],
+      ["cons_w3_0", 2, 4, 6, 7, "Consolation", null, null]]);
+  await expect("playoffs: week 17 resolved: Perry v John for the title, Joe at Calvin for third, Elan at Tom; Isaac and Sandy idle",
+    () => { const g = A.weekGamesOf({ week: 17, sw: 14, sched: [], bracket: A.resolveBracket(BRACKET, { 15: WK[15], 16: WK[16] }, 14), season: 2026 });
+      return [g.map((x) => [x.id, x.away, x.home, x.seedAway, x.seedHome]), A.idleTeams(g, IDS)]; },
+    [[["champ", 9, 1, 2, 5], ["third", 3, 11, 3, 1], ["cons_w3_0", 2, 4, 6, 7]], [5, 12]]);
+  await expect("playoffs: champion Perry, third place Joe, Toilet Bowl Sandy (three 1-1 records, the lowest seed takes it); the week 16 tie went home",
+    () => { const b = A.resolveBracket(BRACKET, WK, 14); return [b.champion, b.thirdPlace, b.toilet, b.rounds.r2[2].winner, BRACKET.champion]; }, [1, 3, 5, 2, null]);
+  await expect("playoffs: a regular week still comes from the schedule, as { away, home } only",
+    () => A.weekGamesOf({ week: 14, sw: 14, sched: Array.from({ length: 14 }, (_, i) => ({ g: i === 13 ? [{ a: 2, h: 1 }] : [] })), bracket: null, season: 2026 }), [{ away: 2, home: 1 }]);
+  await expect("playoffs: a playoff week with no bracket fails with the reason", () => A.weekGamesOf({ week: 15, sw: 14, sched: [], bracket: null, season: 2026 }),
+    "threw: bracket_2026 is missing: finalize week 14 so GFFL seeds the bracket");
+  await expect("playoffs: week 18 has no games", () => A.weekGamesOf({ week: 18, sw: 14, sched: [], bracket: BRACKET, season: 2026 }), []);
+  // Picks settle for whatever was picked, consolation included: week 15 Perry W (140.2 > 131.0), Sandy W (120.5 > 98.3);
+  // week 16 Perry W (125.6 > 118.4), Joe L (101.9 < 133.3), Sandy T (110.0 = 110.0).
+  const res = safeSync(() => A.resolveBracket(BRACKET, WK, 14)); // guarded: on old code every check below must FAIL, not crash the run
+  const sc = (w) => Object.fromEntries(WK[w].matchups.flatMap((m) => [[m.home, m.homePts], [m.away, m.awayPts]]));
+  await expect("playoffs: picks grade per game from the bracket pairings (W W; W L T)",
+    () => [A.pickResults([{ team: 1 }, { team: 5 }], A.playoffGames(res, 15, 14), sc(15)), A.pickResults([{ team: 1 }, { team: 3 }, { team: 5 }], A.playoffGames(res, 16, 14), sc(16))],
+    [["W", "W"], ["W", "L", "T"]]);
+  // The bracket snapshot issue.json carries: seeds with records, three rounds, results so far.
+  const REC = { 11: "10-4", 9: "9-5", 3: "8-6", 12: "7-7", 1: "7-7", 2: "6-8", 4: "6-8", 5: "3-11" };
+  await expect("playoffs: the snapshot has seeds with records, rounds Play-in/Semifinals/Finals in weeks 15-17, and only finished results",
+    () => { const s = A.bracketSnapshot(A.resolveBracket(BRACKET, { 15: WK[15] }, 14), 14, REC);
+      return [s.seeds.slice(0, 3).map((x) => `${x.seed}:${x.team}:${x.record}`), s.rounds.map((r) => `${r.week} ${r.name} ${r.games.length}`),
+        s.rounds[0].games[0].winner, s.rounds[1].games[0].away, s.rounds[1].games[0].winner === undefined, s.champion]; },
+    [["1:11:10-4", "2:9:9-5", "3:3:8-6"], ["15 Play-in 2", "16 Semifinals 3", "17 Finals 3"], 1, 1, true, null]);
+
+  // ---- rankings at playoff time: only teams still alive, the coming week ----
+  const RK = await safe(() => import(pathToFileURL(path.join(ROOT, "tools/robogoat/rankings.mjs")).href));
+  await expect("rankings: after week 14 the five playoff teams (byes included) rank on week 15; after 15 the four semifinalists; after 16 the finalists; after 17 none",
+    () => [RK.playoffScope({ week: 14, sw: 14, bracket: A.resolveBracket(BRACKET, {}, 14), season: 2026 }),
+      RK.playoffScope({ week: 15, sw: 14, bracket: A.resolveBracket(BRACKET, { 15: WK[15] }, 14), season: 2026 }).alive,
+      RK.playoffScope({ week: 16, sw: 14, bracket: A.resolveBracket(BRACKET, { 15: WK[15], 16: WK[16] }, 14), season: 2026 }).alive,
+      RK.playoffScope({ week: 17, sw: 14, bracket: res, season: 2026 }), RK.playoffScope({ week: 13, sw: 14, bracket: null, season: 2026 })],
+    [{ from: 15, to: 15, alive: [11, 9, 3, 12, 1], games: [{ h: 12, a: 1 }] }, [11, 9, 3, 1], [9, 1], { over: true }, null]);
+  await expect("rankings: a semifinal slot not set yet refuses to rank", () => RK.playoffScope({ week: 15, sw: 14, bracket: A.resolveBracket(BRACKET, {}, 14), season: 2026 }),
+    "threw: week 16's semi1 not set yet: finalize week 15 first");
+
+  // ---- a full build: a 2-game preview (Week 15) and a 3-game recap (Week 16), both with the bracket panel ----
+  const B = await safe(() => import(pathToFileURL(path.join(ROOT, "tools/robogoat/build.mjs")).href));
+  const SH = await safe(() => import(pathToFileURL(path.join(ROOT, "tools/robogoat/share.mjs")).href));
+  const tree = fs.mkdtempSync(path.join(os.tmpdir(), "rg-po-"));
+  FX.root = tree;
+  const rgd = path.join(tree, "robogoat"); fs.mkdirSync(path.join(rgd, "2026"), { recursive: true });
+  fs.cpSync(path.join(ROOT, "robogoat/logos"), path.join(rgd, "logos"), { recursive: true });
+  fs.copyFileSync(path.join(ROOT, "robogoat/robogoat.png"), path.join(rgd, "robogoat.png"));
+  const TEAMS = JSON.parse(fs.readFileSync(path.join(ROOT, "robogoat/2026/week-13/issue.json"), "utf8")).teams;
+  const STAND = SEEDS.map((t) => ({ team: t, w: Number(REC[t].split("-")[0]), l: Number(REC[t].split("-")[1]), pf: 1500 }));
+  const gamesOf = (b, w, withPts) => safeSync(() => A.playoffGames(b, w, 14).map((g) => {
+    const m = withPts && WK[w].matchups.find((x) => x.home === g.home && x.away === g.away);
+    return { ...g, ...(m ? { awayPts: m.awayPts, homePts: m.homePts } : {}), note: `${g.label}, Week ${w}.` };
+  }));
+  const r15 = safeSync(() => A.resolveBracket(BRACKET, {}, 14)), r16 = safeSync(() => A.resolveBracket(BRACKET, { 15: WK[15], 16: WK[16] }, 14));
+  const season = { season: 2026, picks: { 15: [{ team: 1, result: "W" }, { team: 5, result: "W" }], 16: [{ team: 1, result: "W" }, { team: 9, result: "W" }] }, rankings: {},
+    weeks: { 15: { bench: {}, top: [], scores: Object.fromEntries(WK[15].matchups.flatMap((m) => [[m.home, m.homePts], [m.away, m.awayPts]])), games: safeSync(() => A.playoffGames(A.resolveBracket(BRACKET, { 15: WK[15] }, 14), 15, 14).map((g) => ({ away: g.away, home: g.home, kind: g.kind, id: g.id }))) },
+      16: { bench: {}, top: [], scores: Object.fromEntries(WK[16].matchups.flatMap((m) => [[m.home, m.homePts], [m.away, m.awayPts]])), games: safeSync(() => A.playoffGames(r16, 16, 14).map((g) => ({ away: g.away, home: g.home, kind: g.kind, id: g.id }))) } } };
+  fs.writeFileSync(path.join(rgd, "2026/season.json"), JSON.stringify(season));
+  const mkIssue = (slug, issue, md) => { const d = path.join(rgd, "2026", slug); fs.mkdirSync(d, { recursive: true });
+    fs.writeFileSync(path.join(d, "issue.json"), JSON.stringify(issue)); fs.writeFileSync(path.join(d, "column.md"), md); return d; };
+  const common = { season: 2026, teams: TEAMS, records: REC, standings: STAND };
+  const d15 = mkIssue("week-15-preview", { ...common, week: 15, type: "preview", round: "Play-in", published: "2026-12-19", subject: "RoboGoat: Perry gets one more week (Week 15 preview)",
+    description: "The play-in.", share: "https://goatfantasyleague.com/robogoat/2026/week-15-preview/share.png", window: "Saturday, December 19", picksRecord: "0-0", picks: [1, 5],
+    games: gamesOf(r15, 15, false), bracket: safeSync(() => A.bracketSnapshot(r15, 14, REC)) },
+  ["SUBJECT: RoboGoat: Perry gets one more week (Week 15 preview)", "KICKER: The Goat Fantasy Football League", "MASTHEAD: THE GFFL", "SUBHEAD: Week 15 · The play-in", "",
+    "RoboGoat here.", "", "[IMAGE: board]", "", "## The Play-in", "", "### Battle Kreussers at The GOAT Kids (Perry vs. Isaac, play-in)", "", "Pick: Perry.", "",
+    "## The Bracket", "", "[IMAGE: bracket]", "", "RoboGoat", ""].join("\n"));
+  const md16 = ["SUBJECT: RoboGoat: Perry knocks out the top seed (Week 16 recap)", "KICKER: The Goat Fantasy Football League", "MASTHEAD: THE GFFL", "SUBHEAD: Week 16 · Perry knocks out Calvin", "",
+    "RoboGoat here.", "", "[IMAGE: board]", "", "## The Semifinals", "", "### Battle Kreussers 125.6, Kruz Control 118.4 (Perry vs. Calvin, semifinal)", "", "Perry won.", "",
+    "## The Bracket", "", "[IMAGE: bracket]", "", "## Week 17", "", "Scruffy Looking Nerfherders at Battle Kreussers. The championship.", "Wyoming Cowboys at Kruz Control. Third place.",
+    "Elanikan Skywalkers at Chula Vista Jaguarrams. Consolation.", "", "RoboGoat", ""];
+  const d16 = mkIssue("week-16", { ...common, week: 16, type: "recap", round: "Semifinals", published: "2026-12-29", subject: "RoboGoat: Perry knocks out the top seed (Week 16 recap)",
+    description: "The semifinals.", share: "https://goatfantasyleague.com/robogoat/2026/week-16/share.png", window: "December 24 to 28", picksWeek: "2-0",
+    games: gamesOf(r16, 16, true), bracket: safeSync(() => A.bracketSnapshot(r16, 14, REC)) }, md16.join("\n"));
+  const build = (d) => { try { return B.buildIssue(d).page; } catch (e) { return "ERR " + e.message; } };
+  const p15 = build(d15), p16 = build(d16);
+  check("playoffs build: the 2-game Week 15 preview and the 3-game Week 16 recap build, each with the bracket panel and the playoff stylesheet",
+    !/^ERR/.test(p15) && !/^ERR/.test(p16) && /class="panel bracket"/.test(p15) && /class="panel bracket"/.test(p16) && /\.bkr\{/.test(p16) && (p15.match(/<div class="game">/g) || []).length === 2 && (p16.match(/<div class="game">/g) || []).length === 3,
+    (p15.slice(0, 160) + " | " + p16.slice(0, 160)));
+  // build.mjs links logos relative to the repo's own robogoat/ (the tree is outside the repo); point the
+  // saved copies at the tree's copy of them, as the build-from-copy check above does.
+  const local = (d, page) => page.split(path.relative(d, path.join(ROOT, "robogoat")).split(path.sep).join("/")).join("../..");
+  if (!/^ERR/.test(p15)) fs.writeFileSync(path.join(d15, "index.html"), local(d15, p15));
+  if (!/^ERR/.test(p16)) fs.writeFileSync(path.join(d16, "index.html"), local(d16, p16));
+  check("playoffs build: a regular-season page carries no playoff rules (its bytes are unchanged; the rebuild checks above hold them)", !/\.bkr\{/.test(pg2("robogoat/2026/week-13/index.html")));
+  // "## Week N" in a recap: an unset slot is named as GFFL labels it; an unknown name still fails.
+  const c16 = path.join(d16, "column.md");
+  fs.writeFileSync(c16, md16.join("\n").replace("Scruffy Looking Nerfherders at Battle Kreussers.", "Winner of Semifinal 2 at Winner of Semifinal 1."));
+  const lab = build(d16);
+  check('playoffs build: a "Week 17" line "Winner of Semifinal 2 at Winner of Semifinal 1." builds, with two empty slots in its logo pair',
+    /<li><span class="gl"><span class="tbdl" aria-hidden="true"><\/span><span class="tbdl" aria-hidden="true"><\/span><\/span><div><b>Winner of Semifinal 2 at Winner of Semifinal 1<\/b>/.test(lab), lab.slice(0, 200));
+  fs.writeFileSync(c16, md16.join("\n").replace("Scruffy Looking Nerfherders at", "Somebody Else at"));
+  check("playoffs build: a next-week name that is neither a team nor a GFFL slot label still fails", /^ERR next-week line does not parse: Somebody Else/.test(build(d16)), build(d16).slice(0, 120));
+  fs.writeFileSync(c16, md16.join("\n"));
+  const noB = JSON.parse(fs.readFileSync(path.join(d16, "issue.json"), "utf8")); delete noB.bracket;
+  fs.writeFileSync(path.join(d16, "issue.json"), JSON.stringify(noB));
+  check("playoffs build: [IMAGE: bracket] without issue.json's bracket fails with the reason", /^ERR .*\[IMAGE: bracket\] needs issue\.json bracket/.test(build(d16)), build(d16).slice(0, 160));
+  fs.writeFileSync(path.join(d16, "issue.json"), JSON.stringify({ ...noB, bracket: safeSync(() => A.bracketSnapshot(r16, 14, REC)) }));
+  check("playoffs build: restored, the Week 16 recap builds the same page again", !/^ERR/.test(p16) && build(d16) === p16);
+
+  // ---- the pages in a browser: geometry, at 360, 390 and 1280 ----
+  const SHOTS = process.env.RG_PLAYOFF_SHOTS || "";
+  for (const [slug, want] of [["week-15-preview", { games: 2, tbd: 5, scores: [] }], ["week-16", { games: 3, tbd: 0,
+    // board, hand-entered from WK[16]: away then home, one decimal; the tie (110.0 each) marks no winner
+    board: [["SEMIFINAL 1", "125.6", "118.4", "#5 · Perry", "#1 · Calvin", "away"], ["SEMIFINAL 2", "101.9", "133.3", "#3 · Joe", "#2 · John", "home"], ["CONSOLATION", "110.0", "110.0", "#8 · Sandy", "#6 · Elan", "none"]] }]]) {
+    for (const vw of [{ width: 360, height: 740 }, { width: 390, height: 844 }, { width: 1280, height: 900 }]) {
+      const errs = [];
+      const page = await openPage(drv, browser, vw, `${base}/__fx/robogoat/2026/${slug}/`, errs);
+      const m = await page.evaluate(() => {
+        const R = (el) => { const r = el.getBoundingClientRect(); return { l: r.left, r: r.right, t: r.top, b: r.bottom, w: r.width }; };
+        // every text node's ink (a Range, not the element's box) must sit inside the card or row that holds it
+        const spills = [];
+        for (const box of document.querySelectorAll(".bkg, .board .game, .next li")) {
+          const bb = box.getBoundingClientRect();
+          const w = document.createTreeWalker(box, NodeFilter.SHOW_TEXT);
+          for (let n; (n = w.nextNode());) {
+            if (!n.nodeValue.trim()) continue;
+            const rg = document.createRange(); rg.selectNodeContents(n);
+            for (const q of rg.getClientRects()) if (q.left < bb.left - 0.5 || q.right > bb.right + 0.5 || q.top < bb.top - 0.5 || q.bottom > bb.bottom + 0.5) spills.push(n.nodeValue.trim().slice(0, 30));
+          }
+        }
+        // no team name or slot label broken inside a word: each word of a bracket name is one line box
+        const split = [];
+        for (const b of document.querySelectorAll(".bkb")) {
+          const n = b.firstChild; if (!n || n.nodeType !== 3) continue;
+          for (const mm of n.nodeValue.matchAll(/\S+/g)) {
+            const rg = document.createRange(); rg.setStart(n, mm.index); rg.setEnd(n, mm.index + mm[0].length);
+            const tops = new Set([...rg.getClientRects()].map((q) => Math.round(q.top)));
+            if (tops.size > 1) split.push(mm[0]);
+          }
+        }
+        const panel = document.querySelector(".panel.bracket");
+        const cols = panel ? [...panel.querySelectorAll(".bk")[0].children].map(R) : [];
+        const games = [...document.querySelectorAll(".board .game")];
+        return {
+          sw: document.documentElement.scrollWidth, iw: innerWidth, spills, split,
+          broken: [...document.images].filter((i) => i.src.startsWith(location.origin) && !i.naturalWidth).map((i) => i.getAttribute("src")),
+          panelIn: panel ? [...panel.querySelectorAll(".bkg")].every((c) => { const a = c.getBoundingClientRect(), p = panel.getBoundingClientRect(); return a.left >= p.left && a.right <= p.right; }) : false,
+          cols, tbd: panel ? panel.querySelectorAll(".bkr.tbd").length : -1,
+          byes: panel ? [...panel.querySelectorAll(".bkg")].filter((c) => c.querySelector(".bkl").textContent === "Byes").map((c) => [...c.querySelectorAll(".sd")].map((s) => s.textContent).join(" ")) : [],
+          board: games.map((g) => [g.querySelector(".gk") ? g.querySelector(".gk").textContent.toUpperCase() : "", ...[...g.querySelectorAll(".tr")].map((t) => (t.querySelector(".ts") || {}).textContent || ""),
+            ...[...g.querySelectorAll(".tr .tn > span")].map((s) => s.textContent.replace(/\s+/g, " ").split(" · ").slice(0, 2).join(" · ")),
+            g.querySelectorAll(".tr.win").length ? (g.querySelectorAll(".tr")[0].classList.contains("win") ? "away" : "home") : "none"]),
+          gameRects: games.map(R), gamesBox: document.querySelector(".board .games") ? R(document.querySelector(".board .games")) : null,
+          bracketScores: panel ? [...panel.querySelectorAll(".bkg")].slice(0, 1).map((c) => [...c.querySelectorAll(".bks")].map((s) => s.textContent).join("/")) : [],
+          hyphen: (() => { const out = [], w = document.createTreeWalker(document.querySelector("main"), NodeFilter.SHOW_TEXT);
+            for (let n; (n = w.nextNode());) if (/\b\d+-\d+\b/.test(n.nodeValue) && getComputedStyle(n.parentElement).whiteSpace !== "nowrap") out.push(n.nodeValue.trim().slice(0, 40)); return out; })(),
+        };
+      }).catch((e) => ({ // no page to measure (the build failed): every check below fails, none crashes the run
+        sw: 1, iw: 0, spills: ["no page: " + String(e.message || e).slice(0, 60)], split: ["no page"], broken: [], panelIn: false, cols: [], tbd: -1, byes: [],
+        board: [], gameRects: [], gamesBox: null, bracketScores: [], hyphen: ["no page"] }));
+      const tag = `playoffs ${slug} ${vw.width}px`;
+      check(`${tag}: no page errors, no horizontal scroll, every local image loads`, errs.length === 0 && m.sw <= m.iw && m.broken.length === 0, errs.join(" | ") + ` ${m.sw}/${m.iw} ` + m.broken.join(","));
+      check(`${tag}: no text spills out of its bracket card, scoreboard game or next-week row (Range-measured)`, m.spills.length === 0, m.spills.join(" | "));
+      check(`${tag}: no bracket name is broken inside a word (Range per word; the first 1280px screenshot had "KREUSS ERS")`, m.split.length === 0, m.split.join(", "));
+      check(`${tag}: the bracket's cards sit inside the panel; ${vw.width >= 640 ? "three weeks side by side" : "the weeks stacked in one column"}`,
+        m.panelIn && m.cols.length === 3 && (vw.width >= 640 ? m.cols[0].t === m.cols[1].t && m.cols[1].l > m.cols[0].r && m.cols[2].l > m.cols[1].r : m.cols[1].t >= m.cols[0].b && m.cols[2].t >= m.cols[1].b),
+        JSON.stringify(m.cols.map((c) => [Math.round(c.l), Math.round(c.t)])));
+      check(`${tag}: ${want.tbd} unset slots drawn by GFFL's label, byes are #1 #2 #3, records never split at the hyphen`,
+        m.tbd === want.tbd && m.byes.join() === "#1 #2 #3" && m.hyphen.length === 0, JSON.stringify({ tbd: m.tbd, byes: m.byes, hyphen: m.hyphen }));
+      const G = m.gameRects, box = m.gamesBox;
+      check(`${tag}: ${want.games} games on the scoreboard, all inside it${want.games === 3 && vw.width >= 640 ? "; the third spans the full row below the first two" : ""}`,
+        G.length === want.games && !!box && G.every((g) => g.l >= box.l - 0.5 && g.r <= box.r + 0.5) &&
+          (vw.width >= 640 ? Math.abs(G[0].t - G[1].t) < 1 && (want.games === 3 ? G[2].t >= Math.max(G[0].b, G[1].b) - 0.5 && Math.abs(G[2].w - box.w) < 1 : true) : G.every((g, i) => !i || g.t >= G[i - 1].b - 0.5)),
+        JSON.stringify(G.map((g) => [Math.round(g.l), Math.round(g.t), Math.round(g.w)])));
+      if (want.board && vw.width === 390) {
+        check("playoffs week 16 recap: the scoreboard's rounds, scores, seeds and winners are the fixture's (hand-entered)", JSON.stringify(m.board) === JSON.stringify(want.board), JSON.stringify(m.board));
+        check("playoffs week 16 recap: the bracket's play-in card shows Perry 140.2 over Isaac 131.0", m.bracketScores[0] === "140.2/131.0", JSON.stringify(m.bracketScores));
+      }
+      if (SHOTS) { fs.mkdirSync(SHOTS, { recursive: true }); await page.screenshot({ path: path.join(SHOTS, `${slug}-${vw.width}.png`), fullPage: true }); }
+      await page.close();
+    }
+  }
+
+  // ---- share.png with 2 and 3 games: the layout inside 1200 x 630, and the real render ----
+  for (const [slug, n] of [["week-15-preview", 2], ["week-16", 3]]) {
+    const iss = JSON.parse(fs.readFileSync(path.join(rgd, "2026", slug, "issue.json"), "utf8"));
+    const html = safeSync(() => SH.shareHtml(iss));
+    fs.writeFileSync(path.join(tree, `share-${slug}.html`), String(html));
+    const errs = [];
+    const page = await openPage(drv, browser, { width: 1200, height: 630 }, `${base}/__fx/share-${slug}.html`, errs);
+    const s = await page.evaluate(async () => {
+      await document.fonts.ready;
+      const sh = document.querySelector("#share").getBoundingClientRect();
+      const g = [...document.querySelectorAll(".game")].map((x) => x.getBoundingClientRect());
+      return { n: g.length, inside: g.every((r) => r.left >= sh.left && r.right <= sh.right && r.bottom <= sh.bottom - 20), labels: [...document.querySelectorAll(".gk")].map((x) => x.textContent),
+        clipped: [...document.querySelectorAll(".nm")].filter((x) => x.scrollWidth > x.clientWidth + 1 && !x.closest(".tn").dataset.short).map((x) => x.textContent),
+        third: g[2] ? { top: Math.round(g[2].top), below: Math.round(Math.max(g[0].bottom, g[1].bottom)) } : null };
+    }).catch((e) => ({ n: 0, inside: false, labels: [], clipped: [], third: null, err: String(e.message || e).slice(0, 80) }));
+    check(`playoffs share ${slug}: ${n} games, each labelled with its round, all inside 1200x630 (20px margin), no unshortenable name clipped${n === 3 ? ", the third under the first two" : ""}`,
+      errs.length === 0 && s.n === n && s.inside && s.labels.length === n && s.clipped.length === 0 && (n === 3 ? s.third.top >= s.third.below - 1 : true), JSON.stringify(s) + errs.join("|"));
+    await page.close();
+    const out = path.join(rgd, "2026", slug, "share.png");
+    await safe(() => SH.renderShare(path.join(rgd, "2026", slug), out));
+    const sz = fs.existsSync(out) ? pngSize(out) : null;
+    check(`playoffs share ${slug}: share.mjs renders a 1200x630 share.png from the issue directory`, !!sz && sz[0] === 1200 && sz[1] === 630, JSON.stringify(sz));
+    if (SHOTS && sz) fs.copyFileSync(out, path.join(SHOTS, `share-${slug}.png`));
+  }
+  // announce.mjs: a playoff week's subject is the weekly form, so the push reads as every week's does.
+  const ann = safeSync(() => JSON.parse(execSync(`node tools/robogoat/announce.mjs "${path.relative(ROOT, path.join(rgd, "2026/week-15-preview"))}"`, { cwd: ROOT, encoding: "utf8" }).replace(/^[^{]*/, "")));
+  check("playoffs announce: the Week 15 preview pushes as RoboGoat · Week 15 preview, kind preview", !!ann && ann.title === "RoboGoat · Week 15 preview" && ann.kind === "preview" && ann.body === "Perry gets one more week", JSON.stringify(ann));
+  FX.root = null;
+}
+const pg2 = (f) => fs.readFileSync(path.join(ROOT, f), "utf8");
 function safeSync(fn) { try { return fn(); } catch (e) { return "threw: " + (e && e.message ? e.message.split("\n")[0] : e); } }
 
 function finish() {

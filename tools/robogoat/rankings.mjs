@@ -19,12 +19,21 @@
 //   - for each remaining regular-season week, the best legal lineup from the roster, with that
 //     week's NFL byes and IR-slot players left out; the team's number is the average of those weeks.
 // Quote RAW averages in the column (`ppg`, `games`); `rate` is the shrunk number the lineup uses.
+//
+// 2026-12-08, the playoffs. From the last regular week on (--week >= seasonWeeks) there is no "rest
+// of the regular season" left: the old range (Week 15 to 14) was empty and every team averaged 0.
+// The rule now: rank only the teams still alive for the championship (the playoff seeds before Week
+// 15, the four semifinalists before Week 16, the two finalists before Week 17), each by its best
+// lineup for the coming week alone, that week's NFL byes and IR out. After the final (--week 17)
+// there is nothing to rank and the recap carries no Power Rankings. The alive teams come from
+// bracket_<season>, advanced from the weekly docs (analysis.mjs resolveBracket).
 "use strict";
 
 import { writeFileSync, mkdirSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { ROOT, fsGet, fsIndex, firstName, r1 } from "./lib.mjs";
+import { roundKeyOf, resolveBracket, bracketMissing } from "./analysis.mjs";
 
 const STARTERS = ["QB", "RB", "WR", "TE", "FLEX", "K", "DST"];
 const FLEX_OK = ["RB", "WR", "TE"]; // lg-core.js: slot === "FLEX" ? take(["RB", "WR", "TE"])
@@ -109,6 +118,26 @@ export function restOfSeason({ teams, players, slots, sched, byes, from, to }) {
     kdst: pairs, startingTE: starters("TE"), startingQB: starters("QB") };
 }
 
+/** Pure (2026-12-08): what a playoff-time ranking covers. week = the last finished week; sw =
+ *  seasonWeeks; bracket = resolveBracket()'s output. Returns null while the coming week is a regular
+ *  week (the rest-of-season rule applies), { over: true } after the final, else { from, to, alive,
+ *  games }: the coming week, the teams still alive for the championship in seed order, and that
+ *  week's championship-bracket pairings among them ({ h, a }, for the opponents column). */
+export function playoffScope({ week, sw, bracket, season }) {
+  const cw = week + 1;
+  if (cw <= sw) return null;
+  const rk = roundKeyOf(cw, sw);
+  if (!rk) return { over: true };
+  if (!bracket) throw new Error(bracketMissing(season, sw));
+  const title = (bracket.rounds[rk] || []).filter((g) => ["playin", "semi", "championship"].includes(g.kind));
+  const open = title.filter((g) => g.home == null || g.away == null);
+  if (open.length) throw new Error(`week ${cw}'s ${open.map((g) => g.id).join(", ")} not set yet: finalize week ${week} first`);
+  const inGames = new Set(title.flatMap((g) => [g.home, g.away]));
+  // Before the play-in, the bye seeds are alive without a game; after it, every alive team plays.
+  const alive = bracket.seeds.filter((t, i) => inGames.has(t) || (rk === "r1" && i < bracket.byes));
+  return { from: cw, to: cw, alive, games: title.map((g) => ({ h: g.home, a: g.away })) };
+}
+
 /** Pure: the plain-text report. */
 export function render(r, { from, to }) {
   const L = [];
@@ -137,6 +166,20 @@ async function main() {
   if (!WEEK) { console.error("usage: rankings.mjs --week N (the last finished week) [--season 2026] [--out DIR]"); process.exit(2); }
   const OUT = resolve(arg("--out", join(ROOT, "shots", "robogoat", `week-${WEEK}`)));
   mkdirSync(OUT, { recursive: true });
+  // 2026-12-08: from the last regular week on, the ranking is the playoff one (see the header).
+  const SW0 = Number(((await fsGet("settings")) || {}).rules?.seasonWeeks || 14);
+  let scope = null;
+  if (WEEK >= SW0) {
+    const raw = await fsGet(`bracket_${SEASON}`);
+    const weekly = {};
+    for (let w = SW0 + 1; w <= WEEK; w++) weekly[w] = await fsGet(`weekly_${SEASON}_w${w}`);
+    scope = playoffScope({ week: WEEK, sw: SW0, bracket: raw && raw.kind === "bracket" ? resolveBracket(raw, weekly, SW0) : null, season: SEASON });
+    if (scope && scope.over) {
+      writeFileSync(join(OUT, "rankings.json"), JSON.stringify({ season: SEASON, week: WEEK, order: [], note: "season over: no Power Rankings after the final" }, null, 1));
+      console.log(`Week ${WEEK} is the final: the season is over, so this recap carries no Power Rankings.\nwrote ${join(OUT, "rankings.json")}`);
+      return;
+    }
+  }
   const S = await import("../_gffl_shadow_score.mjs");
 
   const settings = await fsGet("settings");
@@ -173,7 +216,7 @@ async function main() {
     }
   }
   const byes = {}, seen = {};
-  for (let w = WEEK + 1; w <= LAST; w++) {
+  for (let w = scope ? scope.from : WEEK + 1; w <= (scope ? scope.to : LAST); w++) {
     const r = await fetch(`https://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard?seasontype=2&week=${w}&dates=${SEASON}`, { headers: { "User-Agent": "Mozilla/5.0" } });
     const j = await r.json();
     seen[w] = new Set();
@@ -182,8 +225,14 @@ async function main() {
   const all = new Set(Object.values(seen).flatMap((s) => [...s]));
   for (const w of Object.keys(seen)) byes[w] = [...all].filter((t) => !seen[w].has(t)).sort();
 
-  const from = WEEK + 1, to = LAST;
-  const r = restOfSeason({ teams, players, slots: rules.roster, sched, byes, from, to });
+  let from = WEEK + 1, to = LAST, rankTeams = teams, rankSched = sched;
+  if (scope) {
+    ({ from, to } = scope);
+    rankTeams = Object.fromEntries(scope.alive.map((t) => [t, teams[t]]));
+    rankSched = []; rankSched[scope.from - 1] = { g: scope.games };
+  }
+  const r = restOfSeason({ teams: rankTeams, players: players.filter((p) => rankTeams[p.team]), slots: rules.roster, sched: rankSched, byes, from, to });
+  if (scope) console.log(`Playoffs: only the ${scope.alive.length} teams still alive for the championship, by their best lineup for Week ${scope.from}.`);
   writeFileSync(join(OUT, "rankings.json"), JSON.stringify({ season: SEASON, week: WEEK, from, to, byes, ...r }, null, 1));
   console.log(render(r, { from, to }));
   console.log(`\nbyes: ${Object.entries(byes).map(([w, b]) => `W${w} ${b.join(" ") || "none"}`).join("; ")}`);
