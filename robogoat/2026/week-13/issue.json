@@ -1,0 +1,284 @@
+{
+ "season": 2026,
+ "week": 13,
+ "type": "recap",
+ "published": "2026-12-08",
+ "subject": "RoboGoat: Sandy signs a kicker at 11:10 and wins by 0.24 (Week 13 recap)",
+ "description": "Sandy rebuilds her lineup on Sunday morning and beats Isaac by 0.24, Perry routs Joe's season-low 70.4, Elan knocks Tom out, and Calvin edges John by 1.16 for the inside track to the top seed.",
+ "share": "https://goatfantasyleague.com/robogoat/2026/week-13/share.png",
+ "window": "Dec. 3 to 7, 2026",
+ "picksWeek": "2-2",
+ "teams": {
+  "1": {
+   "name": "Battle Kreussers",
+   "owner": "Perry",
+   "color": "#001331",
+   "short": "Kreussers"
+  },
+  "2": {
+   "name": "Elanikan Skywalkers",
+   "owner": "Elan",
+   "color": "#000000",
+   "short": "Skywalkers"
+  },
+  "3": {
+   "name": "Wyoming Cowboys",
+   "owner": "Joe",
+   "color": "#cd9817",
+   "short": "Cowboys"
+  },
+  "4": {
+   "name": "Chula Vista Jaguarrams",
+   "owner": "Tom",
+   "color": "#406254",
+   "short": "Jaguarrams"
+  },
+  "5": {
+   "name": "Laws Rule",
+   "owner": "Sandy",
+   "color": "#c9953f",
+   "short": "Laws Rule"
+  },
+  "9": {
+   "name": "Scruffy Looking Nerfherders",
+   "owner": "John",
+   "color": "#009fe4",
+   "short": "Nerfherders"
+  },
+  "11": {
+   "name": "Kruz Control",
+   "owner": "Calvin",
+   "color": "#00246e",
+   "short": "Kruz Control"
+  },
+  "12": {
+   "name": "The GOAT Kids",
+   "owner": "Isaac",
+   "color": "#b4101f",
+   "short": "GOAT Kids"
+  }
+ },
+ "records": {
+  "1": "6-7",
+  "2": "6-7",
+  "3": "7-6",
+  "4": "5-8",
+  "5": "4-9",
+  "9": "8-5",
+  "11": "9-4",
+  "12": "7-6"
+ },
+ "games": [
+  {
+   "away": 1,
+   "awayPts": 156.22,
+   "home": 3,
+   "homePts": 70.4,
+   "note": "Barkley twice, the Eagles defense 17.0, and Joe's season-low 70.4."
+  },
+  {
+   "away": 4,
+   "awayPts": 127.9,
+   "home": 2,
+   "homePts": 132.32,
+   "note": "Purdy threw four touchdowns; Jefferson's 38.4 was not enough, and Tom is out."
+  },
+  {
+   "away": 5,
+   "awayPts": 122.08,
+   "home": 12,
+   "homePts": 121.84,
+   "note": "Sandy signed Will Reichard at 11:10 Sunday; Lamb finished 0.25 short Monday night."
+  },
+  {
+   "away": 9,
+   "awayPts": 151.66,
+   "home": 11,
+   "homePts": 152.82,
+   "note": "Odunze scored twice in Deebo's place; John's Seattle defense sat on his bench."
+  }
+ ],
+ "standings": [
+  {
+   "team": 11,
+   "w": 9,
+   "l": 4,
+   "pf": 1702.18
+  },
+  {
+   "team": 9,
+   "w": 8,
+   "l": 5,
+   "pf": 2100.88
+  },
+  {
+   "team": 3,
+   "w": 7,
+   "l": 6,
+   "pf": 1720.92
+  },
+  {
+   "team": 12,
+   "w": 7,
+   "l": 6,
+   "pf": 1909.56
+  },
+  {
+   "team": 2,
+   "w": 6,
+   "l": 7,
+   "pf": 1889.12
+  },
+  {
+   "team": 1,
+   "w": 6,
+   "l": 7,
+   "pf": 1656.32
+  },
+  {
+   "team": 4,
+   "w": 5,
+   "l": 8,
+   "pf": 1610.58
+  },
+  {
+   "team": 5,
+   "w": 4,
+   "l": 9,
+   "pf": 1587.78
+  }
+ ],
+ "bench": [
+  {
+   "team": 11,
+   "left": 29
+  },
+  {
+   "team": 5,
+   "left": 17.5
+  },
+  {
+   "team": 9,
+   "left": 17
+  },
+  {
+   "team": 4,
+   "left": 15.58
+  },
+  {
+   "team": 12,
+   "left": 15.5
+  },
+  {
+   "team": 3,
+   "left": 12.12
+  },
+  {
+   "team": 1,
+   "left": 6
+  },
+  {
+   "team": 2,
+   "left": 0
+  }
+ ],
+ "stars": {
+  "kick": "The week’s biggest numbers",
+  "title": "Jefferson's 38.4 led every starter",
+  "items": [
+   {
+    "key": "4262921",
+    "pts": "38.4",
+    "name": "Justin Jefferson",
+    "line": "13 catches, 219 yds, 64-yd TD",
+    "team": 4
+   },
+   {
+    "key": "4361741",
+    "pts": "32.3",
+    "name": "Brock Purdy",
+    "line": "308 yds, 4 TD passes at the Giants",
+    "team": 2
+   },
+   {
+    "key": "4431299",
+    "pts": "30.4",
+    "name": "Rome Odunze",
+    "line": "5 catches, 129 yds, 2 TDs in the rain",
+    "team": 11
+   },
+   {
+    "key": "3929630",
+    "pts": "26.3",
+    "name": "Saquon Barkley",
+    "line": "100 rush yds, 2 TDs at Arizona",
+    "team": 1
+   },
+   {
+    "key": "4362628",
+    "pts": "26.2",
+    "name": "Ja'Marr Chase",
+    "line": "12 catches, 172 yds in Cleveland",
+    "team": 11
+   },
+   {
+    "key": "4701936",
+    "pts": "25.6",
+    "name": "Matthew Golden",
+    "line": "6 catches, 136 yds, TD at New Orleans",
+    "team": 12
+   }
+  ]
+ },
+ "wp": {
+  "game": {
+   "home": 12,
+   "away": 5
+  },
+  "team": 5,
+  "kick": "Sandy vs. Isaac",
+  "title": "Laws Rule’s chance to win, all week",
+  "aria": "Laws Rule win probability from Tuesday to Monday night: 12 percent Tuesday morning, 5 percent Thursday night, 62 percent at 9:48 p.m. Sunday, 8 percent at 7:19 p.m. Monday after CeeDee Lamb's 67-yard touchdown, 4 percent at 7:36 p.m., and a win by 0.24.",
+  "t0": "2026-12-01T12:00:00Z",
+  "t1": "2026-12-08T05:00:00Z",
+  "annotations": [
+   {
+    "at": "low-after:2026-12-07T12:00:00Z",
+    "dot": true,
+    "labels": [
+     {
+      "text": "4%",
+      "dx": 10,
+      "dy": -26,
+      "cls": "strong"
+     },
+     {
+      "text": "Mon 7:36 p.m.",
+      "dx": 10,
+      "dy": -10
+     }
+    ]
+   },
+   {
+    "at": {
+     "t": "2026-12-02T18:00:00Z",
+     "p": 0.8
+    },
+    "labels": [
+     {
+      "text": "Final: 122.08 to 121.84",
+      "anchor": "middle",
+      "cls": "strong"
+     }
+    ]
+   }
+  ]
+ },
+ "allowTwoDecimals": [
+  "0.24",
+  "122.08",
+  "121.84",
+  "18.65",
+  "1.16"
+ ]
+}
