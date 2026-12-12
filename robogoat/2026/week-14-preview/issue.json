@@ -1,0 +1,149 @@
+{
+ "season": 2026,
+ "week": 14,
+ "type": "preview",
+ "published": "2026-12-12",
+ "subject": "RoboGoat: Perry versus Elan for the last playoff spot (Week 14 preview)",
+ "description": "Perry and Elan are both 6-7 and play for the last playoff spot, Isaac and Joe play for the third bye, Calvin needs a win and a kicker to be the top seed, and Sandy leads John after Thursday.",
+ "share": "https://goatfantasyleague.com/robogoat/2026/week-14-preview/share.png",
+ "window": "Dec. 10 to 14, 2026",
+ "picksRecord": "28-20",
+ "teams": {
+  "1": {
+   "name": "Battle Kreussers",
+   "owner": "Perry",
+   "color": "#001331",
+   "short": "Kreussers"
+  },
+  "2": {
+   "name": "Elanikan Skywalkers",
+   "owner": "Elan",
+   "color": "#000000",
+   "short": "Skywalkers"
+  },
+  "3": {
+   "name": "Wyoming Cowboys",
+   "owner": "Joe",
+   "color": "#cd9817",
+   "short": "Cowboys"
+  },
+  "4": {
+   "name": "Chula Vista Jaguarrams",
+   "owner": "Tom",
+   "color": "#406254",
+   "short": "Jaguarrams"
+  },
+  "5": {
+   "name": "Laws Rule",
+   "owner": "Sandy",
+   "color": "#c9953f",
+   "short": "Laws Rule"
+  },
+  "9": {
+   "name": "Scruffy Looking Nerfherders",
+   "owner": "John",
+   "color": "#009fe4",
+   "short": "Nerfherders"
+  },
+  "11": {
+   "name": "Kruz Control",
+   "owner": "Calvin",
+   "color": "#00246e",
+   "short": "Kruz Control"
+  },
+  "12": {
+   "name": "The GOAT Kids",
+   "owner": "Isaac",
+   "color": "#b4101f",
+   "short": "GOAT Kids"
+  }
+ },
+ "records": {
+  "1": "6-7",
+  "2": "6-7",
+  "3": "7-6",
+  "4": "5-8",
+  "5": "4-9",
+  "9": "8-5",
+  "11": "9-4",
+  "12": "7-6"
+ },
+ "games": [
+  {
+   "away": 2,
+   "home": 1,
+   "note": "Winner takes the last playoff spot. Elan leads 5.5 to 0.0. Pick: Elan."
+  },
+  {
+   "away": 12,
+   "home": 3,
+   "note": "Winner gets the third bye. Pick: Isaac."
+  },
+  {
+   "away": 11,
+   "home": 4,
+   "note": "Calvin is the top seed with a win; Tom leads 11.8 to 0.0. Pick: Tom."
+  },
+  {
+   "away": 9,
+   "home": 5,
+   "note": "Sandy leads 14.9 to 0.0. Pick: John."
+  }
+ ],
+ "standings": [
+  {
+   "team": 11,
+   "w": 9,
+   "l": 4,
+   "pf": 1702.18
+  },
+  {
+   "team": 9,
+   "w": 8,
+   "l": 5,
+   "pf": 2100.88
+  },
+  {
+   "team": 3,
+   "w": 7,
+   "l": 6,
+   "pf": 1720.92
+  },
+  {
+   "team": 12,
+   "w": 7,
+   "l": 6,
+   "pf": 1909.56
+  },
+  {
+   "team": 2,
+   "w": 6,
+   "l": 7,
+   "pf": 1889.12
+  },
+  {
+   "team": 1,
+   "w": 6,
+   "l": 7,
+   "pf": 1656.32
+  },
+  {
+   "team": 4,
+   "w": 5,
+   "l": 8,
+   "pf": 1610.58
+  },
+  {
+   "team": 5,
+   "w": 4,
+   "l": 9,
+   "pf": 1587.78
+  }
+ ],
+ "picks": [
+  2,
+  12,
+  4,
+  9
+ ]
+}

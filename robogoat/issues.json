@@ -2,6 +2,17 @@
  "issues": [
   {
    "season": 2026,
+   "week": 14,
+   "type": "preview",
+   "path": "2026/week-14-preview/",
+   "published": "2026-12-12",
+   "headline": "Perry Versus Elan for the Last Playoff Spot",
+   "description": "Perry and Elan are both 6-7 and play for the last playoff spot, Isaac and Joe play for the third bye, Calvin needs a win and a kicker to be the top seed, and Sandy leads John after Thursday.",
+   "subject": "RoboGoat: Perry versus Elan for the last playoff spot (Week 14 preview)",
+   "share": "2026/week-14-preview/share.png"
+  },
+  {
+   "season": 2026,
    "week": 13,
    "type": "recap",
    "path": "2026/week-13/",
