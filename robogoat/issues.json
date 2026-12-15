@@ -3,6 +3,17 @@
   {
    "season": 2026,
    "week": 14,
+   "type": "recap",
+   "path": "2026/week-14/",
+   "published": "2026-12-15",
+   "headline": "John Beats Sandy by 0.04 and Earns a Bye",
+   "description": "John beats Sandy by 0.04 on Monday night and takes the No. 2 seed, Elan routs Perry for the last playoff spot, Joe edges Isaac for the third bye, and Calvin holds off Tom for the top seed.",
+   "subject": "RoboGoat: John beats Sandy by 0.04 and earns a bye (Week 14 recap)",
+   "share": "2026/week-14/share.png"
+  },
+  {
+   "season": 2026,
+   "week": 14,
    "type": "preview",
    "path": "2026/week-14-preview/",
    "published": "2026-12-12",

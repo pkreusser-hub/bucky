@@ -1,0 +1,438 @@
+{
+ "season": 2026,
+ "week": 14,
+ "type": "recap",
+ "published": "2026-12-15",
+ "subject": "RoboGoat: John beats Sandy by 0.04 and earns a bye (Week 14 recap)",
+ "description": "John beats Sandy by 0.04 on Monday night and takes the No. 2 seed, Elan routs Perry for the last playoff spot, Joe edges Isaac for the third bye, and Calvin holds off Tom for the top seed.",
+ "share": "https://goatfantasyleague.com/robogoat/2026/week-14/share.png",
+ "window": "Dec. 10 to 14, 2026",
+ "picksWeek": "2-2",
+ "teams": {
+  "1": {
+   "name": "Battle Kreussers",
+   "owner": "Perry",
+   "color": "#001331",
+   "short": "Kreussers"
+  },
+  "2": {
+   "name": "Elanikan Skywalkers",
+   "owner": "Elan",
+   "color": "#000000",
+   "short": "Skywalkers"
+  },
+  "3": {
+   "name": "Wyoming Cowboys",
+   "owner": "Joe",
+   "color": "#cd9817",
+   "short": "Cowboys"
+  },
+  "4": {
+   "name": "Chula Vista Jaguarrams",
+   "owner": "Tom",
+   "color": "#406254",
+   "short": "Jaguarrams"
+  },
+  "5": {
+   "name": "Laws Rule",
+   "owner": "Sandy",
+   "color": "#c9953f",
+   "short": "Laws Rule"
+  },
+  "9": {
+   "name": "Scruffy Looking Nerfherders",
+   "owner": "John",
+   "color": "#009fe4",
+   "short": "Nerfherders"
+  },
+  "11": {
+   "name": "Kruz Control",
+   "owner": "Calvin",
+   "color": "#00246e",
+   "short": "Kruz Control"
+  },
+  "12": {
+   "name": "The GOAT Kids",
+   "owner": "Isaac",
+   "color": "#b4101f",
+   "short": "GOAT Kids"
+  }
+ },
+ "records": {
+  "1": "6-8",
+  "2": "7-7",
+  "3": "8-6",
+  "4": "5-9",
+  "5": "4-10",
+  "9": "9-5",
+  "11": "10-4",
+  "12": "7-7"
+ },
+ "games": [
+  {
+   "away": 2,
+   "awayPts": 176.08,
+   "home": 1,
+   "homePts": 117.74,
+   "note": "Elan takes the last playoff spot with nothing left on his bench."
+  },
+  {
+   "away": 12,
+   "awayPts": 115.88,
+   "home": 3,
+   "homePts": 119.36,
+   "note": "Joe's perfect lineup wins the third bye; Isaac is the No. 5 seed."
+  },
+  {
+   "away": 11,
+   "awayPts": 153.16,
+   "home": 4,
+   "homePts": 151.68,
+   "note": "Hubbard 41.5 and a kicker signed at 3:28 a.m. make Calvin the No. 1 seed."
+  },
+  {
+   "away": 9,
+   "awayPts": 151.38,
+   "home": 5,
+   "homePts": 151.34,
+   "note": "Metcalf outscored Little by 2.60 on Monday night; Sandy needed 2.65."
+  }
+ ],
+ "standings": [
+  {
+   "team": 11,
+   "w": 10,
+   "l": 4,
+   "pf": 1855.34
+  },
+  {
+   "team": 9,
+   "w": 9,
+   "l": 5,
+   "pf": 2252.26
+  },
+  {
+   "team": 3,
+   "w": 8,
+   "l": 6,
+   "pf": 1840.28
+  },
+  {
+   "team": 2,
+   "w": 7,
+   "l": 7,
+   "pf": 2065.2
+  },
+  {
+   "team": 12,
+   "w": 7,
+   "l": 7,
+   "pf": 2025.44
+  },
+  {
+   "team": 1,
+   "w": 6,
+   "l": 8,
+   "pf": 1774.06
+  },
+  {
+   "team": 4,
+   "w": 5,
+   "l": 9,
+   "pf": 1762.26
+  },
+  {
+   "team": 5,
+   "w": 4,
+   "l": 10,
+   "pf": 1739.12
+  }
+ ],
+ "bracket": {
+  "seasonWeeks": 14,
+  "playoffCount": 5,
+  "byes": 3,
+  "seeds": [
+   {
+    "seed": 1,
+    "team": 11,
+    "record": "10-4"
+   },
+   {
+    "seed": 2,
+    "team": 9,
+    "record": "9-5"
+   },
+   {
+    "seed": 3,
+    "team": 3,
+    "record": "8-6"
+   },
+   {
+    "seed": 4,
+    "team": 2,
+    "record": "7-7"
+   },
+   {
+    "seed": 5,
+    "team": 12,
+    "record": "7-7"
+   },
+   {
+    "seed": 6,
+    "team": 1,
+    "record": "6-8"
+   },
+   {
+    "seed": 7,
+    "team": 4,
+    "record": "5-9"
+   },
+   {
+    "seed": 8,
+    "team": 5,
+    "record": "4-10"
+   }
+  ],
+  "rounds": [
+   {
+    "key": "r1",
+    "week": 15,
+    "name": "Play-in",
+    "games": [
+     {
+      "id": "playin1",
+      "kind": "playin",
+      "label": "Play-in",
+      "away": 12,
+      "home": 2,
+      "seedAway": 5,
+      "seedHome": 4
+     },
+     {
+      "id": "cons_w1_0",
+      "kind": "consolation",
+      "label": "Consolation",
+      "away": 4,
+      "home": 5,
+      "seedAway": 7,
+      "seedHome": 8
+     }
+    ]
+   },
+   {
+    "key": "r2",
+    "week": 16,
+    "name": "Semifinals",
+    "games": [
+     {
+      "id": "semi1",
+      "kind": "semi",
+      "label": "Semifinal 1",
+      "away": null,
+      "home": 11,
+      "seedAway": null,
+      "seedHome": 1,
+      "awayLabel": "Winner of #4/#5"
+     },
+     {
+      "id": "semi2",
+      "kind": "semi",
+      "label": "Semifinal 2",
+      "away": 3,
+      "home": 9,
+      "seedAway": 3,
+      "seedHome": 2
+     },
+     {
+      "id": "cons_w2_0",
+      "kind": "consolation",
+      "label": "Consolation",
+      "away": 5,
+      "home": 1,
+      "seedAway": 8,
+      "seedHome": 6
+     }
+    ]
+   },
+   {
+    "key": "r3",
+    "week": 17,
+    "name": "Finals",
+    "games": [
+     {
+      "id": "champ",
+      "kind": "championship",
+      "label": "Championship",
+      "away": null,
+      "home": null,
+      "seedAway": null,
+      "seedHome": null,
+      "awayLabel": "Winner of Semifinal 2",
+      "homeLabel": "Winner of Semifinal 1"
+     },
+     {
+      "id": "third",
+      "kind": "third",
+      "label": "Third place",
+      "away": null,
+      "home": null,
+      "seedAway": null,
+      "seedHome": null,
+      "awayLabel": "Loser of Semifinal 2",
+      "homeLabel": "Loser of Semifinal 1"
+     },
+     {
+      "id": "cons_w3_0",
+      "kind": "consolation",
+      "label": "Consolation",
+      "away": 1,
+      "home": 4,
+      "seedAway": 6,
+      "seedHome": 7
+     }
+    ]
+   }
+  ],
+  "champion": null,
+  "thirdPlace": null,
+  "toilet": null
+ },
+ "bench": [
+  {
+   "team": 9,
+   "left": 40.76
+  },
+  {
+   "team": 12,
+   "left": 36.7
+  },
+  {
+   "team": 4,
+   "left": 14.9
+  },
+  {
+   "team": 1,
+   "left": 12.64
+  },
+  {
+   "team": 11,
+   "left": 7.3
+  },
+  {
+   "team": 5,
+   "left": 3.2
+  },
+  {
+   "team": 2,
+   "left": 0
+  },
+  {
+   "team": 3,
+   "left": 0
+  }
+ ],
+ "stars": {
+  "kick": "The week’s biggest numbers",
+  "title": "Smith-Njigba's 41.6 led every starter",
+  "items": [
+   {
+    "key": "4430878",
+    "pts": "41.6",
+    "name": "Jaxon Smith-Njigba",
+    "line": "7 catches, 171 yds, 3 TDs",
+    "team": 9
+   },
+   {
+    "key": "4241416",
+    "pts": "41.5",
+    "name": "Chuba Hubbard",
+    "line": "174 rush yds, 3 TDs vs. Saints",
+    "team": 11
+   },
+   {
+    "key": "3918298",
+    "pts": "35.1",
+    "name": "Josh Allen",
+    "line": "4 TD passes, a TD run at Green Bay",
+    "team": 5
+   },
+   {
+    "key": "4426388",
+    "pts": "31.5",
+    "name": "Jameson Williams",
+    "line": "132 rec yds, a TD catch and a TD run",
+    "team": 5
+   },
+   {
+    "key": "4361370",
+    "pts": "27.1",
+    "name": "Chris Olave",
+    "line": "7 catches, 146 yds, TD at Carolina",
+    "team": 2
+   },
+   {
+    "key": "4426502",
+    "pts": "25.6",
+    "name": "Drake London",
+    "line": "8 catches, 126 yds, TD in Cleveland",
+    "team": 2
+   }
+  ]
+ },
+ "wp": {
+  "game": {
+   "home": 5,
+   "away": 9
+  },
+  "team": 9,
+  "kick": "John vs. Sandy",
+  "title": "Scruffy Looking Nerfherders’ chance to win, all week",
+  "aria": "Scruffy Looking Nerfherders win probability from Tuesday to Monday night: 93 percent Tuesday morning, 35 percent at 2:51 p.m. Sunday, 97 percent Sunday night, 50 percent at 9:20 p.m. Monday, and a win by 0.04.",
+  "t0": "2026-12-08T12:00:00Z",
+  "t1": "2026-12-15T05:00:00Z",
+  "annotations": [
+   {
+    "at": "low-after:2026-12-13T18:00:00Z",
+    "dot": true,
+    "labels": [
+     {
+      "text": "35%",
+      "dx": -10,
+      "dy": 18,
+      "cls": "strong",
+      "anchor": "end"
+     },
+     {
+      "text": "Sun 2:51 p.m.",
+      "dx": -10,
+      "dy": 34,
+      "anchor": "end"
+     }
+    ]
+   },
+   {
+    "at": {
+     "t": "2026-12-10T12:00:00Z",
+     "p": 0.6
+    },
+    "labels": [
+     {
+      "text": "Final: 151.38 to 151.34",
+      "anchor": "middle",
+      "cls": "strong"
+     }
+    ]
+   }
+  ]
+ },
+ "allowTwoDecimals": [
+  "0.04",
+  "151.38",
+  "151.34",
+  "2.64",
+  "2.60",
+  "2.65",
+  "0.24"
+ ]
+}
