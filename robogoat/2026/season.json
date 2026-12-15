@@ -220,19 +220,19 @@
   "14": [
    {
     "team": 2,
-    "result": ""
+    "result": "W"
    },
    {
     "team": 12,
-    "result": ""
+    "result": "L"
    },
    {
     "team": 4,
-    "result": ""
+    "result": "L"
    },
    {
     "team": 9,
-    "result": ""
+    "result": "W"
    }
   ]
  },
@@ -1292,6 +1292,78 @@
      "name": "Zach Charbonnet",
      "pos": "RB",
      "pts": 28.5
+    }
+   ]
+  },
+  "14": {
+   "bench": {
+    "1": 12.64,
+    "2": 0,
+    "3": 0,
+    "4": 14.9,
+    "5": 3.2,
+    "9": 40.76,
+    "11": 7.3,
+    "12": 36.7
+   },
+   "scores": {
+    "1": 117.74,
+    "2": 176.08,
+    "3": 119.36,
+    "4": 151.68,
+    "5": 151.34,
+    "9": 151.38,
+    "11": 153.16,
+    "12": 115.88
+   },
+   "games": [
+    {
+     "away": 2,
+     "home": 1
+    },
+    {
+     "away": 12,
+     "home": 3
+    },
+    {
+     "away": 11,
+     "home": 4
+    },
+    {
+     "away": 9,
+     "home": 5
+    }
+   ],
+   "top": [
+    {
+     "team": 9,
+     "name": "Jaxon Smith-Njigba",
+     "pos": "WR",
+     "pts": 41.6
+    },
+    {
+     "team": 11,
+     "name": "Chuba Hubbard",
+     "pos": "RB",
+     "pts": 41.5
+    },
+    {
+     "team": 5,
+     "name": "Josh Allen",
+     "pos": "QB",
+     "pts": 35.14
+    },
+    {
+     "team": 5,
+     "name": "Jameson Williams",
+     "pos": "WR",
+     "pts": 31.5
+    },
+    {
+     "team": 4,
+     "name": "Bryce Young",
+     "pos": "QB",
+     "pts": 31.18
     }
    ]
   }
