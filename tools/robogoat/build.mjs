@@ -395,7 +395,7 @@ export function buildIssue(dir) {
       if (rp.length) throw new Error(`${dir}: ` + rp.join("; "));
       let items = "";
       for (const l of lines) {
-        const m = /^(\d+)\.\s*(.+?) \((\w+), (\d-\d)\)\.\s*(.*)$/.exec(l);
+        const m = /^(\d+)\.\s*(.+?) \((\w+), (\d+-\d+(?:-\d+)?)\)\.\s*(.*)$/.exec(l); // 2026-12-15: two-digit records (10-4)
         if (!m || !(m[2] in BYNAME)) throw new Error(`power rankings line does not parse: ${l}`);
         const t = BYNAME[m[2]];
         items += `<li><span class="rk">${m[1]}${mv(t, Number(m[1]))}</span>${logo(t, "lg sm")}<div><b>${esc(m[2])}</b> ` +

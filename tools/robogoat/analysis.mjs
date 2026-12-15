@@ -224,7 +224,9 @@ export function rankingProblems(lines, ranking, records, byName, owners) {
   const out = [];
   const ids = [];
   for (const l of lines) {
-    const m = /^(\d+)\.\s*(.+?) \((\w+), (\d-\d(?:-\d)?)\)\./.exec(l);
+    // 2026-12-15: \d+, not \d. Calvin's 10-4 was the first two-digit record, and the old pattern
+    // skipped his line, so the order check blamed the line after it.
+    const m = /^(\d+)\.\s*(.+?) \((\w+), (\d+-\d+(?:-\d+)?)\)\./.exec(l);
     if (!m) continue; // the parser in build.mjs reports unparseable lines itself
     const id = byName[m[2]];
     ids.push(id);

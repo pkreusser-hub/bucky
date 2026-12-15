@@ -529,6 +529,11 @@ async function kitChecks() {
   await expect('standings: rules.tiebreak ["pf"] ranks 2 ahead of 3 on points: 1, 2, 3, 4',
     () => A.rankStandings(REC, G, A.tiebreakOf({ rules: { tiebreak: ["pf"] } })).map((x) => x.team), [1, 2, 3, 4]);
   await expect("standings: no rules.tiebreak means h2h then pf", () => A.tiebreakOf({ rules: { roster: {} } }), ["h2h", "pf"]);
+  // 2026-12-15: a two-digit record. Calvin finished 10-4, and the ranking-line pattern took \d-\d, so his
+  // line was skipped and the order check reported the line after it as misnumbered (Week 14 recap build).
+  await expect("power rankings: a 10-4 record parses, so a correct list has no problems",
+    () => A.rankingProblems(["1. Kruz Control (Calvin, 10-4). Top seed.", "2. Wyoming Cowboys (Joe, 8-6). Bye."], [11, 3],
+      { 11: "10-4", 3: "8-6" }, { "Kruz Control": 11, "Wyoming Cowboys": 3 }, { 11: "Calvin", 3: "Joe" }), []);
   // 2026-12-05 (Perry): the kit now ranks exactly as GFFL's LG.rankTeams does. Two cases where the old kit disagreed:
   // (a) Not every tied team has met. 1 beat 2 (100-90); 4 beat 1 (120-110); 2 beat 4 (130-100); 3 beat 4 (140-100); 4 beat 3 (120-100).
   //     Teams 1, 2, 3 are all 1-1; 3 never played 1 or 2, so GFFL skips head-to-head for the whole group and goes to points:
@@ -790,7 +795,7 @@ async function kitChecks() {
   check("build: a season.json pick result the scores contradict fails the build", /^ERR .*picks\.3\[0\].*says "L".*say "W"/s.test(build("week-3")), build("week-3").slice(0, 200));
   fs.writeFileSync(sj, s0);
   const c3 = path.join(tree, "robogoat/2026/week-3/column.md"), md0 = fs.readFileSync(c3, "utf8");
-  const ml = md0.split("\n"), rk = ml.map((l, i) => (/^\d+\. .+ \(\w+, \d-\d\)\./.test(l) ? i : -1)).filter((i) => i >= 0);
+  const ml = md0.split("\n"), rk = ml.map((l, i) => (/^\d+\. .+ \(\w+, \d+-\d+\)\./.test(l) ? i : -1)).filter((i) => i >= 0);
   const l0 = ml[rk[0]], l1 = ml[rk[1]];
   ml[rk[0]] = l1.replace(/^\d+/, "1"); ml[rk[1]] = l0.replace(/^\d+/, "2");
   fs.writeFileSync(c3, ml.join("\n"));
