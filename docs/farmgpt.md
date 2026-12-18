@@ -3326,3 +3326,26 @@ pre-existing check passes on both sides except the two restaged captivity/mind-c
 each marked `RESTAGED 2026-10-20` with its reason.
 `_verify-review-2026-10-12` stops at section D (Castle Kruzer's server does not start in this
 environment); sections A to C pass.
+
+## 2026-12-18: the farmgpt_* collections are server-only now. CORRECTS "public rules" above
+
+The story log could be read by anyone with the project ID: an unauthenticated REST list of
+`farmgpt_story_log` returned all 3,125 scenes, including a kid's real name, town, school and
+friends written into her stories. The Firestore rules now deny browser access to every collection
+whose name starts with `farmgpt_`; the rest of the app is unchanged. The text is in
+[`firestore.rules`](../firestore.rules), which is a record only: the live rules are edited in the
+Firebase console, so keep the two in step by hand.
+
+- **Why it is safe:** `farmgpt.html` loads no Firebase client, and every Firestore call in
+  `farmgpt.mjs`, `news.mjs` (usage writes) and `health.mjs` (size check) sends the
+  service-account token, which rules do not apply to. Story Log, daily cap, reports and canon run
+  as before.
+- **Checked after publishing:** without a login, list, single-doc get, collection-group
+  `:runQuery` and a create on `farmgpt_story_log` all return 403, and so does a list of each of the
+  other nine `farmgpt_*` collections. `chores_*`, `settings_*`, `lobbies_*` and `bucky_activity`
+  still return 200.
+- **The note above about reviewing transcripts "via Firestore REST — public rules" no longer
+  works.** Reading the raw scenes now needs the service account, or the Story Log's secret-gated
+  `storylog_scenes` action.
+- **Still open:** every other collection, including banking under `settings_*` (the KNOWN GAP
+  near the top of this file). Locking those needs Firebase Auth on the pages that read them.

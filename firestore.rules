@@ -1,0 +1,21 @@
+// Firestore security rules for project amen-farms-app.
+// THIS FILE IS A RECORD, NOT A DEPLOY. Nothing in the repo publishes it: the live rules are
+// edited in the Firebase console (Firestore Database -> Rules). If you change them there,
+// copy them back here, and the other way round.
+//
+// Published 2026-12-18. Every farmgpt_* collection (story scenes, daily parent reports, family
+// canon, D&D, teacher jobs, usage) is server-only: the Netlify functions reach it with the
+// FIREBASE_SERVICE_ACCOUNT token, which security rules do not apply to, and no page reads it
+// from the browser. Everything else stays open because index.html and the other pages read
+// and write Firestore directly with no sign-in.
+//
+// Firestore allows a request if ANY rule allows it, so a deny cannot be added beside an
+// open catch-all. The exclusion has to live inside the catch-all's own condition, as here.
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{collection}/{document=**} {
+      allow read, write: if !collection.matches('farmgpt_.*');
+    }
+  }
+}
