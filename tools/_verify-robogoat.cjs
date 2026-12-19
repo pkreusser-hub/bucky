@@ -329,7 +329,13 @@ const PICKS = { 2: "3-1", 3: "4-0" };
           // RESTAGED 2026-10-13 (Perry on the Week 5 recap: "It feels a little thin now, give yourself
           // 400 more words"): a recap aims for about 1,700 words now, not 1,300, so its cap moves
           // from 1,900 to 2,200. Previews are unchanged.
-          const cap = issue.type === "recap" ? 2200 : 1600;
+          // 2026-12-19 (Perry, on the Week 15 preview: "instead of a normal article this week, lets make it a
+          // playoff preview ... so you can exceed the normal word count ... be ambitious, go big!"): one issue may
+          // carry its own cap in issue.wordCap, but only with the request quoted in issue.wordCapReason, and
+          // never above 4,000. Without the quoted reason the normal cap applies.
+          const special = Number(issue.wordCap) > 0 && typeof issue.wordCapReason === "string" && issue.wordCapReason.trim().length >= 20;
+          const cap = special ? Math.min(Number(issue.wordCap), 4000) : (issue.type === "recap" ? 2200 : 1600);
+          if (issue.wordCap != null) check(`${dir}: a one-off wordCap quotes the request that allowed it (wordCapReason)`, special, JSON.stringify(issue.wordCapReason || null));
           check(`${dir}: the column is at most ${cap} words (${words})`, words <= cap, String(words));
           const wrote = (body.match(/\b((On \w+day|Last week),? I (also )?wrote|I also wrote)\b/g) || []).length;
           check(`${dir}: "On Saturday I wrote" and its cousins at most twice (${wrote})`, wrote <= 2, String(wrote));

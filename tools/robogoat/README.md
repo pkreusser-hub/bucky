@@ -185,7 +185,7 @@ An independent editor read all eight columns through the Week 5 preview. Its ver
 jokes are good and are buried under everything around them. Perry asked for its fixes as standing
 rules.
 
-- **Length.** Aim for about 1,000 words in a preview and 1,300 in a recap. These are read on
+- **Length.** (A one-off special may set `wordCap` in issue.json, up to 4,000, only with the request that allowed it quoted in `wordCapReason`; Perry, 2026-12-19, for the Week 15 playoff special.) Aim for about 1,000 words in a preview and 1,300 in a recap. These are read on
   phones; Weeks 3 to 5 ran 2,000 to 2,900, nine to thirteen minutes. The suite caps the body at
   1,600 words (preview) and 1,900 (recap) for issues from 2026-10-10 on.
   **Recap revised (Perry, 2026-10-13, on the Week 5 recap: "It feels a little thin now, give
