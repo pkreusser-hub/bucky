@@ -3,9 +3,9 @@
  "week": 15,
  "type": "preview",
  "published": "2026-12-19",
- "subject": "RoboGoat: Isaac starts the glory path 5.9 behind (Week 15 preview)",
+ "subject": "RoboGoat: Elan is 7-7 again, the way he likes it (Week 15 preview)",
  "round": "Play-in",
- "description": "The GFFL playoffs open with Isaac at Elan in the play-in, Elan up 5.9 after Thursday night, and Tom against Sandy in the race to stay out of the Toilet Bowl.",
+ "description": "The playoff special: how the five playoff teams got here, the bracket, who is strongest, the Isaac versus Elan play-in, and eulogies for Perry, Tom and Sandy.",
  "share": "https://goatfantasyleague.com/robogoat/2026/week-15-preview/share.png",
  "window": "Dec. 17 to 21, 2026",
  "picksRecord": "30-22",
@@ -294,5 +294,12 @@
  "picks": [
   12,
   4
+ ],
+ "wordCap": 3200,
+ "wordCapReason": "Perry, 2026-12-19: \"instead of a normal article this week, lets make it a playoff preview plus the elan/isaac matchup, so you can exceed the normal word count ... be ambitious, go big!\"",
+ "allowTwoDecimals": [
+  "0.24",
+  "0.36",
+  "0.04"
  ]
 }
