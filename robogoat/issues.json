@@ -2,6 +2,17 @@
  "issues": [
   {
    "season": 2026,
+   "week": 15,
+   "type": "preview",
+   "path": "2026/week-15-preview/",
+   "published": "2026-12-19",
+   "headline": "Isaac Starts the Glory Path 5.9 Behind",
+   "description": "The GFFL playoffs open with Isaac at Elan in the play-in, Elan up 5.9 after Thursday night, and Tom against Sandy in the race to stay out of the Toilet Bowl.",
+   "subject": "RoboGoat: Isaac starts the glory path 5.9 behind (Week 15 preview)",
+   "share": "2026/week-15-preview/share.png"
+  },
+  {
+   "season": 2026,
    "week": 14,
    "type": "recap",
    "path": "2026/week-14/",
