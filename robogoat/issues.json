@@ -3,6 +3,17 @@
   {
    "season": 2026,
    "week": 15,
+   "type": "recap",
+   "path": "2026/week-15/",
+   "published": "2026-12-22",
+   "headline": "Elan's Friday Pickup Ends the Glory Path",
+   "description": "Elan comes back from a 6.3 percent chance to beat Isaac in the play-in, Braelon Allen scores the clincher, Tom beats Sandy in the consolation round robin, and the semifinals are set.",
+   "subject": "RoboGoat: Elan's Friday pickup ends the glory path (Week 15 recap)",
+   "share": "2026/week-15/share.png"
+  },
+  {
+   "season": 2026,
+   "week": 15,
    "type": "preview",
    "path": "2026/week-15-preview/",
    "published": "2026-12-19",
