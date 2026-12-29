@@ -379,6 +379,10 @@
    2,
    11,
    3
+  ],
+  "16": [
+   11,
+   3
   ]
  },
  "weeks": {
@@ -1447,6 +1451,76 @@
      "name": "Tony Pollard",
      "pos": "RB",
      "pts": 19.8
+    }
+   ]
+  },
+  "16": {
+   "bench": {
+    "1": 39.8,
+    "2": 33.84,
+    "3": 12.2,
+    "5": 14.4,
+    "9": 5.4,
+    "11": 20.8
+   },
+   "scores": {
+    "1": 70.56,
+    "2": 93.54,
+    "3": 168.82,
+    "5": 137.74,
+    "9": 142.9,
+    "11": 167.56
+   },
+   "games": [
+    {
+     "away": 2,
+     "home": 11,
+     "kind": "semi",
+     "id": "semi1"
+    },
+    {
+     "away": 3,
+     "home": 9,
+     "kind": "semi",
+     "id": "semi2"
+    },
+    {
+     "away": 5,
+     "home": 1,
+     "kind": "consolation",
+     "id": "cons_w2_0"
+    }
+   ],
+   "top": [
+    {
+     "team": 3,
+     "name": "George Pickens",
+     "pos": "WR",
+     "pts": 26.3
+    },
+    {
+     "team": 5,
+     "name": "Josh Allen",
+     "pos": "QB",
+     "pts": 26.14
+    },
+    {
+     "team": 9,
+     "name": "Jaxon Smith-Njigba",
+     "pos": "WR",
+     "pts": 25.7
+    },
+    {
+     "team": 11,
+     "name": "Ashton Jeanty",
+     "pos": "RB",
+     "pts": 25.7
+    },
+    {
+     "team": 1,
+     "name": "Garrett Wilson",
+     "pos": "WR",
+     "pts": 25.1
     }
    ]
   }

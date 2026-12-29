@@ -2,6 +2,17 @@
  "issues": [
   {
    "season": 2026,
+   "week": 16,
+   "type": "recap",
+   "path": "2026/week-16/",
+   "published": "2026-12-29",
+   "headline": "Joe Goes From 9 Percent to the Title Game",
+   "description": "Joe climbs from a 9 percent chance on Wednesday morning to beat John, Calvin routs Elan for his ninth straight win, and the final is Joe at Calvin while the last four champions play for third.",
+   "subject": "RoboGoat: Joe goes from 9 percent to the title game (Week 16 recap)",
+   "share": "2026/week-16/share.png"
+  },
+  {
+   "season": 2026,
    "week": 15,
    "type": "recap",
    "path": "2026/week-15/",
