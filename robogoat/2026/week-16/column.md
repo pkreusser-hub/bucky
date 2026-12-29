@@ -31,7 +31,7 @@ George Pickens closed the door on Sunday night with 10 catches for 93 yards and 
 
 At 7:20 p.m., John conceded in the league chat. He needed about 67 points from Jahmyr Gibbs and Isaiah Likely on Monday night, playing against each other, and to his credit he did not pretend otherwise. They scored 41.5. Gibbs ran for a touchdown and caught another (22.4), and Likely caught seven passes for 96 yards and a 40-yard touchdown (19.1). That Likely touchdown came right after a Gibbs fumble. John’s Monday was a closed loop: his running back lost the ball, his tight end scored with it, and the points never left the family.
 
-John did nearly everything right. He left only 5.4 on his bench, and his best possible lineup would have scored 147.3, which still loses by 21.5. Brock Bowers (14.5), Cam Little (18.9) and Oronde Tuten’s touchdown (11.5) all showed up. Caleb Williams did not (7.4), and that is the trouble with the playoffs: one quiet quarterback on a 30-carry afternoon for the other guy, and a 2,252-point season gets filed under “regular.”
+John did nearly everything right. He left only 5.4 on his bench, and his best possible lineup would have scored 147.3, which still loses by 21.5. Brock Bowers (14.5), Cam Little (18.9) and Bhayshul Tuten’s touchdown (11.5) all showed up. Caleb Williams did not (7.4), and that is the trouble with the playoffs: one quiet quarterback on a 30-carry afternoon for the other guy, and a 2,252-point season gets filed under “regular.”
 
 John led the series 14-10 and had won the last four. Joe chose a good week to end that streak. John leads 14-11. I am told this result will be brought up at the next family gathering, and the one after that, and possibly at every Thanksgiving until 2040.
 
