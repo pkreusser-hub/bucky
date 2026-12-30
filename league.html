@@ -65,7 +65,7 @@
 <meta name="apple-mobile-web-app-title" content="GFFL">
 <link rel="apple-touch-icon" href="icons/gffl-apple-touch.png">
 <link rel="icon" href="icons/gffl-192.png" type="image/png">
-<meta name="gffl-v" content="20261230b">
+<meta name="gffl-v" content="20261230c">
 <!-- Home-screen iOS restores this file from its own snapshot and never asks
      the network. Compare gffl-v against the live /gffl-version.txt (a ~10 byte file, fetched
      no-store) and replace if this snapshot is stale. Browser tabs skip — they already
@@ -814,6 +814,30 @@
                       background:radial-gradient(ellipse 90% 90% at 0% 50%, rgba(205,127,50,.12), transparent 70%), var(--card); }
   .bgame.game-chicken { border-color:rgba(232,138,42,.68); border-left:3px solid #e88a2a;
                         background:radial-gradient(ellipse 90% 90% at 0% 50%, rgba(214,68,36,.15), transparent 70%), var(--card); }
+  /* Toilet Bowl (.game-toilet / .stage-toilet): porcelain & swirling teal parody broadcast badge */
+  .mucard.game-toilet { border:1px solid rgba(56,217,200,.62);
+                        background:radial-gradient(ellipse 85% 60% at 50% 100%, rgba(36,184,174,.16), transparent 72%), var(--card);
+                        box-shadow:0 4px 16px rgba(0,0,0,.28), 0 0 14px rgba(56,217,200,.10), inset 0 1px 0 rgba(140,242,232,.24); }
+  .mucard.game-toilet:hover, .mucard.game-toilet:focus-visible { border-color:#7ee8dc; }
+  .gbadge.gb-toilet { color:#7ee8dc; margin-top:2px; letter-spacing:1.3px; font-size:10.5px; }
+  .gamestage.stage-toilet {
+    background:radial-gradient(ellipse 85% 110% at 50% 0%, rgba(56,217,200,.22), transparent 70%),
+               repeating-radial-gradient(circle at 22% 50%, rgba(56,217,200,.07) 0 8px, transparent 8px 18px),
+               linear-gradient(135deg, #0b2026 0%, #101622 55%, #0c2429 100%);
+    border:1.5px solid rgba(56,217,200,.68);
+    box-shadow:0 8px 24px rgba(0,0,0,.38), 0 0 18px rgba(56,217,200,.14), inset 0 1px 0 rgba(140,242,232,.32); }
+  .gamestage.stage-toilet .gs-emblem svg { filter:drop-shadow(0 2px 10px rgba(56,217,200,.42)); }
+  .gamestage.stage-toilet .gs-kicker { background:rgba(56,217,200,.16); color:#7ee8dc; border:1px solid rgba(56,217,200,.42); }
+  .gamestage.stage-toilet .gs-title { color:#b2f5ed; text-shadow:0 2px 12px rgba(56,217,200,.28); }
+  .gamestage.stage-toilet .gs-sub { color:#96c9c4; }
+  .card.muhead.game-toilet { border:1.5px solid rgba(56,217,200,.64);
+    box-shadow:0 6px 20px rgba(0,0,0,.30), 0 0 14px rgba(56,217,200,.12); }
+  .card.muhead.game-toilet .mupweek { color:#7ee8dc; font-weight:700; }
+  .muswitch.game-toilet { border-color:rgba(56,217,200,.52); }
+  .muswitch.game-toilet.on { border-color:#7ee8dc; background:linear-gradient(135deg, #0d252b, var(--nested)); }
+  .brhead.brhead-toilet { color:#7ee8dc; }
+  .bgame.game-toilet { border-color:rgba(56,217,200,.64); border-left:3px solid #38d9c8;
+                       background:radial-gradient(ellipse 90% 90% at 0% 50%, rgba(56,217,200,.13), transparent 70%), var(--card); }
   @keyframes champSheen { 0%, 65% { transform:translateX(-120%); } 100% { transform:translateX(140%); } }
   @media (prefers-reduced-motion:reduce) {
     .mucard.game-champ .gbadge.gb-champ::after, .gamestage.stage-champ .gs-sheen { animation:none; opacity:0; }
@@ -2957,9 +2981,9 @@
        it is 8KB of plain script that defines window.BuckyPush and does NOTHING else at parse
        time — every Firebase SDK it needs is dynamic-imported on the first enable(). -->
   <script src="push-client.js"></script>
-  <script src="assets/league/lg-core.js?v=20261230b"></script>
-  <script src="assets/league/lg-data.js?v=20261230b"></script>
-  <script src="assets/league/lg-ui.js?v=20261230b"></script>
+  <script src="assets/league/lg-core.js?v=20261230c"></script>
+  <script src="assets/league/lg-data.js?v=20261230c"></script>
+  <script src="assets/league/lg-ui.js?v=20261230c"></script>
   <script>
     "use strict";
     // navTo, not show: pressing a nav tab is a distinct gesture from opening a specific thing

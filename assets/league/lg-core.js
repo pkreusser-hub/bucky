@@ -5104,6 +5104,7 @@
     if (g.kind === "championship") variant = "champ";
     else if (g.kind === "third") variant = "third";
     else if (g.id === "chicken" || /chicken/i.test(label)) variant = "chicken";
+    else if ((bracket.toiletGameId && g.id === bracket.toiletGameId) || (g.kind === "consolation" && roundKey === "r3" && !bracket.noToilet)) variant = "toilet";
     return {
       kind: g.kind || "",
       id: g.id || "",
@@ -5188,20 +5189,30 @@
             // in b.seeds). Only kind "consolation" counts: an exhibition game (a labelled extra
             // like 2026's Chicken Bowl) never decides it. A bracket carrying noToilet:true
             // (commissioner ruling, 2026-12-30: "No Toilet Bowl this year") crowns nobody.
-            const consGames = b.noToilet ? [] : [...(b.rounds.r1 || []), ...(b.rounds.r2 || []), ...(b.rounds.r3 || [])]
-              .filter((g) => g.kind === "consolation");
             const byWeek = {}; byWeek[sw + 1] = wk1doc; byWeek[sw + 2] = wk2doc; byWeek[sw + 3] = wk3doc;
-            const rec = {};
-            for (const g of consGames) {
-              const res = bkResult(byWeek[g.week], g.home, g.away);
-              if (!res) continue;
-              (rec[res.winner] = rec[res.winner] || { w: 0, l: 0 }).w++;
-              (rec[res.loser] = rec[res.loser] || { w: 0, l: 0 }).l++;
-            }
             let toiletId = null;
-            for (const tid of Object.keys(rec).map(Number)) {
-              if (toiletId == null || rec[tid].w < rec[toiletId].w) { toiletId = tid; continue; }
-              if (rec[tid].w === rec[toiletId].w && b.seeds.indexOf(tid) > b.seeds.indexOf(toiletId)) toiletId = tid;
+            if (b.toiletGameId && !b.noToilet) {
+              // Single-game Toilet Bowl (commissioner ruling, 2026-12-30): only the loser of the
+              // designated game takes the Toilet Bowl, regardless of earlier consolation weeks.
+              const tg = bkFindGame(b, b.toiletGameId);
+              if (tg && tg.home != null && tg.away != null) {
+                const tr = bkResult(byWeek[tg.week], tg.home, tg.away);
+                if (tr) toiletId = tr.loser;
+              }
+            } else {
+              const consGames = b.noToilet ? [] : [...(b.rounds.r1 || []), ...(b.rounds.r2 || []), ...(b.rounds.r3 || [])]
+                .filter((g) => g.kind === "consolation");
+              const rec = {};
+              for (const g of consGames) {
+                const res = bkResult(byWeek[g.week], g.home, g.away);
+                if (!res) continue;
+                (rec[res.winner] = rec[res.winner] || { w: 0, l: 0 }).w++;
+                (rec[res.loser] = rec[res.loser] || { w: 0, l: 0 }).l++;
+              }
+              for (const tid of Object.keys(rec).map(Number)) {
+                if (toiletId == null || rec[tid].w < rec[toiletId].w) { toiletId = tid; continue; }
+                if (rec[tid].w === rec[toiletId].w && b.seeds.indexOf(tid) > b.seeds.indexOf(toiletId)) toiletId = tid;
+              }
             }
             b.toilet = toiletId;
             // Item 15 (2026-08-09): sys chat posts removed — b.champion (plus the trophy saved

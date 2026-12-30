@@ -3398,10 +3398,25 @@
       <path d="M15.4 18.8 H20.4 L17.6 22 C19.8 22 21 23.1 21 24.7 C21 26.5 19.6 27.6 17.7 27.6 C16.2 27.6 15.1 26.9 14.6 25.8" fill="none" stroke="#231206" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
     </svg>`;
   }
+  function toiletBowlSvg(sz) {
+    const s = sz || 20;
+    return `<svg class="gico gico-toilet" viewBox="0 0 36 36" width="${s}" height="${s}" aria-hidden="true">
+      <circle cx="18" cy="18" r="15.5" fill="#0f343d" stroke="#5ce1d3" stroke-width="1.8"/>
+      <rect x="11.5" y="6.5" width="13" height="9" rx="1.8" fill="#eef7f8" stroke="#9ec5ca" stroke-width="1"/>
+      <rect x="10.5" y="5.8" width="15" height="2" rx="1" fill="#ffffff"/>
+      <rect x="23.5" y="9" width="3.2" height="1.5" rx=".7" fill="#ffd86b"/>
+      <ellipse cx="18" cy="18.2" rx="8.8" ry="3.2" fill="#ffffff" stroke="#9ec5ca" stroke-width="1"/>
+      <ellipse cx="18" cy="18.4" rx="6.2" ry="1.8" fill="#38d9c8"/>
+      <path d="M10 18.8 C10.4 23.6 13.5 26 18 26 C22.5 26 25.6 23.6 26 18.8 Z" fill="#dff0f2"/>
+      <path d="M14.2 25.4 H21.8 L22.8 30.2 H13.2 Z" fill="#eef7f8"/>
+      <rect x="12" y="29.6" width="12" height="2" rx="1" fill="#b8d8dc"/>
+    </svg>`;
+  }
   function gameVariantIcon(variant, sz) {
     if (variant === "champ") return champTrophySvg(sz);
     if (variant === "chicken") return chickenBowlSvg(sz);
     if (variant === "third") return thirdMedalSvg(sz);
+    if (variant === "toilet") return toiletBowlSvg(sz);
     return "";
   }
   function gameStageHtml(meta, shown, isFinal) {
@@ -3437,6 +3452,16 @@
         </div>
       </div>`;
     }
+    if (meta.variant === "toilet") {
+      return `<div class="gamestage stage-toilet" id="muStage">
+        <div class="gs-emblem">${toiletBowlSvg(52)}</div>
+        <div class="gs-copy">
+          <span class="gs-kicker">Week ${shown} · Last Place Decider</span>
+          <div class="gs-title">The Toilet Bowl</div>
+          <div class="gs-sub">Loser Takes the Throne</div>
+        </div>
+      </div>`;
+    }
     return "";
   }
   function matchupCard(h, a) {
@@ -3458,7 +3483,8 @@
     const decided = matchupDecidedFor(h, a);
     // 2026-12-30 (commissioner): a bracket game with its own title (the Chicken Bowl) names
     // itself on its card, on a line under the bar. Championship Week custom visuals elevate
-    // Championship (.game-champ), Third Place (.game-third) and Chicken Bowl (.game-chicken).
+    // Championship (.game-champ), Third Place (.game-third), Chicken Bowl (.game-chicken), and
+    // Toilet Bowl (.game-toilet).
     const cardLabel = LG.bracketGameLabel(UI._bracket, UI.week, h, a);
     const meta = LG.bracketGameMeta ? LG.bracketGameMeta(UI._bracket, UI.week, h, a) : null;
     const variant = meta ? meta.variant : "";
@@ -3467,11 +3493,13 @@
       : "";
     const bottomBadge = variant === "third"
       ? `<span class="gbadge gb-third">${thirdMedalSvg(16)}<span>Third Place · Bronze</span></span>`
-      : (cardLabel
-        ? (variant === "chicken"
-          ? `<span class="mulabel gb-chicken">${chickenBowlSvg(18)}${esc(cardLabel)}</span>`
-          : `<span class="mulabel">${esc(cardLabel)}</span>`)
-        : "");
+      : (variant === "toilet"
+        ? `<span class="gbadge gb-toilet">${toiletBowlSvg(16)}<span>Toilet Bowl</span></span>`
+        : (cardLabel
+          ? (variant === "chicken"
+            ? `<span class="mulabel gb-chicken">${chickenBowlSvg(18)}${esc(cardLabel)}</span>`
+            : `<span class="mulabel">${esc(cardLabel)}</span>`)
+          : ""));
     const aStar = decided.winner === "B" ? `<span class="clinchwrap sm" title="Clinched — cannot be caught">${clinchStarHtml()}</span>` : "";
     const hStar = decided.winner === "A" ? `<span class="clinchwrap sm" title="Clinched — cannot be caught">${clinchStarHtml()}</span>` : "";
     return `<button class="mucard muslash${isMine ? " mine" : ""}${variant ? " game-" + variant : ""}" data-mu="${h}-${a}" style="${slashVars}">
@@ -3516,6 +3544,7 @@
       if (g.kind === "championship") return "champ";
       if (g.kind === "third") return "third";
       if (g.id === "chicken" || /chicken/i.test(g.label || "")) return "chicken";
+      if ((bracket.toiletGameId && g.id === bracket.toiletGameId) || (g.kind === "consolation" && g.week === sw + 3 && !bracket.noToilet)) return "toilet";
       return "";
     }
     function gameHtml(g) {
@@ -3578,7 +3607,7 @@
             ${champG ? gameHtml(champG) : ""}
             <h2 class="small mut brhead brhead-third">${thirdMedalSvg(16)}3rd place</h2>
             ${thirdG ? gameHtml(thirdG) : ""}
-            <h2 class="small mut">${bracket.noToilet ? "Consolation" : "Toilet Bowl"}</h2>
+            <h2 class="small mut${bracket.noToilet ? "" : " brhead brhead-toilet"}">${bracket.noToilet ? "Consolation" : `${toiletBowlSvg(16)}Toilet Bowl`}</h2>
             ${consR3.map(gameHtml).join("") || '<p class="mut small">—</p>'}
             ${extrasHtml(bracket.rounds.r3)}
           </div>

@@ -6522,6 +6522,37 @@ async function openDetails(page, id) {
     }));
     ok(br.champ && br.third && br.chicken && br.docOver <= 0,
       "O2d: Bracket page styles Championship, Third Place, and Chicken Bowl tiles with heading SVGs and 0 overflow (" + JSON.stringify(br) + ")");
+
+    // Single-game Toilet Bowl (commissioner ruling, 2026-12-30: Laws Rule vs Chula Vista):
+    // clearing noToilet and setting toiletGameId lights up the Toilet Bowl card, stage, switcher
+    // icon, and bracket tile, and finalizing Week 17 crowns ONLY that game's loser (team8 here,
+    // even though team2 went 0-2 in earlier consolation weeks).
+    await page.evaluate(async () => {
+      const LG = window.__GFFL__.LG;
+      const b = await LG.loadBracket();
+      const cons = b.rounds.r3.find((g) => g.kind === "consolation");
+      await LG.db.set(LG.bracketId(2026), { ...b, noToilet: false, toiletGameId: cons.id });
+    });
+    await page.evaluate(() => window.__GFFL__.UI.go("league"));
+    await page.waitForSelector(".mucard.game-toilet", { timeout: 5000 });
+    const tHome = await page.evaluate(() => !!document.querySelector(".mucard.game-toilet .gbadge.gb-toilet svg"));
+    const stToilet = await readStage([8, 2], "gffl_cw_toilet_390.png");
+    await page.evaluate(() => window.__GFFL__.UI.openBracket());
+    await page.waitForSelector(".bgame.game-toilet", { timeout: 5000 });
+    const tBr = await page.evaluate(() => ({
+      tile: !!document.querySelector(".bgame.game-toilet"),
+      head: !!document.querySelector(".brhead-toilet svg"),
+    }));
+    await page.evaluate(() => window.__GFFL__.LG.db.set(window.__GFFL__.LG.weeklyId(2026, 17), {
+      kind: "weekly", week: 17, matchups: [
+        { home: 5, away: 1, homePts: 90, awayPts: 110 }, { home: 3, away: 7, homePts: 105, awayPts: 80 },
+        { home: 8, away: 2, homePts: 65, awayPts: 95 }, { home: 4, away: 6, homePts: 88, awayPts: 72 },
+      ], awards: {}, power: [], accuracy: null, finalizedAt: 4000 }));
+    const advT = await page.evaluate(() => window.__GFFL__.LG.advanceBracket());
+    ok(tHome && stToilet.stageCls && /stage-toilet/.test(stToilet.stageCls) && stToilet.stageSvg && stToilet.swIcons === 4 && tBr.tile && tBr.head,
+      "O2d: Toilet Bowl renders custom card badge, matchup stage, 4th switcher icon, and bracket tile (" + JSON.stringify({ tHome, stToilet, tBr }) + ")");
+    ok(advT.toilet === 8,
+      "O2d: toiletGameId crowns ONLY the designated Toilet Bowl game's loser (team8), not an earlier consolation loser (" + JSON.stringify({ toilet: advT.toilet }) + ")");
     ok(errors.length === 0, "O2d: 0 page errors across all Championship Week views (" + errors.join(" | ") + ")");
     await ctx.close();
   }

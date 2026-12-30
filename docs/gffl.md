@@ -11931,3 +11931,20 @@ third place, be ambitious!"
 navy with reasons at the checks; added 9 new O2d checks covering all surfaces and 0 overflow).
 **Bite** (HEAD's app files restored from a copy): `--only O` **77/84** — all 75 pre-existing checks
 pass and all 7 positive O2d visual checks fail. Full battery launched post-push per standing rule.
+
+## 2026-12-30: Laws Rule vs Chula Vista becomes the single-game Toilet Bowl
+
+Perry: "make the laws rule chula mathcup the toilet bowl".
+
+- **Single-game Toilet Bowl (`b.toiletGameId`):** `LG.advanceBracket` and RoboGoat's
+  `resolveBracket` now check `b.toiletGameId && !b.noToilet` first and crown ONLY that game's
+  loser as `b.toilet`, so earlier consolation weeks (which included Battle Kreussers) cannot
+  override the designated Week 17 Toilet Bowl game.
+- **Custom Toilet Bowl visuals:** bespoke inline porcelain-and-aqua `toiletBowlSvg`, swirling
+  teal broadcast stage (`#muStage.stage-toilet`: "The Toilet Bowl · Loser Takes the Throne"),
+  League home card badge, switcher chip icon, and Bracket heading/tile trim.
+- **Bumped `gffl-v`** to `20261230c` and recorded hashes.
+- **Production data:** `bracket_2026` patched (`noToilet: false`, `toiletGameId: "cons_w3_0"`,
+  leaving `rounds.r3` unchanged: Chula Vista 4 vs Laws Rule 5).
+
+**VERIFY:** `--only O,U,AVG` **108/108**, `node tools/_verify-robogoat.cjs` **1382/1382**.

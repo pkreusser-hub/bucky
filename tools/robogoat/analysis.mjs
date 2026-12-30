@@ -564,15 +564,20 @@ export function resolveBracket(bracket, weekly, sw) {
     // Toilet Bowl: fewest consolation wins across the three weeks, a tie going to the team seeded
     // lower (later in b.seeds) — LG.advanceBracket's rule, crowned when the championship is.
     // A bracket with noToilet (commissioner, 2026-12-30: "No Toilet Bowl this year") crowns nobody.
-    const rec = {};
-    for (const g of b.noToilet ? [] : all().filter((x) => x.kind === "consolation" && x.winner != null)) {
-      const loser = g.winner === g.home ? g.away : g.home;
-      (rec[g.winner] ||= { w: 0, l: 0 }).w++; (rec[loser] ||= { w: 0, l: 0 }).l++;
-    }
     let toilet = null;
-    for (const t of Object.keys(rec).map(Number)) {
-      if (toilet == null || rec[t].w < rec[toilet].w) { toilet = t; continue; }
-      if (rec[t].w === rec[toilet].w && b.seeds.indexOf(t) > b.seeds.indexOf(toilet)) toilet = t;
+    if (b.toiletGameId && !b.noToilet) {
+      const tg = find(b.toiletGameId);
+      if (tg && tg.winner != null) toilet = tg.winner === tg.home ? tg.away : tg.home;
+    } else {
+      const rec = {};
+      for (const g of b.noToilet ? [] : all().filter((x) => x.kind === "consolation" && x.winner != null)) {
+        const loser = g.winner === g.home ? g.away : g.home;
+        (rec[g.winner] ||= { w: 0, l: 0 }).w++; (rec[loser] ||= { w: 0, l: 0 }).l++;
+      }
+      for (const t of Object.keys(rec).map(Number)) {
+        if (toilet == null || rec[t].w < rec[toilet].w) { toilet = t; continue; }
+        if (rec[t].w === rec[toilet].w && b.seeds.indexOf(t) > b.seeds.indexOf(toilet)) toilet = t;
+      }
     }
     b.toilet = toilet;
   }
