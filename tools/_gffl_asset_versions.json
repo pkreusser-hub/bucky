@@ -1,9 +1,4 @@
 {
-  "20261127a": {
-    "lg-core.js": "2fad1a5fc2ed3c2ec94f364566595b8367e9f81c07225955295a3840b7e05bd4",
-    "lg-data.js": "f4c883694531df8226ebddffed68a5fd3757386fde95cfdf564cce86da8d9256",
-    "lg-ui.js": "09be31d770bad771765f9262ba75648c197cdf774fc8e4f9a5e84a093bca4bcb"
-  },
   "20261127b": {
     "lg-core.js": "2fad1a5fc2ed3c2ec94f364566595b8367e9f81c07225955295a3840b7e05bd4",
     "lg-data.js": "f4c883694531df8226ebddffed68a5fd3757386fde95cfdf564cce86da8d9256",
@@ -23,5 +18,10 @@
     "lg-core.js": "a1d7bd1031bf2c74e764070c680336b7de3e48cbd43d1e3506db2f0012785c50",
     "lg-data.js": "f4c883694531df8226ebddffed68a5fd3757386fde95cfdf564cce86da8d9256",
     "lg-ui.js": "5fc18cc7d34f9d0837f73660b64efe70620573a7ad721b076b0945c768528bdc"
+  },
+  "20261230b": {
+    "lg-core.js": "5504cd7b0b19970780689cb604935a8539205e92fbe11cadaf3b434d1e808e18",
+    "lg-data.js": "f4c883694531df8226ebddffed68a5fd3757386fde95cfdf564cce86da8d9256",
+    "lg-ui.js": "64db29277531db5d0bc8687d2902863265cbff5a05b59dc20c24e1f941f2997c"
   }
 }

@@ -1678,6 +1678,7 @@
     meta.hidden = false;
     const wkEl = $("#hWeekYear");
     if (wkEl) wkEl.textContent = UI.week != null ? "Week " + UI.week + (LG.rules.season ? " · " + LG.rules.season : "") : "";
+    document.body.classList.toggle("champweek", UI.week != null && UI.week >= (LG.rules.seasonWeeks || 14) + 3);
     const av = $("#hAvatar");
     if (!av) return;
     const tid = LG.myTeamId(), T = tid ? LG.teamById(tid) : null;
@@ -3350,6 +3351,94 @@
     });
   }
   UI.fitCardNames = fitCardNames;
+  // ----------------  Championship Week custom emblems (2026-12-30) ----------------
+  // Pure inline SVGs with layered metallic vector fills (no duplicate <defs> IDs, zero emoji).
+  function champTrophySvg(sz) {
+    const s = sz || 20;
+    return `<svg class="gico gico-champ" viewBox="0 0 36 36" width="${s}" height="${s}" aria-hidden="true">
+      <path d="M9 7 H5 C5 13 7 16.5 10.6 17.4" fill="none" stroke="#ffd86b" stroke-width="2.4" stroke-linecap="round"/>
+      <path d="M27 7 H31 C31 13 29 16.5 25.4 17.4" fill="none" stroke="#e59d14" stroke-width="2.4" stroke-linecap="round"/>
+      <path d="M9 5 H27 V13.5 C27 19.2 23 23.2 18 23.2 C13 23.2 9 19.2 9 13.5 Z" fill="#f5b31a"/>
+      <path d="M10.5 5 H17 V22.8 C13.2 22.1 10.5 18.6 10.5 13.5 Z" fill="#ffd966"/>
+      <path d="M12.2 6.5 H14.6 V17.5 C13 16.2 12.2 14.2 12.2 12 Z" fill="#fff4c2" opacity=".65"/>
+      <rect x="8.5" y="4" width="19" height="2.4" rx="1.2" fill="#ffe694"/>
+      <rect x="16" y="22.8" width="4" height="5" fill="#d9910e"/>
+      <rect x="16" y="22.8" width="1.8" height="5" fill="#ffd86b"/>
+      <path d="M12 27.6 H24 L25.5 30.8 H10.5 Z" fill="#e59d14"/>
+      <rect x="9.5" y="30.6" width="17" height="2.6" rx="1" fill="#8f5c06"/>
+      <rect x="11.5" y="28.2" width="13" height="1.2" rx=".6" fill="#fff0a8" opacity=".7"/>
+      <path d="M18 8.4 L19.1 11.2 L22.1 11.4 L19.8 13.3 L20.5 16.2 L18 14.6 L15.5 16.2 L16.2 13.3 L13.9 11.4 L16.9 11.2 Z" fill="#fff7d6"/>
+    </svg>`;
+  }
+  function chickenBowlSvg(sz) {
+    const s = sz || 20;
+    return `<svg class="gico gico-chicken" viewBox="0 0 36 36" width="${s}" height="${s}" aria-hidden="true">
+      <path d="M18 2.5 L31 7 V18.5 C31 25.8 25.4 31.2 18 33.8 C10.6 31.2 5 25.8 5 18.5 V7 Z" fill="#6b1515" stroke="#f09c32" stroke-width="2"/>
+      <path d="M18 5 L28.5 8.6 V18.2 C28.5 24.2 24 28.7 18 31 C12 28.7 7.5 24.2 7.5 18.2 V8.6 Z" fill="#8c1d18"/>
+      <path d="M18 18 L9 9 M18 18 L27 9 M18 18 L8 18 M18 18 L28 18" stroke="#f09c32" stroke-width="1.2" opacity=".28"/>
+      <path d="M13 11.5 C12.6 8.6 15.2 7.5 16.6 9.5 C17.4 7.2 20.6 7.4 21 10 C22.8 8.8 25 10.6 23.6 13 Z" fill="#ff3b47"/>
+      <path d="M11.5 24.5 C11.5 18.2 13.6 13 18.4 12.6 C22.4 12.3 24.4 14.8 24.4 17.8 C24.4 20.4 23 22 21.8 23.4 L23 27.6 H12.6 Z" fill="#fff5e4"/>
+      <path d="M11.5 24.5 C11.5 20.2 12.8 16.8 15.2 14.8 C14.6 18 15.4 21.5 17.6 24.8 L12.6 27.6 Z" fill="#f2dec0"/>
+      <path d="M24 15.6 L28.4 17.2 L24 19.2 Z" fill="#ffb612"/>
+      <path d="M23.5 19.2 C24.8 20.6 24.4 22.8 22.8 23 C21.6 23.1 21.4 21.2 22.2 19.6 Z" fill="#ff3b47"/>
+      <circle cx="21.4" cy="15.8" r="1.35" fill="#1a0d0d"/>
+      <circle cx="21.8" cy="15.4" r=".45" fill="#fff"/>
+    </svg>`;
+  }
+  function thirdMedalSvg(sz) {
+    const s = sz || 20;
+    return `<svg class="gico gico-third" viewBox="0 0 36 36" width="${s}" height="${s}" aria-hidden="true">
+      <path d="M10 3 H16 L18.8 14 H13.4 Z" fill="#1f4277"/>
+      <path d="M26 3 H20 L17.2 14 H22.6 Z" fill="#15305a"/>
+      <path d="M12.2 3 H14 L16.8 14 H15 Z" fill="#cd7f32"/>
+      <path d="M23.8 3 H22 L19.2 14 H21 Z" fill="#e5a663"/>
+      <circle cx="18" cy="22.5" r="10.2" fill="#b86b28" stroke="#f0be86" stroke-width="1.6"/>
+      <circle cx="18" cy="22.5" r="7.8" fill="#d98c44" stroke="#8a4b16" stroke-width="1"/>
+      <path d="M12.5 16.5 A8 8 0 0 1 23.5 16.5" fill="none" stroke="#ffe1bc" stroke-width="1.3" opacity=".65"/>
+      <path d="M15.4 18.8 H20.4 L17.6 22 C19.8 22 21 23.1 21 24.7 C21 26.5 19.6 27.6 17.7 27.6 C16.2 27.6 15.1 26.9 14.6 25.8" fill="none" stroke="#231206" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>`;
+  }
+  function gameVariantIcon(variant, sz) {
+    if (variant === "champ") return champTrophySvg(sz);
+    if (variant === "chicken") return chickenBowlSvg(sz);
+    if (variant === "third") return thirdMedalSvg(sz);
+    return "";
+  }
+  function gameStageHtml(meta, shown, isFinal) {
+    if (!meta || !meta.variant) return "";
+    if (meta.variant === "champ") {
+      return `<div class="gamestage stage-champ" id="muStage">
+        <div class="gs-sheen" aria-hidden="true"></div>
+        <div class="gs-emblem">${champTrophySvg(54)}</div>
+        <div class="gs-copy">
+          <span class="gs-kicker">Week ${shown} · Championship Final</span>
+          <div class="gs-title">${esc(String(meta.season))} GFFL Championship</div>
+          <div class="gs-sub">${isFinal ? "Champion Crowned" : "Winner Takes the Crown"}</div>
+        </div>
+      </div>`;
+    }
+    if (meta.variant === "chicken") {
+      return `<div class="gamestage stage-chicken" id="muStage">
+        <div class="gs-emblem">${chickenBowlSvg(54)}</div>
+        <div class="gs-copy">
+          <span class="gs-kicker">Week ${shown} · Exhibition Bowl</span>
+          <div class="gs-title">The ${esc(meta.label || "Chicken Bowl")}</div>
+          <div class="gs-sub">Pride, Feathers &amp; Bragging Rights</div>
+        </div>
+      </div>`;
+    }
+    if (meta.variant === "third") {
+      return `<div class="gamestage stage-third" id="muStage">
+        <div class="gs-emblem">${thirdMedalSvg(50)}</div>
+        <div class="gs-copy">
+          <span class="gs-kicker">Week ${shown} · Bronze Podium</span>
+          <div class="gs-title">Third Place Game</div>
+          <div class="gs-sub">Playing for the Bronze Medal</div>
+        </div>
+      </div>`;
+    }
+    return "";
+  }
   function matchupCard(h, a) {
     const H = LG.teamById(h), A = LG.teamById(a);
     const mine = LG.myTeamId();
@@ -3368,16 +3457,28 @@
     // never disagree with what the dedicated Matchup page shows for the same game.
     const decided = matchupDecidedFor(h, a);
     // 2026-12-30 (commissioner): a bracket game with its own title (the Chicken Bowl) names
-    // itself on its card, on a line under the bar. Every other game has no label and renders
-    // exactly as before.
+    // itself on its card, on a line under the bar. Championship Week custom visuals elevate
+    // Championship (.game-champ), Third Place (.game-third) and Chicken Bowl (.game-chicken).
     const cardLabel = LG.bracketGameLabel(UI._bracket, UI.week, h, a);
+    const meta = LG.bracketGameMeta ? LG.bracketGameMeta(UI._bracket, UI.week, h, a) : null;
+    const variant = meta ? meta.variant : "";
+    const topBadge = variant === "champ"
+      ? `<span class="gbadge gb-champ">${champTrophySvg(17)}<span>${esc(String(meta.season))} GFFL Championship</span>${champTrophySvg(17)}</span>`
+      : "";
+    const bottomBadge = variant === "third"
+      ? `<span class="gbadge gb-third">${thirdMedalSvg(16)}<span>Third Place · Bronze</span></span>`
+      : (cardLabel
+        ? (variant === "chicken"
+          ? `<span class="mulabel gb-chicken">${chickenBowlSvg(18)}${esc(cardLabel)}</span>`
+          : `<span class="mulabel">${esc(cardLabel)}</span>`)
+        : "");
     const aStar = decided.winner === "B" ? `<span class="clinchwrap sm" title="Clinched — cannot be caught">${clinchStarHtml()}</span>` : "";
     const hStar = decided.winner === "A" ? `<span class="clinchwrap sm" title="Clinched — cannot be caught">${clinchStarHtml()}</span>` : "";
-    return `<button class="mucard muslash ${isMine ? "mine" : ""}" data-mu="${h}-${a}" style="${slashVars}">
-      <span class="muteam">${aStar}${logoTd(A)}${teamNameHtml(A, { cls: "muteamname", attrs: nameFitAttrs(A) })}</span>
+    return `<button class="mucard muslash${isMine ? " mine" : ""}${variant ? " game-" + variant : ""}" data-mu="${h}-${a}" style="${slashVars}">
+      ${topBadge}<span class="muteam">${aStar}${logoTd(A)}${teamNameHtml(A, { cls: "muteamname", attrs: nameFitAttrs(A) })}</span>
       <span class="muscore">${LG.fmtPts(liveTotal(a))} — ${LG.fmtPts(liveTotal(h))}</span>
       <span class="muteam right">${teamNameHtml(H, { cls: "muteamname", attrs: nameFitAttrs(H) })}${logoTd(H)}${hStar}</span>
-      ${matchupHeroExtra(h, a)}${cardLabel ? `<span class="mulabel">${esc(cardLabel)}</span>` : ""}</button>`;
+      ${matchupHeroExtra(h, a)}${bottomBadge}</button>`;
   }
 
   // ----------------  playoff bracket (plan §4.10, S7) ----------------
@@ -3410,6 +3511,13 @@
       if (!m) return null;
       return { hp: m.home === g.home ? m.homePts : m.awayPts, ap: m.home === g.home ? m.awayPts : m.homePts };
     }
+    function gameVariant(g) {
+      if (!g) return "";
+      if (g.kind === "championship") return "champ";
+      if (g.kind === "third") return "third";
+      if (g.id === "chicken" || /chicken/i.test(g.label || "")) return "chicken";
+      return "";
+    }
     function gameHtml(g) {
       const H = g.home != null ? LG.teamById(g.home) : null;
       const A = g.away != null ? LG.teamById(g.away) : null;
@@ -3418,7 +3526,8 @@
       const homeTxt = H ? esc(H.name) : esc(g.homeLabel || "TBD");
       const awayTxt = A ? esc(A.name) : esc(g.awayLabel || "TBD");
       const clickable = H && A;
-      return `<button class="bgame" ${clickable ? `data-mu="${g.home}-${g.away}" data-wk="${g.week}"` : "disabled"}>
+      const gv = gameVariant(g);
+      return `<button class="bgame${gv ? " game-" + gv : ""}" ${clickable ? `data-mu="${g.home}-${g.away}" data-wk="${g.week}"` : "disabled"}>
         <div class="bside ${homeWon ? "winner" : ""}"><span>${g.seedHome ? "#" + g.seedHome + " " : ""}${homeTxt}</span><span class="mut">${sc ? LG.fmtPts(sc.hp) : ""}</span></div>
         <div class="bside ${awayWon ? "winner" : ""}"><span>${g.seedAway ? "#" + g.seedAway + " " : ""}${awayTxt}</span><span class="mut">${sc ? LG.fmtPts(sc.ap) : ""}</span></div>
       </button>`;
@@ -3438,7 +3547,11 @@
     // that, instead of "Toilet Bowl".
     const KNOWN_KINDS = ["playin", "semi", "championship", "third", "consolation"];
     const extrasHtml = (games) => (games || []).filter((g) => !KNOWN_KINDS.includes(g.kind))
-      .map((g) => `<h2 class="small mut">${esc(g.label || "Exhibition")}</h2>${gameHtml(g)}`).join("");
+      .map((g) => {
+        const gv = gameVariant(g);
+        const ico = gv ? gameVariantIcon(gv, 16) : "";
+        return `<h2 class="small mut${gv ? " brhead brhead-" + gv : ""}">${ico}${esc(g.label || "Exhibition")}</h2>${gameHtml(g)}`;
+      }).join("");
 
     main().innerHTML = `
       ${champTeam ? `<div class="champbanner">${esc(champTeam.name)} — ${bracket.season} GFFL CHAMPIONS!</div>` : ""}
@@ -3461,9 +3574,9 @@
             ${extrasHtml(bracket.rounds.r2)}
           </div>
           <div class="bracketcol">
-            <h2 class="small mut">Week ${sw + 3} — championship</h2>
+            <h2 class="small mut brhead brhead-champ">${champTrophySvg(16)}Week ${sw + 3} — championship</h2>
             ${champG ? gameHtml(champG) : ""}
-            <h2 class="small mut">3rd place</h2>
+            <h2 class="small mut brhead brhead-third">${thirdMedalSvg(16)}3rd place</h2>
             ${thirdG ? gameHtml(thirdG) : ""}
             <h2 class="small mut">${bracket.noToilet ? "Consolation" : "Toilet Bowl"}</h2>
             ${consR3.map(gameHtml).join("") || '<p class="mut small">—</p>'}
@@ -4757,7 +4870,7 @@
     if (m) return LG.fmtPts(m.awayPts) + "–" + LG.fmtPts(m.homePts);
     return LG.fmtPts(null) + "–" + LG.fmtPts(null);
   }
-  function muSwitchInner(games, open, weekly) {
+  function muSwitchInner(games, open, weekly, bracket, week) {
     const list = games || [];
     if (list.length < 2) return "";
     const openKey = open ? muPairKey(open[0], open[1]) : "";
@@ -4767,8 +4880,11 @@
       const key = muPairKey(h, a);
       const isOpen = key === openKey;
       const isMine = mine && (h === mine || a === mine);
-      return `<button type="button" class="muswitch${isOpen ? " on" : ""}${isMine ? " mine" : ""}" data-mu="${h}-${a}">
-        <span class="musw-a">${esc(teamTag(A))}</span>
+      const meta = (bracket && week && LG.bracketGameMeta) ? LG.bracketGameMeta(bracket, week, h, a) : null;
+      const variant = meta ? meta.variant : "";
+      const ico = variant ? `<span class="musw-ico">${gameVariantIcon(variant, 13)}</span>` : "";
+      return `<button type="button" class="muswitch${isOpen ? " on" : ""}${isMine ? " mine" : ""}${variant ? " game-" + variant : ""}" data-mu="${h}-${a}">
+        ${ico}<span class="musw-a">${esc(teamTag(A))}</span>
         <span class="musw-sc">${muPairScore(h, a, weekly)}</span>
         <span class="musw-h">${esc(teamTag(H))}</span>
       </button>`;
@@ -5108,8 +5224,11 @@
     // ever bound twice (the repaint branch deliberately re-runs ONLY the dataset-guarded
     // wirePlayerCardTaps, for rows the morph genuinely created).
     const weekGames = (UI._muWeekGames && UI._muWeekGames.week === shown) ? UI._muWeekGames.games : [];
-    const muSwitchHtml = muSwitchInner(weekGames, UI.matchup, UI._muWeekly);
+    const muSwitchHtml = muSwitchInner(weekGames, UI.matchup, UI._muWeekly, UI._muBracket, shown);
     const muGameLabel = LG.bracketGameLabel(UI._muBracket, shown, hId, aId);
+    const muMeta = LG.bracketGameMeta ? LG.bracketGameMeta(UI._muBracket, shown, hId, aId) : null;
+    const muVariant = muMeta ? muMeta.variant : "";
+    const muStageHtml = gameStageHtml(muMeta, shown, !!(browsing && weeklyRow));
     const muHeadInner = `
         <div class="muhrow">
           ${muTeamHead(A, aId, mine, aTot, aProj, aRem, "", aStar, headSub)}
@@ -5175,8 +5294,9 @@
     main().innerHTML = `
       ${muWeekNavHtml()}
       <div class="muswitchrow" id="muSwitch"${muSwitchHtml ? "" : " hidden"}>${muSwitchHtml}</div>
-      <div class="card muhead muhero" id="muHead" style="--tpa:${esc(pa.primary)};--tsa:${esc(pa.secondary)};--tta:${esc(pa.tertiary)};--tph:${esc(ph.primary)};--tsh:${esc(ph.secondary)};--tth:${esc(ph.tertiary)}">${muHeadInner}</div>
-      <div class="card muwpcard" id="muWp"${muWpInner ? "" : " hidden"}>${muWpInner}</div>
+      ${muStageHtml}
+      <div class="card muhead muhero${muVariant ? " game-" + muVariant : ""}" id="muHead" style="--tpa:${esc(pa.primary)};--tsa:${esc(pa.secondary)};--tta:${esc(pa.tertiary)};--tph:${esc(ph.primary)};--tsh:${esc(ph.secondary)};--tth:${esc(ph.tertiary)}">${muHeadInner}</div>
+      <div class="card muwpcard${muVariant === "champ" ? " game-champ" : ""}" id="muWp"${muWpInner ? "" : " hidden"}>${muWpInner}</div>
       <div class="card lineupcard" id="muLineup">${muLineupInner}</div>
       ${muBenchInner ? `<div class="card lineupcard" id="muBench">${muBenchInner}</div>` : ""}
       ${"" /* 2026-09-30, user: "move trash talk (rename it to smack talk) to right below bench and above the feed". It sat last on the page, under the feed and the AI read. */}

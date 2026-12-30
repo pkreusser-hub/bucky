@@ -5088,6 +5088,32 @@
     const g = (bracket.rounds[roundKey] || []).find((x) => (x.home === h && x.away === a) || (x.home === a && x.away === h));
     return g && typeof g.label === "string" ? g.label.trim() : "";
   };
+  // Full playoff-game metadata for a pairing (either orientation) in a playoff week:
+  // { kind, id, label, variant, seedHome, seedAway, season } or null. `variant` names the
+  // custom visual treatment ("champ", "third", "chicken", or "") so cards, matchup headers,
+  // switcher pills and bracket tiles all agree on the same game identity.
+  LG.bracketGameMeta = function (bracket, week, h, a) {
+    if (!bracket || !bracket.rounds) return null;
+    const sw = (LG.rules || LG.DEFAULT_RULES).seasonWeeks;
+    const roundKey = week === sw + 1 ? "r1" : week === sw + 2 ? "r2" : week === sw + 3 ? "r3" : null;
+    if (!roundKey) return null;
+    const g = (bracket.rounds[roundKey] || []).find((x) => (x.home === h && x.away === a) || (x.home === a && x.away === h));
+    if (!g) return null;
+    const label = typeof g.label === "string" ? g.label.trim() : "";
+    let variant = "";
+    if (g.kind === "championship") variant = "champ";
+    else if (g.kind === "third") variant = "third";
+    else if (g.id === "chicken" || /chicken/i.test(label)) variant = "chicken";
+    return {
+      kind: g.kind || "",
+      id: g.id || "",
+      label,
+      variant,
+      seedHome: g.seedHome || null,
+      seedAway: g.seedAway || null,
+      season: bracket.season || (LG.rules || LG.DEFAULT_RULES).season || 2026,
+    };
+  };
   // Fills in whatever the bracket can resolve from what's ALREADY finalized — one round at a
   // time, so calling this repeatedly (boot, every live update, after every finalizeWeek) is
   // cheap and self-limiting: nothing to fill -> nothing changes -> nothing is written. Sets

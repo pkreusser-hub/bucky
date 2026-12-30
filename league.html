@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>The GFFL — Goat Fantasy Football League</title>
 <meta name="description" content="The Goat Fantasy Football League — fast, clean, ours.">
-<meta name="theme-color" content="#300a11">
+<meta name="theme-color" content="#0c1017">
 <!-- FALL THEME, THE DEFAULT (2026-11-10). Test mode first (Perry, after the fall mockup: "lets do
      that"), then, the same day: "lets make it the default". RESTAGED from off-by-default: fall
      now paints for everyone, and the navy theme is the opt-out. ?theme=default (or navy, or off)
@@ -17,11 +17,13 @@
      want to do a Christmas theme"). Off by default, the way fall started: ?theme=christmas (or
      xmas) switches this browser to it and remembers it (localStorage "gffl-theme" = "christmas");
      ?theme=fall returns to the default and ?theme=default still means navy.
-     CHRISTMAS IS THE DEFAULT (2026-11-27, Perry: "make it the default"). RESTAGED from test mode,
-     the same move fall made on 11-10: a plain visit is Christmas; ?theme=fall and ?theme=default
-     (navy) are the opt-outs and are remembered; ?theme=christmas clears the stored choice. A
-     browser that had already opted out to navy stays navy. The static theme-color meta and the
-     manifest are the Christmas ground #300a11; this script sets the meta back for an opt-out. -->
+     CHRISTMAS IS THE DEFAULT (2026-11-27, Perry: "make it the default").
+     CHAMPIONSHIP WEEK — BACK TO BROADCAST NAVY (2026-12-30, Perry: "remove the christmas
+     decorations and really go big on the championship matchup"). RESTAGED back to broadcast-dark
+     navy as the default: a plain visit is navy (#0c1017) with no snow, lights, or sleigh trail;
+     ?theme=fall and ?theme=christmas remain opt-ins and are remembered; ?theme=default (or navy,
+     or off) clears the stored choice. The static theme-color meta and league.webmanifest return
+     to #0c1017. -->
 <script>
 (function () {
   var K = "gffl-theme", q = null, pick = null, stored = null;
@@ -30,14 +32,15 @@
   else if (q === "christmas" || q === "xmas") pick = "christmas";
   else if (q === "fall") pick = "fall";
   try {
-    if (pick === "christmas") localStorage.removeItem(K);
+    if (pick === "default") localStorage.removeItem(K);
     else if (pick) localStorage.setItem(K, pick);
     stored = localStorage.getItem(K);
   } catch (e) {}
-  var theme = pick || (stored === "default" || stored === "fall" ? stored : "christmas");
+  var theme = pick || (stored === "christmas" || stored === "fall" ? stored : "default");
   var m = document.querySelector('meta[name="theme-color"]');
   if (theme === "default") { if (m) m.setAttribute("content", "#0c1017"); return; }
   if (theme === "fall" && m) m.setAttribute("content", "#1b130e");
+  if (theme === "christmas" && m) m.setAttribute("content", "#300a11");
   document.documentElement.setAttribute("data-theme", theme);
 })();
 </script>
@@ -62,7 +65,7 @@
 <meta name="apple-mobile-web-app-title" content="GFFL">
 <link rel="apple-touch-icon" href="icons/gffl-apple-touch.png">
 <link rel="icon" href="icons/gffl-192.png" type="image/png">
-<meta name="gffl-v" content="20261230a">
+<meta name="gffl-v" content="20261230b">
 <!-- Home-screen iOS restores this file from its own snapshot and never asks
      the network. Compare gffl-v against the live /gffl-version.txt (a ~10 byte file, fetched
      no-store) and replace if this snapshot is stale. Browser tabs skip — they already
@@ -362,13 +365,23 @@
      drop on a very narrow phone and the turkey stays. Cream on rust reads 7.69:1. */
   /* The Christmas banner (2026-11-27) is the same ribbon with a drawn tree, shown only under
      the Christmas theme. Snow on the green ribbon reads 7.34:1. */
-  header .fallbanner, header .xmasbanner { display:none; }
+  header .fallbanner, header .xmasbanner, header .champweekbanner { display:none; }
   :root[data-theme="fall"] header .fallbanner, :root[data-theme="christmas"] header .xmasbanner { display:flex; align-items:center; gap:6px; margin:0 auto;
     flex:0 1 auto; min-width:0; height:30px; padding:0 14px 0 10px; background:var(--blue); color:var(--ink);
     clip-path:polygon(0 0, 100% 0, calc(100% - 8px) 50%, 100% 100%, 0 100%, 8px 50%); }
-  header .fallbanner .turkey, header .xmasbanner .tree { flex:0 0 auto; display:block; }
-  header .fallbanner .fbtext, header .xmasbanner .fbtext { font:600 14px/1 var(--font-display); letter-spacing:1px; text-transform:uppercase; white-space:nowrap; }
-  @media (max-width:359px) { header .fallbanner .fbtext, header .xmasbanner .fbtext { display:none; } }
+  /* CHAMPIONSHIP WEEK HEADER RIBBON (2026-12-30, Perry: "remove the christmas decorations and
+     really go big on the championship matchup"). Shown only in the default broadcast-navy theme
+     during Championship Week (body.champweek). Obsidian-and-gold crest ribbon; #ffd86b on
+     #16130b reads 12.6:1. The header's 3px broadcast top edge also shifts to championship gold. */
+  :root:not([data-theme]) body.champweek header { border-top-color:#ffb612; }
+  :root:not([data-theme]) body.champweek header .champweekbanner { display:flex; align-items:center; gap:6px; margin:0 auto;
+    flex:0 1 auto; min-width:0; height:30px; padding:0 14px 0 10px;
+    background:linear-gradient(135deg, #271e08, #141926 55%, #241b07); color:#ffd86b;
+    border:1px solid rgba(255,182,18,.55); border-radius:4px;
+    box-shadow:0 0 12px rgba(255,182,18,.18), inset 0 1px 0 rgba(255,228,138,.28); }
+  header .fallbanner .turkey, header .xmasbanner .tree, header .champweekbanner .ctrophy { flex:0 0 auto; display:block; }
+  header .fallbanner .fbtext, header .xmasbanner .fbtext, header .champweekbanner .fbtext { font:700 13.5px/1 var(--font-display); letter-spacing:1.1px; text-transform:uppercase; white-space:nowrap; }
+  @media (max-width:359px) { header .fallbanner .fbtext, header .xmasbanner .fbtext, header .champweekbanner .fbtext { display:none; } }
   #hWeekYear { font:600 12px var(--font-display); letter-spacing:1px; text-transform:uppercase; color:var(--mut); white-space:nowrap; }
   #hAvatar { width:32px; height:32px; border-radius:50%; flex:0 0 auto; overflow:hidden; cursor:pointer;
              background:var(--accent); color:#fff; display:flex; align-items:center; justify-content:center;
@@ -668,6 +681,143 @@
      nor the hero card's explicit rows 1-3 move. */
   .mulabel { grid-column:1 / -1; text-align:center; font:700 10px var(--font-display); letter-spacing:.8px;
              text-transform:uppercase; color:var(--accent); line-height:1.2; }
+  /* CHAMPIONSHIP WEEK CUSTOM VISUALS (2026-12-30, Perry: "really go big on the championship
+     matchup, and then custom visuals for the chicken bowl and third place, be ambitious!").
+     Three distinct broadcast identities:
+       · Championship (.game-champ / .stage-champ) — metallic gold stadium spotlight, trophy crest
+       · Third Place  (.game-third / .stage-third) — burnished bronze podium, #3 medallion
+       · Chicken Bowl (.game-chicken / .stage-chicken) — fiery barn-red & amber varsity bowl crest
+     None of these override .mucard.muslash's six pseudo-hosts, so team colour slashes stay intact. */
+  .gbadge { grid-column:1 / -1; display:flex; align-items:center; justify-content:center; gap:7px;
+            font:700 11px/1.15 var(--font-display); letter-spacing:1.2px; text-transform:uppercase; }
+  .gbadge svg { flex:0 0 auto; display:block; }
+  /* Championship matchup card: full-width marquee showcase at the very top of Championship Week. */
+  .mucard.game-champ { grid-column:1 / -1; order:-2; grid-template-columns:1fr 1fr; grid-template-rows:auto auto auto auto;
+                       gap:6px 10px; padding:13px 16px 16px; border-radius:var(--radius-card);
+                       border:1.5px solid rgba(255,182,18,.78);
+                       background:radial-gradient(ellipse 88% 68% at 50% 0%, rgba(255,188,36,.22), transparent 72%), var(--card);
+                       box-shadow:0 8px 26px rgba(0,0,0,.38), 0 0 22px rgba(255,182,18,.16), inset 0 1px 0 rgba(255,228,138,.42); }
+  .mucard.game-champ:hover, .mucard.game-champ:focus-visible { border-color:#ffd86b;
+    background:radial-gradient(ellipse 88% 68% at 50% 0%, rgba(255,188,36,.28), transparent 72%), var(--row-hover2); }
+  .mucard.game-champ .gbadge.gb-champ { grid-row:1; padding:5px 12px; margin:0 38px 4px; border-radius:4px;
+    background:linear-gradient(90deg, rgba(22,17,8,.92), rgba(50,37,12,.96) 50%, rgba(22,17,8,.92));
+    border:1px solid rgba(255,204,72,.52); color:#ffd86b; font-size:12.5px; letter-spacing:1.8px;
+    text-shadow:0 1px 6px rgba(0,0,0,.65); position:relative; overflow:hidden; }
+  .mucard.game-champ .gbadge.gb-champ::after { content:""; position:absolute; inset:0; pointer-events:none;
+    background:linear-gradient(110deg, transparent 28%, rgba(255,244,196,.28) 50%, transparent 72%);
+    transform:translateX(-120%); animation:champSheen 4.8s ease-in-out infinite; }
+  .mucard.game-champ .muteam { grid-row:2; font-size:15px; }
+  .mucard.game-champ .muteam .muteamname { font-size:15px; }
+  .mucard.game-champ .muscore { grid-row:3; grid-column:1 / -1; text-align:center; font-size:24px; color:#fff5d6;
+                                text-shadow:0 1px 10px rgba(255,182,18,.25); }
+  .mucard.game-champ .herorow { grid-row:4; }
+  .mucard.game-champ .mupbar.mini { height:6px; }
+  /* Third Place matchup card: burnished bronze trim & medal strip. */
+  .mucard.game-third { border:1px solid rgba(205,127,50,.68);
+                       background:radial-gradient(ellipse 85% 58% at 50% 100%, rgba(205,127,50,.15), transparent 72%), var(--card);
+                       box-shadow:0 4px 16px rgba(0,0,0,.26), inset 0 1px 0 rgba(235,178,117,.22); }
+  .mucard.game-third:hover, .mucard.game-third:focus-visible { border-color:#e5a663; }
+  .gbadge.gb-third { color:#ebb275; margin-top:2px; letter-spacing:1.3px; font-size:10.5px; }
+  /* Chicken Bowl matchup card: barn-red & fiery amber varsity bowl badge. */
+  .mucard.game-chicken { border:1px solid rgba(232,138,42,.74);
+                         background:radial-gradient(ellipse 88% 62% at 50% 100%, rgba(214,68,36,.20), transparent 74%), var(--card);
+                         box-shadow:0 4px 18px rgba(0,0,0,.30), 0 0 14px rgba(232,138,42,.12), inset 0 1px 0 rgba(246,178,86,.28); }
+  .mucard.game-chicken:hover, .mucard.game-chicken:focus-visible { border-color:#ffbe55; }
+  .mulabel.gb-chicken { display:inline-flex; align-items:center; justify-content:center; gap:6px; justify-self:center;
+                        padding:3px 11px 3px 8px; margin-top:3px; border-radius:999px;
+                        background:linear-gradient(135deg, #5c1616, #3a1210); color:#ffbe55;
+                        border:1px solid rgba(240,156,50,.55); font-size:11px; letter-spacing:1.2px;
+                        box-shadow:0 2px 8px rgba(0,0,0,.35); }
+  .mulabel.gb-chicken svg { flex:0 0 auto; display:block; }
+
+  /* Matchup page broadcast stage banner (.gamestage) — sits directly above #muHead for the three
+     featured games, leaving #muHead's mobile height cap and six-pseudo slash geometry untouched. */
+  .gamestage { position:relative; overflow:hidden; border-radius:var(--radius-card); padding:16px 18px;
+               margin-bottom:10px; display:flex; align-items:center; justify-content:center; gap:16px;
+               text-align:left; isolation:isolate; }
+  .gamestage .gs-emblem { flex:0 0 auto; display:flex; align-items:center; justify-content:center; position:relative; z-index:1; }
+  .gamestage .gs-copy { min-width:0; position:relative; z-index:1; }
+  .gamestage .gs-kicker { display:inline-block; font:700 10.5px/1 var(--font-display); letter-spacing:1.6px;
+                          text-transform:uppercase; padding:3px 8px; border-radius:3px; margin-bottom:5px; }
+  .gamestage .gs-title { font:800 24px/1.02 var(--font-display); letter-spacing:1.4px; text-transform:uppercase; }
+  .gamestage .gs-sub { font:600 11.5px/1.25 var(--font-display); letter-spacing:1.1px; text-transform:uppercase; margin-top:4px; }
+  .gamestage .gs-sheen { position:absolute; inset:0; pointer-events:none; z-index:0; }
+  /* Stage 1: Championship — obsidian & metallic gold stadium spotlight */
+  .gamestage.stage-champ {
+    background:radial-gradient(ellipse 85% 120% at 50% -15%, rgba(255,196,54,.30), rgba(255,182,18,.06) 52%, transparent 74%),
+               linear-gradient(135deg, #1b1508 0%, #0f1422 50%, #1d1607 100%);
+    border:1.5px solid rgba(255,182,18,.78);
+    box-shadow:0 10px 30px rgba(0,0,0,.44), 0 0 28px rgba(255,182,18,.18), inset 0 1px 0 rgba(255,232,148,.48); }
+  .gamestage.stage-champ::before, .gamestage.stage-champ::after { content:""; position:absolute; inset:0; pointer-events:none; z-index:0; }
+  .gamestage.stage-champ::before { background:linear-gradient(118deg, rgba(255,204,72,.14) 0%, transparent 38%); }
+  .gamestage.stage-champ::after { background:linear-gradient(242deg, rgba(255,204,72,.14) 0%, transparent 38%); }
+  .gamestage.stage-champ .gs-sheen { background:linear-gradient(112deg, transparent 30%, rgba(255,244,196,.18) 50%, transparent 70%);
+    transform:translateX(-120%); animation:champSheen 5.5s ease-in-out infinite; }
+  .gamestage.stage-champ .gs-emblem svg { filter:drop-shadow(0 0 14px rgba(255,182,18,.48)); }
+  .gamestage.stage-champ .gs-kicker { background:rgba(255,182,18,.18); color:#ffd86b; border:1px solid rgba(255,182,18,.42); }
+  .gamestage.stage-champ .gs-title { color:#ffe082; text-shadow:0 2px 14px rgba(255,182,18,.35); }
+  .gamestage.stage-champ .gs-sub { color:#d8c48a; }
+  /* Stage 2: Chicken Bowl — barn-red diagonal varsity stripes + fiery amber glow */
+  .gamestage.stage-chicken {
+    background:radial-gradient(ellipse 80% 110% at 50% 0%, rgba(240,156,50,.24), transparent 68%),
+               repeating-linear-gradient(-45deg, rgba(168,32,32,.16) 0 11px, transparent 11px 22px),
+               linear-gradient(135deg, #270d0d 0%, #171217 55%, #2a150a 100%);
+    border:1.5px solid rgba(232,138,42,.74);
+    box-shadow:0 8px 24px rgba(0,0,0,.40), 0 0 20px rgba(232,138,42,.15), inset 0 1px 0 rgba(255,190,85,.35); }
+  .gamestage.stage-chicken .gs-emblem svg { filter:drop-shadow(0 2px 12px rgba(232,138,42,.42)); }
+  .gamestage.stage-chicken .gs-kicker { background:rgba(232,138,42,.18); color:#ffbe55; border:1px solid rgba(232,138,42,.45); }
+  .gamestage.stage-chicken .gs-title { color:#ffd07a; text-shadow:0 2px 12px rgba(214,68,36,.40); }
+  .gamestage.stage-chicken .gs-sub { color:#e2b89a; }
+  /* Stage 3: Third Place — burnished bronze podium */
+  .gamestage.stage-third {
+    background:radial-gradient(ellipse 85% 110% at 50% 0%, rgba(205,127,50,.22), transparent 70%),
+               linear-gradient(135deg, #1c140e 0%, #111622 55%, #1f140c 100%);
+    border:1.5px solid rgba(205,127,50,.68);
+    box-shadow:0 8px 24px rgba(0,0,0,.38), 0 0 18px rgba(205,127,50,.14), inset 0 1px 0 rgba(235,178,117,.35); }
+  .gamestage.stage-third .gs-emblem svg { filter:drop-shadow(0 2px 10px rgba(205,127,50,.40)); }
+  .gamestage.stage-third .gs-kicker { background:rgba(205,127,50,.18); color:#ebb275; border:1px solid rgba(205,127,50,.42); }
+  .gamestage.stage-third .gs-title { color:#f0bf8a; }
+  .gamestage.stage-third .gs-sub { color:#c9b09a; }
+  @media (min-width:1024px) {
+    .gamestage { padding:18px 24px; gap:20px; }
+    .gamestage .gs-title { font-size:30px; letter-spacing:2px; }
+  }
+  /* Matchup header & win-prob card trim when viewing a featured game */
+  .card.muhead.game-champ { border:1.5px solid rgba(255,182,18,.74);
+    box-shadow:0 6px 24px rgba(0,0,0,.36), 0 0 20px rgba(255,182,18,.14); }
+  .card.muhead.game-champ .mupweek { color:#ffd86b; font-weight:700; }
+  .card.muwpcard.game-champ { border-color:rgba(255,182,18,.48); }
+  .card.muhead.game-chicken { border:1.5px solid rgba(232,138,42,.68);
+    box-shadow:0 6px 20px rgba(0,0,0,.32), 0 0 16px rgba(232,138,42,.12); }
+  .card.muhead.game-chicken .mupweek { color:#ffbe55; font-weight:700; }
+  .card.muhead.game-third { border:1.5px solid rgba(205,127,50,.65);
+    box-shadow:0 6px 20px rgba(0,0,0,.30), 0 0 14px rgba(205,127,50,.12); }
+  .card.muhead.game-third .mupweek { color:#ebb275; font-weight:700; }
+  /* Switcher chips carry miniature icons & metallic trim for featured games */
+  .muswitch .musw-ico { flex:0 0 auto; display:inline-flex; align-items:center; margin-right:2px; }
+  .muswitch.game-champ { border-color:rgba(255,182,18,.58); }
+  .muswitch.game-champ.on { border-color:#ffd86b; background:linear-gradient(135deg, #251d0b, var(--nested)); }
+  .muswitch.game-chicken { border-color:rgba(232,138,42,.55); }
+  .muswitch.game-chicken.on { border-color:#ffbe55; background:linear-gradient(135deg, #2b1210, var(--nested)); }
+  .muswitch.game-third { border-color:rgba(205,127,50,.55); }
+  .muswitch.game-third.on { border-color:#ebb275; background:linear-gradient(135deg, #23180f, var(--nested)); }
+  /* Bracket page: metallic frames & heading icons */
+  .brhead { display:flex; align-items:center; gap:6px; }
+  .brhead svg { flex:0 0 auto; display:block; }
+  .brhead.brhead-champ { color:#ffd86b; }
+  .brhead.brhead-third { color:#ebb275; }
+  .brhead.brhead-chicken { color:#ffbe55; }
+  .bgame.game-champ { border-color:rgba(255,182,18,.72); border-left:3px solid #ffb612;
+                      background:radial-gradient(ellipse 90% 90% at 0% 50%, rgba(255,182,18,.14), transparent 70%), var(--card);
+                      box-shadow:0 3px 14px rgba(255,182,18,.12); }
+  .bgame.game-third { border-color:rgba(205,127,50,.65); border-left:3px solid #cd7f32;
+                      background:radial-gradient(ellipse 90% 90% at 0% 50%, rgba(205,127,50,.12), transparent 70%), var(--card); }
+  .bgame.game-chicken { border-color:rgba(232,138,42,.68); border-left:3px solid #e88a2a;
+                        background:radial-gradient(ellipse 90% 90% at 0% 50%, rgba(214,68,36,.15), transparent 70%), var(--card); }
+  @keyframes champSheen { 0%, 65% { transform:translateX(-120%); } 100% { transform:translateX(140%); } }
+  @media (prefers-reduced-motion:reduce) {
+    .mucard.game-champ .gbadge.gb-champ::after, .gamestage.stage-champ .gs-sheen { animation:none; opacity:0; }
+  }
   /* THE SLASH COMES TO EVERY SCORE CARD (2026-08-13, user: "use the same color slash and
      logo formatting from the matchup page"). Identical language to the muhero's mobile
      geometry — three stripes a side, away from the left, home from the right — via the same
@@ -2732,6 +2882,20 @@
       </svg>
       <span class="fbtext">Merry Christmas</span>
     </span>
+    <!-- CHAMPIONSHIP WEEK BANNER (2026-12-30). Gold trophy ribbon shown only in default broadcast
+         navy theme during Championship Week (body.champweek). Decorative, so aria-hidden. -->
+    <span class="champweekbanner" aria-hidden="true">
+      <svg class="ctrophy" viewBox="0 0 28 28" width="22" height="22">
+        <defs><linearGradient id="hdrGold" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#fff0a8"/><stop offset="50%" stop-color="#ffb612"/><stop offset="100%" stop-color="#b57406"/></linearGradient></defs>
+        <path d="M8 5 H20 V11 C20 15.2 17.4 18 14 18 C10.6 18 8 15.2 8 11 Z" fill="url(#hdrGold)"/>
+        <path d="M8 7 H5 C5 11 6.5 13 8.8 13.5" fill="none" stroke="#ffd86b" stroke-width="1.8" stroke-linecap="round"/>
+        <path d="M20 7 H23 C23 11 21.5 13 19.2 13.5" fill="none" stroke="#ffd86b" stroke-width="1.8" stroke-linecap="round"/>
+        <rect x="12.5" y="17.5" width="3" height="4.2" fill="#e59d14"/>
+        <path d="M9.5 21.5 H18.5 L19.5 24 H8.5 Z" fill="url(#hdrGold)"/>
+        <path d="M14 7.6 L14.8 9.6 L17 9.8 L15.3 11.2 L15.8 13.3 L14 12.1 L12.2 13.3 L12.7 11.2 L11 9.8 L13.2 9.6 Z" fill="#fff7d1"/>
+      </svg>
+      <span class="fbtext">Championship Week</span>
+    </span>
     <span class="sub">G.O.A.T. Fantasy Football League</span>
     <span class="hmeta" id="hMeta" hidden>
       <span id="hWeekYear"></span>
@@ -2793,9 +2957,9 @@
        it is 8KB of plain script that defines window.BuckyPush and does NOTHING else at parse
        time — every Firebase SDK it needs is dynamic-imported on the first enable(). -->
   <script src="push-client.js"></script>
-  <script src="assets/league/lg-core.js?v=20261230a"></script>
-  <script src="assets/league/lg-data.js?v=20261230a"></script>
-  <script src="assets/league/lg-ui.js?v=20261230a"></script>
+  <script src="assets/league/lg-core.js?v=20261230b"></script>
+  <script src="assets/league/lg-data.js?v=20261230b"></script>
+  <script src="assets/league/lg-ui.js?v=20261230b"></script>
   <script>
     "use strict";
     // navTo, not show: pressing a nav tab is a distinct gesture from opening a specific thing

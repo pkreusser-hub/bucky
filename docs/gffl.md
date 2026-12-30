@@ -11897,3 +11897,37 @@ third failure, TF "reopening the card does not move a stored vertex" (216.4 vs 2
 timing jitter on a repaint path this change doesn't touch; `--only AVG,TF,O` passed 155/155
 twice. Lesson, now in CLAUDE.md: a targeted pre-push run always includes `AVG` when any
 `lg-*.js` changed.
+
+## 2026-12-30: Championship Week visual upgrade (Christmas retired, custom Championship / Chicken Bowl / Third Place visuals)
+
+Perry: "lets do some visual upgrades for the championship week, remove the christmas decorations
+and really go big on the championship matchup, and then custom visuals for the chicken bowl and
+third place, be ambitious!"
+
+- **Christmas retired as default:** default theme returns to broadcast-dark navy (`#0c1017`) in
+  `league.html` and `league.webmanifest` (no snow, lights, candy-cane header, or Santa sleigh
+  trail). `?theme=christmas` and `?theme=fall` stay available as opt-ins; `?theme=default` clears
+  storage.
+- **Championship Week header chrome:** `paintHeader()` toggles `body.champweek` during Week 17+,
+  turning the header's 3px top edge gold and displaying an obsidian-and-gold **Championship Week**
+  trophy ribbon (`.champweekbanner`, default theme only).
+- **`LG.bracketGameMeta(bracket, week, h, a)`** classifies playoff games into visual variants
+  (`"champ"`, `"third"`, `"chicken"`, or `""`) so League home, Matchup page, switcher chips, and
+  Bracket page all stay in sync.
+- **Custom broadcast visuals (zero emoji — bespoke inline SVGs):**
+  - **Championship (`.game-champ` / `.stage-champ`):** full-width top-of-page marquee card on
+    League home with gold spotlight, metallic sheen sweep, and twin trophy emblems; obsidian-and-gold
+    broadcast stage banner (`#muStage`) above `#muHead` with a large gold trophy emblem; gold trim on
+    `#muHead`, `#muWp`, switcher chip, and Bracket tile.
+  - **Chicken Bowl (`.game-chicken` / `.stage-chicken`):** custom vector rooster shield crest,
+    barn-red diagonal varsity stripes & fiery amber glow on `#muStage`, varsity pill on `.mulabel`,
+    rooster icons on switcher chip and Bracket heading.
+  - **Third Place (`.game-third` / `.stage-third`):** custom burnished bronze `#3` medallion with
+    navy-and-bronze V-ribbon on League home, bronze podium stage on `#muStage`, bronze trim on
+    switcher chip and Bracket tile.
+- **Bumped `gffl-v`** to `20261230b` in all four places and recorded hashes.
+
+**VERIFY:** `--only O,FT1,FT2,FT3,FT4,TF,U,AVG` **237/237** (restaged default-theme checks back to
+navy with reasons at the checks; added 9 new O2d checks covering all surfaces and 0 overflow).
+**Bite** (HEAD's app files restored from a copy): `--only O` **77/84** — all 75 pre-existing checks
+pass and all 7 positive O2d visual checks fail. Full battery launched post-push per standing rule.

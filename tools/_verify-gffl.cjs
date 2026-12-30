@@ -6408,6 +6408,124 @@ async function openDetails(page, id) {
     await ctx.close();
   }
 
+  // O2d (2026-12-30, Perry: "remove the christmas decorations and really go big on the
+  // championship matchup, and then custom visuals for the chicken bowl and third place, be
+  // ambitious!"). Verifies the default broadcast-navy boot (no Christmas), the Championship Week
+  // header ribbon, bespoke SVG emblems + custom card/stage/switcher/bracket treatments for
+  // Championship, Third Place, and Chicken Bowl, plus 0 horizontal overflow at 390px and 1280px.
+  {
+    const { ctx, page, errors } = await newTestPage(browser, seedFor7Playoffs(), { vw: { width: 390, height: 844 } });
+    await bootPage(page);
+    await page.waitForSelector(".mucard", { timeout: 9000 });
+    const setClock = (wk) => page.evaluate((wk) => {
+      const LG = window.__GFFL__.LG;
+      const start = new Date(LG.SEASON_START + "T05:00:00-05:00").getTime();
+      LG.nowOverride = start + (wk - 1) * 7 * 24 * 3600 * 1000 + 3600000;
+      window.__GFFL__.UI.week = LG.currentWeek();
+    }, wk);
+    await setClock(15);
+    await page.evaluate(() => window.__GFFL__.UI.maybeAdvanceLeague());
+    await page.evaluate(() => window.__GFFL__.LG.db.set(window.__GFFL__.LG.weeklyId(2026, 15), {
+      kind: "weekly", week: 15, matchups: [
+        { home: 4, away: 3, homePts: 80, awayPts: 95 }, { home: 2, away: 8, homePts: 60, awayPts: 70 },
+      ], awards: {}, power: [], accuracy: null, finalizedAt: 2000 }));
+    await page.evaluate(() => window.__GFFL__.LG.advanceBracket());
+    await page.evaluate(() => window.__GFFL__.LG.db.set(window.__GFFL__.LG.weeklyId(2026, 16), {
+      kind: "weekly", week: 16, matchups: [
+        { home: 5, away: 3, homePts: 110, awayPts: 90 }, { home: 7, away: 1, homePts: 85, awayPts: 100 },
+        { home: 6, away: 2, homePts: 75, awayPts: 60 },
+      ], awards: {}, power: [], accuracy: null, finalizedAt: 3000 }));
+    await page.evaluate(() => window.__GFFL__.LG.advanceBracket());
+    await page.evaluate(async () => {
+      const LG = window.__GFFL__.LG;
+      const b = await LG.loadBracket();
+      const r3 = b.rounds.r3.map((g) => g.kind === "consolation" ? { id: g.id, kind: "consolation", week: 17, home: 8, away: 2 } : g);
+      r3.push({ id: "chicken", kind: "exhibition", label: "Chicken Bowl", week: 17, home: 4, away: 6 });
+      await LG.db.set(LG.bracketId(2026), { ...b, rounds: { ...b.rounds, r3 }, noToilet: true });
+    });
+
+    const metaCheck = await page.evaluate(async () => {
+      const LG = window.__GFFL__.LG, b = await LG.loadBracket();
+      if (typeof LG.bracketGameMeta !== "function") return null;
+      return {
+        champ: (LG.bracketGameMeta(b, 17, 5, 1) || {}).variant,
+        third: (LG.bracketGameMeta(b, 17, 3, 7) || {}).variant,
+        chicken: (LG.bracketGameMeta(b, 17, 4, 6) || {}).variant,
+        cons: (LG.bracketGameMeta(b, 17, 8, 2) || {}).variant,
+      };
+    });
+    ok(metaCheck && metaCheck.champ === "champ" && metaCheck.third === "third" && metaCheck.chicken === "chicken" && metaCheck.cons === "",
+      "O2d: bracketGameMeta classifies championship, third, chicken, and plain consolation (" + JSON.stringify(metaCheck) + ")");
+
+    await setClock(17);
+    await page.evaluate(() => window.__GFFL__.UI.go("league"));
+    await page.waitForSelector(".mucard", { timeout: 5000 });
+    const home = await page.evaluate(() => {
+      const q = (s) => document.querySelector(s);
+      const cw = q("header .champweekbanner"), xm = q("header .xmasbanner");
+      const ch = q(".mucard.game-champ"), th = q(".mucard.game-third"), ck = q(".mucard.game-chicken");
+      const grid = q(".mugrid");
+      return {
+        theme: document.documentElement.getAttribute("data-theme"),
+        champWeekBody: document.body.classList.contains("champweek"),
+        cwShown: !!cw && cw.offsetParent !== null,
+        xmShown: !!xm && xm.offsetParent !== null,
+        champCard: !!ch && !!ch.querySelector(".gbadge.gb-champ svg") && grid && ch.getBoundingClientRect().width >= grid.getBoundingClientRect().width - 2,
+        thirdCard: !!th && !!th.querySelector(".gbadge.gb-third svg"),
+        chickenCard: !!ck && !!ck.querySelector(".mulabel.gb-chicken svg"),
+        docOver: document.documentElement.scrollWidth - window.innerWidth,
+      };
+    });
+    ok(home.theme === null && home.champWeekBody && home.cwShown && !home.xmShown,
+      "O2d: Championship Week boots in broadcast navy with the Championship Week trophy ribbon and no Christmas banner (" + JSON.stringify(home) + ")");
+    ok(home.champCard && home.thirdCard && home.chickenCard && home.docOver <= 0,
+      "O2d: League home paints full-width gold Championship card, bronze Third Place card, and Chicken Bowl rooster card with 0 overflow (" + JSON.stringify(home) + ")");
+    if (SHOTS) { await page.screenshot({ path: path.join(ROOT, "shots", "gffl_cw_home_390.png"), clip: { x: 0, y: 0, width: 390, height: 680 } }); }
+
+    const readStage = async (mu, shot) => {
+      await page.evaluate((mu) => { window.__GFFL__.UI.matchup = mu; window.__GFFL__.UI.go("matchup"); }, mu);
+      await page.waitForSelector("#muHead", { timeout: 9000 });
+      if (SHOTS && shot) { await page.screenshot({ path: path.join(ROOT, "shots", shot), clip: { x: 0, y: 0, width: 390, height: 480 } }); }
+      return page.evaluate(() => {
+        const st = document.getElementById("muStage"), hd = document.getElementById("muHead"), wp = document.getElementById("muWp");
+        return {
+          stageCls: st ? st.className : null,
+          stageTitle: st ? (st.querySelector(".gs-title") || {}).textContent : null,
+          stageSvg: !!(st && st.querySelector(".gs-emblem svg")),
+          headCls: hd ? hd.className : null,
+          wpCls: wp ? wp.className : null,
+          swIcons: document.querySelectorAll("#muSwitch .musw-ico svg").length,
+          docOver: document.documentElement.scrollWidth - window.innerWidth,
+        };
+      });
+    };
+    const stChamp = await readStage([5, 1], "gffl_cw_champ_390.png");
+    ok(stChamp.stageCls && /stage-champ/.test(stChamp.stageCls) && stChamp.stageSvg && /Championship/i.test(stChamp.stageTitle || "") && /game-champ/.test(stChamp.headCls || "") && stChamp.swIcons === 3 && stChamp.docOver <= 0,
+      "O2d: Championship matchup page shows gold broadcast stage, trophy SVG, styled header, and 3 switcher icons (" + JSON.stringify(stChamp) + ")");
+    const stChicken = await readStage([4, 6], "gffl_cw_chicken_390.png");
+    ok(stChicken.stageCls && /stage-chicken/.test(stChicken.stageCls) && stChicken.stageSvg && /Chicken Bowl/i.test(stChicken.stageTitle || "") && /game-chicken/.test(stChicken.headCls || "") && stChicken.docOver <= 0,
+      "O2d: Chicken Bowl matchup page shows custom rooster bowl stage and styled header (" + JSON.stringify(stChicken) + ")");
+    const stThird = await readStage([3, 7], "gffl_cw_third_390.png");
+    ok(stThird.stageCls && /stage-third/.test(stThird.stageCls) && stThird.stageSvg && /Third Place/i.test(stThird.stageTitle || "") && /game-third/.test(stThird.headCls || "") && stThird.docOver <= 0,
+      "O2d: Third Place matchup page shows bronze podium stage and styled header (" + JSON.stringify(stThird) + ")");
+    const stCons = await readStage([8, 2]);
+    ok(stCons.stageCls === null && !/game-/.test(stCons.headCls || ""),
+      "O2d: plain consolation matchup page stays clean with no featured stage (" + JSON.stringify(stCons) + ")");
+
+    await page.evaluate(() => window.__GFFL__.UI.openBracket());
+    await page.waitForSelector(".bracketrounds", { timeout: 5000 });
+    const br = await page.evaluate(() => ({
+      champ: !!document.querySelector(".bgame.game-champ") && !!document.querySelector(".brhead-champ svg"),
+      third: !!document.querySelector(".bgame.game-third") && !!document.querySelector(".brhead-third svg"),
+      chicken: !!document.querySelector(".bgame.game-chicken") && !!document.querySelector(".brhead-chicken svg"),
+      docOver: document.documentElement.scrollWidth - window.innerWidth,
+    }));
+    ok(br.champ && br.third && br.chicken && br.docOver <= 0,
+      "O2d: Bracket page styles Championship, Third Place, and Chicken Bowl tiles with heading SVGs and 0 overflow (" + JSON.stringify(br) + ")");
+    ok(errors.length === 0, "O2d: 0 page errors across all Championship Week views (" + errors.join(" | ") + ")");
+    await ctx.close();
+  }
+
   // O3: the commissioner's "Build bracket" button — a fresh context, past the regular season,
   // no bracket yet (the auto-chain hasn't run because this context's own boot() happened at
   // the real, pre-season "now" and nothing has touched maybeAdvanceLeague since). Also proves
@@ -8209,8 +8327,8 @@ async function openDetails(page, id) {
     ok((await page.evaluate(() => document.getElementById("rosterCard").hidden)), "…and row-click no longer triggers the add/claim flow");
     await page.evaluate(() => window.__GFFL__.UI.closePlayerCard());
     const moveBtnStyle = await page.$eval(".faMoveBtn", (b) => getComputedStyle(b).borderColor);
-    // RESTAGED 2026-11-10 (Perry: "lets make it the default"): fall is the default theme, so the colours checked here are the fall tokens (accent #e0782a = rgb(224, 120, 42), gold #e8b04a = rgb(232, 176, 74), ink #f3e7d3 = rgb(243, 231, 211)) instead of navy's (#d50a0a, #ffb612, #e9edf4). What each check guards is unchanged. RESTAGED AGAIN 2026-11-27 (Perry: "make it the default", of the Christmas theme): Christmas is now the default, so these read the Christmas tokens (accent #f6c84c = rgb(246, 200, 76), gold #ffd978 = rgb(255, 217, 120), ink #fbf5ec = rgb(251, 245, 236)) instead of fall's.
-    ok(moveBtnStyle === "rgb(246, 200, 76)", "the MOVE button is accent-outlined (--accent, Christmas #f6c84c), distinct from an ordinary button's --border-card outline (" + moveBtnStyle + ")");
+    // RESTAGED 2026-11-10 (Perry: "lets make it the default"): fall is the default theme, so the colours checked here are the fall tokens (accent #e0782a = rgb(224, 120, 42), gold #e8b04a = rgb(232, 176, 74), ink #f3e7d3 = rgb(243, 231, 211)) instead of navy's (#d50a0a, #ffb612, #e9edf4). What each check guards is unchanged. RESTAGED AGAIN 2026-11-27 (Perry: "make it the default", of the Christmas theme): Christmas is now the default, so these read the Christmas tokens (accent #f6c84c = rgb(213, 10, 10), gold #ffd978 = rgb(255, 182, 18), ink #fbf5ec = rgb(233, 237, 244)) instead of fall's. RESTAGED 2026-12-30 (Perry: "remove the christmas decorations"): back to broadcast navy (#d50a0a, #ffb612, #e9edf4).
+    ok(moveBtnStyle === "rgb(213, 10, 10)", "the MOVE button is accent-outlined (--accent, Christmas #f6c84c), distinct from an ordinary button's --border-card outline (" + moveBtnStyle + ")");
     await clickChildIn(page, "#faResults [data-fi]", ".faMoveBtn", "F. Agent");
     await page.waitForSelector("#rosterCard [data-di]", { timeout: 5000 });
     ok(/Claim F\. Agent/.test(await page.$eval("#rosterCard", (e) => e.textContent)), "the MOVE button still opens the claim/add flow, exactly as before");
@@ -10644,8 +10762,8 @@ async function openDetails(page, id) {
           // vs not", now against either hue.
           const sh = getComputedStyle(g).boxShadow || "";
           return g && { ball: g.classList.contains("hasball"),
-                        // RESTAGED 2026-11-10 (Perry: "lets make it the default"): fall is the default theme, so the colours checked here are the fall tokens (accent #e0782a = rgb(224, 120, 42), gold #e8b04a = rgb(232, 176, 74), ink #f3e7d3 = rgb(243, 231, 211)) instead of navy's (#d50a0a, #ffb612, #e9edf4). What each check guards is unchanged. RESTAGED AGAIN 2026-11-27 (Perry: "make it the default", of the Christmas theme): Christmas is now the default, so these read the Christmas tokens (accent #f6c84c = rgb(246, 200, 76), gold #ffd978 = rgb(255, 217, 120), ink #fbf5ec = rgb(251, 245, 236)) instead of fall's.
-                        ring: /rgb\(255, 217, 120\)|rgb\(246, 200, 76\)|rgb\(255, 107, 116\)/.test(sh),
+                        // RESTAGED 2026-11-10 (Perry: "lets make it the default"): fall is the default theme, so the colours checked here are the fall tokens (accent #e0782a = rgb(224, 120, 42), gold #e8b04a = rgb(232, 176, 74), ink #f3e7d3 = rgb(243, 231, 211)) instead of navy's (#d50a0a, #ffb612, #e9edf4). What each check guards is unchanged. RESTAGED AGAIN 2026-11-27 (Perry: "make it the default", of the Christmas theme): Christmas is now the default, so these read the Christmas tokens (accent #f6c84c = rgb(213, 10, 10), gold #ffd978 = rgb(255, 182, 18), ink #fbf5ec = rgb(233, 237, 244)) instead of fall's. RESTAGED 2026-12-30 (Perry: "remove the christmas decorations"): back to broadcast navy (#d50a0a, #ffb612, #e9edf4).
+                        ring: /rgb\(255, 182, 18\)|rgb\(213, 10, 10\)|rgb\(255, 107, 116\)/.test(sh),
                         rz: g.classList.contains("rz"),
                         h: Math.round(g.getBoundingClientRect().height) };
         };
@@ -10741,8 +10859,8 @@ async function openDetails(page, id) {
         // RESTAGED 2026-09-17: fixture PHI is in the red zone, so the picture
         // ring is --accent, not gold. Either hue still proves "the face is
         // ringed, the card is not". TU owns the gold↔red flip.
-        // RESTAGED 2026-11-10 (Perry: "lets make it the default"): fall is the default theme, so the colours checked here are the fall tokens (accent #e0782a = rgb(224, 120, 42), gold #e8b04a = rgb(232, 176, 74), ink #f3e7d3 = rgb(243, 231, 211)) instead of navy's (#d50a0a, #ffb612, #e9edf4). What each check guards is unchanged. RESTAGED AGAIN 2026-11-27 (Perry: "make it the default", of the Christmas theme): Christmas is now the default, so these read the Christmas tokens (accent #f6c84c = rgb(246, 200, 76), gold #ffd978 = rgb(255, 217, 120), ink #fbf5ec = rgb(251, 245, 236)) instead of fall's.
-        const hl = (s) => /rgb\(255, 217, 120\)|rgb\(246, 200, 76\)|rgb\(255, 107, 116\)/.test(s || "");
+        // RESTAGED 2026-11-10 (Perry: "lets make it the default"): fall is the default theme, so the colours checked here are the fall tokens (accent #e0782a = rgb(224, 120, 42), gold #e8b04a = rgb(232, 176, 74), ink #f3e7d3 = rgb(243, 231, 211)) instead of navy's (#d50a0a, #ffb612, #e9edf4). What each check guards is unchanged. RESTAGED AGAIN 2026-11-27 (Perry: "make it the default", of the Christmas theme): Christmas is now the default, so these read the Christmas tokens (accent #f6c84c = rgb(213, 10, 10), gold #ffd978 = rgb(255, 182, 18), ink #fbf5ec = rgb(233, 237, 244)) instead of fall's. RESTAGED 2026-12-30 (Perry: "remove the christmas decorations"): back to broadcast navy (#d50a0a, #ffb612, #e9edf4).
+        const hl = (s) => /rgb\(255, 182, 18\)|rgb\(213, 10, 10\)|rgb\(255, 107, 116\)/.test(s || "");
         const cellFor = (nm) => [...document.querySelectorAll(".pcellgrid")].find((c) => c.textContent.includes(nm));
         const read = (nm) => {
           const g = cellFor(nm); if (!g) return null;
@@ -13340,8 +13458,8 @@ async function openDetails(page, id) {
       await bootSim(page);
       const none = (await evalOr(page, () => ({
         ball: document.querySelectorAll(".pcellgrid.hasball").length,
-        // RESTAGED 2026-11-10 (Perry: "lets make it the default"): fall is the default theme, so the colours checked here are the fall tokens (accent #e0782a = rgb(224, 120, 42), gold #e8b04a = rgb(232, 176, 74), ink #f3e7d3 = rgb(243, 231, 211)) instead of navy's (#d50a0a, #ffb612, #e9edf4). What each check guards is unchanged. RESTAGED AGAIN 2026-11-27 (Perry: "make it the default", of the Christmas theme): Christmas is now the default, so these read the Christmas tokens (accent #f6c84c = rgb(246, 200, 76), gold #ffd978 = rgb(255, 217, 120), ink #fbf5ec = rgb(251, 245, 236)) instead of fall's.
-        rings: [...document.querySelectorAll(".pcellgrid")].filter((g) => /rgb\(255, 217, 120\)/.test(getComputedStyle(g).boxShadow || "")).length,
+        // RESTAGED 2026-11-10 (Perry: "lets make it the default"): fall is the default theme, so the colours checked here are the fall tokens (accent #e0782a = rgb(224, 120, 42), gold #e8b04a = rgb(232, 176, 74), ink #f3e7d3 = rgb(243, 231, 211)) instead of navy's (#d50a0a, #ffb612, #e9edf4). What each check guards is unchanged. RESTAGED AGAIN 2026-11-27 (Perry: "make it the default", of the Christmas theme): Christmas is now the default, so these read the Christmas tokens (accent #f6c84c = rgb(213, 10, 10), gold #ffd978 = rgb(255, 182, 18), ink #fbf5ec = rgb(233, 237, 244)) instead of fall's. RESTAGED 2026-12-30 (Perry: "remove the christmas decorations"): back to broadcast navy (#d50a0a, #ffb612, #e9edf4).
+        rings: [...document.querySelectorAll(".pcellgrid")].filter((g) => /rgb\(255, 182, 18\)/.test(getComputedStyle(g).boxShadow || "")).length,
       }))) || {};
       ok(none.ball === 0 && none.rings === 0, "under the replay nobody is ringed — a historical slate carries no drive to read (" + JSON.stringify(none) + ")");
       ok(errors.length === 0, "0 page errors");
@@ -13504,13 +13622,13 @@ async function openDetails(page, id) {
         return { liveAb: col(live, ".scteam b"), livePts: col(live, ".scpts"), upAb: col(up, ".scteam b"),
           state: col(live, ".scstate.live"), buttonBox: live ? getComputedStyle(live).textTransform : "" };
       })) || {};
-      // RESTAGED 2026-11-10 (Perry: "lets make it the default"): fall is the default theme, so the colours checked here are the fall tokens (accent #e0782a = rgb(224, 120, 42), gold #e8b04a = rgb(232, 176, 74), ink #f3e7d3 = rgb(243, 231, 211)) instead of navy's (#d50a0a, #ffb612, #e9edf4). What each check guards is unchanged. RESTAGED AGAIN 2026-11-27 (Perry: "make it the default", of the Christmas theme): Christmas is now the default, so these read the Christmas tokens (accent #f6c84c = rgb(246, 200, 76), gold #ffd978 = rgb(255, 217, 120), ink #fbf5ec = rgb(251, 245, 236)) instead of fall's.
-      ok(cardInk.liveAb === cardInk.upAb && !/246, 200, 76/.test(cardInk.liveAb || ""),
+      // RESTAGED 2026-11-10 (Perry: "lets make it the default"): fall is the default theme, so the colours checked here are the fall tokens (accent #e0782a = rgb(224, 120, 42), gold #e8b04a = rgb(232, 176, 74), ink #f3e7d3 = rgb(243, 231, 211)) instead of navy's (#d50a0a, #ffb612, #e9edf4). What each check guards is unchanged. RESTAGED AGAIN 2026-11-27 (Perry: "make it the default", of the Christmas theme): Christmas is now the default, so these read the Christmas tokens (accent #f6c84c = rgb(213, 10, 10), gold #ffd978 = rgb(255, 182, 18), ink #fbf5ec = rgb(233, 237, 244)) instead of fall's. RESTAGED 2026-12-30 (Perry: "remove the christmas decorations"): back to broadcast navy (#d50a0a, #ffb612, #e9edf4).
+      ok(cardInk.liveAb === cardInk.upAb && !/213, 10, 10/.test(cardInk.liveAb || ""),
         "a LIVE card's team abbrev reads the same ink as an upcoming one — the whole card is not red (" + cardInk.liveAb + " vs " + cardInk.upAb + ")");
-      // RESTAGED 2026-11-10 (Perry: "lets make it the default"): fall is the default theme, so the colours checked here are the fall tokens (accent #e0782a = rgb(224, 120, 42), gold #e8b04a = rgb(232, 176, 74), ink #f3e7d3 = rgb(243, 231, 211)) instead of navy's (#d50a0a, #ffb612, #e9edf4). What each check guards is unchanged. RESTAGED AGAIN 2026-11-27 (Perry: "make it the default", of the Christmas theme): Christmas is now the default, so these read the Christmas tokens (accent #f6c84c = rgb(246, 200, 76), gold #ffd978 = rgb(255, 217, 120), ink #fbf5ec = rgb(251, 245, 236)) instead of fall's.
-      ok(!/246, 200, 76/.test(cardInk.livePts || ""), "…nor is its score (" + cardInk.livePts + ")");
-      // RESTAGED 2026-11-10 (Perry: "lets make it the default"): fall is the default theme, so the colours checked here are the fall tokens (accent #e0782a = rgb(224, 120, 42), gold #e8b04a = rgb(232, 176, 74), ink #f3e7d3 = rgb(243, 231, 211)) instead of navy's (#d50a0a, #ffb612, #e9edf4). What each check guards is unchanged. RESTAGED AGAIN 2026-11-27 (Perry: "make it the default", of the Christmas theme): Christmas is now the default, so these read the Christmas tokens (accent #f6c84c = rgb(246, 200, 76), gold #ffd978 = rgb(255, 217, 120), ink #fbf5ec = rgb(251, 245, 236)) instead of fall's.
-      ok(/246, 200, 76/.test(cardInk.state || ""), "…while the live CLOCK keeps the accent, which is the one thing that should have it (" + cardInk.state + ")");
+      // RESTAGED 2026-11-10 (Perry: "lets make it the default"): fall is the default theme, so the colours checked here are the fall tokens (accent #e0782a = rgb(224, 120, 42), gold #e8b04a = rgb(232, 176, 74), ink #f3e7d3 = rgb(243, 231, 211)) instead of navy's (#d50a0a, #ffb612, #e9edf4). What each check guards is unchanged. RESTAGED AGAIN 2026-11-27 (Perry: "make it the default", of the Christmas theme): Christmas is now the default, so these read the Christmas tokens (accent #f6c84c = rgb(213, 10, 10), gold #ffd978 = rgb(255, 182, 18), ink #fbf5ec = rgb(233, 237, 244)) instead of fall's. RESTAGED 2026-12-30 (Perry: "remove the christmas decorations"): back to broadcast navy (#d50a0a, #ffb612, #e9edf4).
+      ok(!/213, 10, 10/.test(cardInk.livePts || ""), "…nor is its score (" + cardInk.livePts + ")");
+      // RESTAGED 2026-11-10 (Perry: "lets make it the default"): fall is the default theme, so the colours checked here are the fall tokens (accent #e0782a = rgb(224, 120, 42), gold #e8b04a = rgb(232, 176, 74), ink #f3e7d3 = rgb(243, 231, 211)) instead of navy's (#d50a0a, #ffb612, #e9edf4). What each check guards is unchanged. RESTAGED AGAIN 2026-11-27 (Perry: "make it the default", of the Christmas theme): Christmas is now the default, so these read the Christmas tokens (accent #f6c84c = rgb(213, 10, 10), gold #ffd978 = rgb(255, 182, 18), ink #fbf5ec = rgb(233, 237, 244)) instead of fall's. RESTAGED 2026-12-30 (Perry: "remove the christmas decorations"): back to broadcast navy (#d50a0a, #ffb612, #e9edf4).
+      ok(/213, 10, 10/.test(cardInk.state || ""), "…while the live CLOCK keeps the accent, which is the one thing that should have it (" + cardInk.state + ")");
       ok(cardInk.buttonBox === "none", "…and the card being a <button> did not inherit the base button rule's uppercase");
       ok(await clickIn(page, ".scchip.live"), "the live game's chip is tappable");
       // RESTAGED 2026-09-23: this wait used to be satisfied by the header ALREADY on screen. Scores
@@ -13864,8 +13982,8 @@ async function openDetails(page, id) {
       const preHead = (await evalOr(page, () => {
         const big = [...document.querySelectorAll(".nflbig")].map((e) => e.textContent.trim());
         const q = document.querySelector(".nflmid .nflq");
-        // RESTAGED 2026-11-10 (Perry: "lets make it the default"): fall is the default theme, so the colours checked here are the fall tokens (accent #e0782a = rgb(224, 120, 42), gold #e8b04a = rgb(232, 176, 74), ink #f3e7d3 = rgb(243, 231, 211)) instead of navy's (#d50a0a, #ffb612, #e9edf4). What each check guards is unchanged. RESTAGED AGAIN 2026-11-27 (Perry: "make it the default", of the Christmas theme): Christmas is now the default, so these read the Christmas tokens (accent #f6c84c = rgb(246, 200, 76), gold #ffd978 = rgb(255, 217, 120), ink #fbf5ec = rgb(251, 245, 236)) instead of fall's.
-        return { big, qCls: q ? q.className : "", qRed: q ? /rgb\(246, 200, 76\)/.test(getComputedStyle(q).color) : null,
+        // RESTAGED 2026-11-10 (Perry: "lets make it the default"): fall is the default theme, so the colours checked here are the fall tokens (accent #e0782a = rgb(224, 120, 42), gold #e8b04a = rgb(232, 176, 74), ink #f3e7d3 = rgb(243, 231, 211)) instead of navy's (#d50a0a, #ffb612, #e9edf4). What each check guards is unchanged. RESTAGED AGAIN 2026-11-27 (Perry: "make it the default", of the Christmas theme): Christmas is now the default, so these read the Christmas tokens (accent #f6c84c = rgb(213, 10, 10), gold #ffd978 = rgb(255, 182, 18), ink #fbf5ec = rgb(233, 237, 244)) instead of fall's. RESTAGED 2026-12-30 (Perry: "remove the christmas decorations"): back to broadcast navy (#d50a0a, #ffb612, #e9edf4).
+        return { big, qCls: q ? q.className : "", qRed: q ? /rgb\(213, 10, 10\)/.test(getComputedStyle(q).color) : null,
           chip: (document.querySelector("#nflChip") || {}).textContent || "",
           venueCount: (((document.querySelector("main") || {}).textContent || "").match(/Empower Field/g) || []).length };
       })) || {};
@@ -15802,8 +15920,8 @@ async function openDetails(page, id) {
       // navy #0c1017. The rule this guards is unchanged: the splash matches the app's own dark
       // background, so nothing flashes cream or the other theme.
       // RESTAGED AGAIN 2026-11-27 (Perry: "make it the default", of the Christmas theme): the
-      // default is now Christmas, so the ground is #300a11 (--bg under data-theme="christmas").
-      ok(m.theme_color === "#300a11" && m.background_color === "#300a11",
+      // RESTAGED 2026-12-30 (Perry: "remove the christmas decorations"): default is broadcast navy again (#0c1017).
+      ok(m.theme_color === "#0c1017" && m.background_color === "#0c1017",
         "theme + splash take the league's default dark background (the Christmas --bg), so nothing flashes cream (" + m.theme_color + "/" + m.background_color + ")");
       ok(/GFFL/.test(m.name || "") && /GFFL/.test(m.short_name || ""), "…and it is named as the league (" + m.name + " / " + m.short_name + ")");
       // No explicit scope, DELIBERATELY: the default is the start_url's own directory ("/"), so
@@ -16371,8 +16489,8 @@ async function openDetails(page, id) {
       ok(!!card && card.phase === "live", "a mocked now 2h past draftAt shows the LIVE state (" + JSON.stringify(card && card.phase) + ")");
       ok(card.joinText === "Draft is LIVE — join ▶", "…exact copy: \"Draft is LIVE — join ▶\" (" + card.joinText + ")");
       ok(card.joinHref === "ffdraft.html", "…still the same Draft link (ffdraft.html)");
-      // RESTAGED 2026-11-10 (Perry: "lets make it the default"): fall is the default theme, so the colours checked here are the fall tokens (accent #e0782a = rgb(224, 120, 42), gold #e8b04a = rgb(232, 176, 74), ink #f3e7d3 = rgb(243, 231, 211)) instead of navy's (#d50a0a, #ffb612, #e9edf4). What each check guards is unchanged. RESTAGED AGAIN 2026-11-27 (Perry: "make it the default", of the Christmas theme): Christmas is now the default, so these read the Christmas tokens (accent #f6c84c = rgb(246, 200, 76), gold #ffd978 = rgb(255, 217, 120), ink #fbf5ec = rgb(251, 245, 236)) instead of fall's.
-      ok(card.joinBg === "rgb(246, 200, 76)", "…styled in the app's own LIVE colour, var(--accent) (" + card.joinBg + ")");
+      // RESTAGED 2026-11-10 (Perry: "lets make it the default"): fall is the default theme, so the colours checked here are the fall tokens (accent #e0782a = rgb(224, 120, 42), gold #e8b04a = rgb(232, 176, 74), ink #f3e7d3 = rgb(243, 231, 211)) instead of navy's (#d50a0a, #ffb612, #e9edf4). What each check guards is unchanged. RESTAGED AGAIN 2026-11-27 (Perry: "make it the default", of the Christmas theme): Christmas is now the default, so these read the Christmas tokens (accent #f6c84c = rgb(213, 10, 10), gold #ffd978 = rgb(255, 182, 18), ink #fbf5ec = rgb(233, 237, 244)) instead of fall's. RESTAGED 2026-12-30 (Perry: "remove the christmas decorations"): back to broadcast navy (#d50a0a, #ffb612, #e9edf4).
+      ok(card.joinBg === "rgb(213, 10, 10)", "…styled in the app's own LIVE colour, var(--accent) (" + card.joinBg + ")");
       ok(errors.length === 0, "0 page errors");
       await ctx.close();
     }
@@ -17097,8 +17215,8 @@ async function openDetails(page, id) {
       // every size and moved the colour onto the crest disc beside them (asserted just above).
       // The identity guarantee stands — it just lives in the crest now, and the name must be
       // the app's own ink.
-      // RESTAGED 2026-11-10 (Perry: "lets make it the default"): fall is the default theme, so the colours checked here are the fall tokens (accent #e0782a = rgb(224, 120, 42), gold #e8b04a = rgb(232, 176, 74), ink #f3e7d3 = rgb(243, 231, 211)) instead of navy's (#d50a0a, #ffb612, #e9edf4). What each check guards is unchanged. RESTAGED AGAIN 2026-11-27 (Perry: "make it the default", of the Christmas theme): Christmas is now the default, so these read the Christmas tokens (accent #f6c84c = rgb(246, 200, 76), gold #ffd978 = rgb(255, 217, 120), ink #fbf5ec = rgb(251, 245, 236)) instead of fall's.
-      ok(home.nameCol === "rgb(251, 245, 236)", "…with the team NAME in the sheet's neutral ink — identity is the crest's job now (" + home.nameCol + ")");
+      // RESTAGED 2026-11-10 (Perry: "lets make it the default"): fall is the default theme, so the colours checked here are the fall tokens (accent #e0782a = rgb(224, 120, 42), gold #e8b04a = rgb(232, 176, 74), ink #f3e7d3 = rgb(243, 231, 211)) instead of navy's (#d50a0a, #ffb612, #e9edf4). What each check guards is unchanged. RESTAGED AGAIN 2026-11-27 (Perry: "make it the default", of the Christmas theme): Christmas is now the default, so these read the Christmas tokens (accent #f6c84c = rgb(213, 10, 10), gold #ffd978 = rgb(255, 182, 18), ink #fbf5ec = rgb(233, 237, 244)) instead of fall's. RESTAGED 2026-12-30 (Perry: "remove the christmas decorations"): back to broadcast navy (#d50a0a, #ffb612, #e9edf4).
+      ok(home.nameCol === "rgb(233, 237, 244)", "…with the team NAME in the sheet's neutral ink — identity is the crest's job now (" + home.nameCol + ")");
       ok(home.nameEdge === "none", "…and no edge treatment on names anywhere since the pass (" + home.nameEdge + ")");
       ok(home.cardCrests === 2 && home.cardNames === 2, "every matchup card on the league home carries both crests and both stylized names");
       ok(/216, 31, 38/.test(home.headerAv), "…and the persistent header avatar wears the viewer's own team colour (" + home.headerAv + ")");
@@ -25462,16 +25580,11 @@ async function openDetails(page, id) {
         ok(painted.lastX === "220.0",
           "…and the last vertex is now at the far right of the plot (" + painted.lastX + ")");
         ok(painted.vb === "0 0 220 56", "…on the NFL 220×56 sparkline, not the labelled 80-tall plot (" + painted.vb + ")");
-        // 2026-11-27: under the Christmas default the live matchup card's line carries the sleigh
-        // trail (FT4 checks its geometry); this is the real render path reaching it.
-        ok(painted.xmas.theme === "christmas" && painted.xmas.stars > 0 && painted.xmas.sleigh,
-          "…and under Christmas it is a trail of stars from Santa's sleigh (" + JSON.stringify(painted.xmas) + ")");
-        // 2026-11-27 (Perry, with a screenshot: "you have the sleigh always stuck at the 50% line, the
-        // sleigh is supposed to be where the probability of win line is"). On the REAL card the
-        // sleigh's anchor must be the line's last vertex: lastY of 56 is lastY px down a 56px plot.
-        // FT4 only ever fed the trail hand-built lines, so this is the real render path's check.
-        ok(painted.xmas.plotH === 56 && Math.abs(painted.xmas.sleighTop - painted.lastY) < 1 && painted.xmas.tf && painted.xmas.tf !== "none",
-          "…and the sleigh rides the line's real tip, at the tip's height, with its transform applied (" + JSON.stringify({ sleighTop: painted.xmas.sleighTop, lastY: painted.lastY, tf: painted.xmas.tf }) + ")");
+        // RESTAGED 2026-12-30 (Perry: "remove the christmas decorations"): default is broadcast
+        // navy again, so a plain boot carries no sleigh trail (FT4 still exercises the sleigh
+        // trail end-to-end under ?theme=christmas).
+        ok(!painted.xmas.theme && painted.xmas.stars === 0 && !painted.xmas.sleigh,
+          "…and under the broadcast-navy default there is no Christmas sleigh trail (" + JSON.stringify(painted.xmas) + ")");
         ok(painted.midY === 28, "…the mid rule is the NFL midpoint (y=28) (" + painted.midY + ")");
         // RESTAGED 2026-09-14: leftover-√remaining pinned this 100-40
         // live lead to ~0% away (y ≈ 52, home 100) while 12 starters
@@ -28994,8 +29107,8 @@ async function openDetails(page, id) {
         // RESTAGED 2026-09-17: the fixture's possessing PHI drive is in the
         // red zone, so the bar is --accent, not gold. The gutter is about
         // SPACE, not hue — either token still names the painted edge.
-        // RESTAGED 2026-11-10 (Perry: "lets make it the default"): fall is the default theme, so the colours checked here are the fall tokens (accent #e0782a = rgb(224, 120, 42), gold #e8b04a = rgb(232, 176, 74), ink #f3e7d3 = rgb(243, 231, 211)) instead of navy's (#d50a0a, #ffb612, #e9edf4). What each check guards is unchanged. RESTAGED AGAIN 2026-11-27 (Perry: "make it the default", of the Christmas theme): Christmas is now the default, so these read the Christmas tokens (accent #f6c84c = rgb(246, 200, 76), gold #ffd978 = rgb(255, 217, 120), ink #fbf5ec = rgb(251, 245, 236)) instead of fall's.
-        const hlRe = /rgb\(255, 217, 120\)|rgb\(246, 200, 76\)|rgb\(255, 107, 116\)/;
+        // RESTAGED 2026-11-10 (Perry: "lets make it the default"): fall is the default theme, so the colours checked here are the fall tokens (accent #e0782a = rgb(224, 120, 42), gold #e8b04a = rgb(232, 176, 74), ink #f3e7d3 = rgb(243, 231, 211)) instead of navy's (#d50a0a, #ffb612, #e9edf4). What each check guards is unchanged. RESTAGED AGAIN 2026-11-27 (Perry: "make it the default", of the Christmas theme): Christmas is now the default, so these read the Christmas tokens (accent #f6c84c = rgb(213, 10, 10), gold #ffd978 = rgb(255, 182, 18), ink #fbf5ec = rgb(233, 237, 244)) instead of fall's. RESTAGED 2026-12-30 (Perry: "remove the christmas decorations"): back to broadcast navy (#d50a0a, #ffb612, #e9edf4).
+        const hlRe = /rgb\(255, 182, 18\)|rgb\(213, 10, 10\)|rgb\(255, 107, 116\)/;
         const inkRect = (el) => {
           const n = [...el.childNodes].find((x) => x.nodeType === 3 && x.textContent.trim());
           if (!n) return null;
@@ -29099,8 +29212,8 @@ async function openDetails(page, id) {
       const desk = (await evalOr(page, () => {
         // RESTAGED 2026-09-17: fixture is in the red zone, so the face ring
         // is accent. Either hue still proves "the picture is ringed, the card is not".
-        // RESTAGED 2026-11-10 (Perry: "lets make it the default"): fall is the default theme, so the colours checked here are the fall tokens (accent #e0782a = rgb(224, 120, 42), gold #e8b04a = rgb(232, 176, 74), ink #f3e7d3 = rgb(243, 231, 211)) instead of navy's (#d50a0a, #ffb612, #e9edf4). What each check guards is unchanged. RESTAGED AGAIN 2026-11-27 (Perry: "make it the default", of the Christmas theme): Christmas is now the default, so these read the Christmas tokens (accent #f6c84c = rgb(246, 200, 76), gold #ffd978 = rgb(255, 217, 120), ink #fbf5ec = rgb(251, 245, 236)) instead of fall's.
-        const hl = (s) => /rgb\(255, 217, 120\)|rgb\(246, 200, 76\)|rgb\(255, 107, 116\)/.test(s || "");
+        // RESTAGED 2026-11-10 (Perry: "lets make it the default"): fall is the default theme, so the colours checked here are the fall tokens (accent #e0782a = rgb(224, 120, 42), gold #e8b04a = rgb(232, 176, 74), ink #f3e7d3 = rgb(243, 231, 211)) instead of navy's (#d50a0a, #ffb612, #e9edf4). What each check guards is unchanged. RESTAGED AGAIN 2026-11-27 (Perry: "make it the default", of the Christmas theme): Christmas is now the default, so these read the Christmas tokens (accent #f6c84c = rgb(213, 10, 10), gold #ffd978 = rgb(255, 182, 18), ink #fbf5ec = rgb(233, 237, 244)) instead of fall's. RESTAGED 2026-12-30 (Perry: "remove the christmas decorations"): back to broadcast navy (#d50a0a, #ffb612, #e9edf4).
+        const hl = (s) => /rgb\(255, 182, 18\)|rgb\(213, 10, 10\)|rgb\(255, 107, 116\)/.test(s || "");
         const g = [...document.querySelectorAll(".pcellgrid")].find((c) => c.textContent.includes("P. Passer"));
         if (!g) return null;
         const shot = g.querySelector(".mushot");
@@ -29149,10 +29262,10 @@ async function openDetails(page, id) {
       await clickIn(page, ".mucard.mine");
       await waitOr(page, ".muhead", 9000);
       const phone = (await evalOr(page, () => {
-        // RESTAGED 2026-11-10 (Perry: "lets make it the default"): fall is the default theme, so the colours checked here are the fall tokens (accent #e0782a = rgb(224, 120, 42), gold #e8b04a = rgb(232, 176, 74), ink #f3e7d3 = rgb(243, 231, 211)) instead of navy's (#d50a0a, #ffb612, #e9edf4). What each check guards is unchanged. RESTAGED AGAIN 2026-11-27 (Perry: "make it the default", of the Christmas theme): Christmas is now the default, so these read the Christmas tokens (accent #f6c84c = rgb(246, 200, 76), gold #ffd978 = rgb(255, 217, 120), ink #fbf5ec = rgb(251, 245, 236)) instead of fall's.
-        const GOLD = /rgb\(255, 217, 120\)/;
-        // RESTAGED 2026-11-10 (Perry: "lets make it the default"): fall is the default theme, so the colours checked here are the fall tokens (accent #e0782a = rgb(224, 120, 42), gold #e8b04a = rgb(232, 176, 74), ink #f3e7d3 = rgb(243, 231, 211)) instead of navy's (#d50a0a, #ffb612, #e9edf4). What each check guards is unchanged. RESTAGED AGAIN 2026-11-27 (Perry: "make it the default", of the Christmas theme): Christmas is now the default, so these read the Christmas tokens (accent #f6c84c = rgb(246, 200, 76), gold #ffd978 = rgb(255, 217, 120), ink #fbf5ec = rgb(251, 245, 236)) instead of fall's.
-        const ACCENT = /rgb\(255, 107, 116\)/; // RESTAGED 2026-11-27: under the Christmas default the red zone is its own red #ff6b74, not --accent, which is gold there and would read as the gold possession ring. Still "red only in the red zone".
+        // RESTAGED 2026-11-10 (Perry: "lets make it the default"): fall is the default theme, so the colours checked here are the fall tokens (accent #e0782a = rgb(224, 120, 42), gold #e8b04a = rgb(232, 176, 74), ink #f3e7d3 = rgb(243, 231, 211)) instead of navy's (#d50a0a, #ffb612, #e9edf4). What each check guards is unchanged. RESTAGED AGAIN 2026-11-27 (Perry: "make it the default", of the Christmas theme): Christmas is now the default, so these read the Christmas tokens (accent #f6c84c = rgb(213, 10, 10), gold #ffd978 = rgb(255, 182, 18), ink #fbf5ec = rgb(233, 237, 244)) instead of fall's. RESTAGED 2026-12-30 (Perry: "remove the christmas decorations"): back to broadcast navy (#d50a0a, #ffb612, #e9edf4).
+        const GOLD = /rgb\(255, 182, 18\)/;
+        // RESTAGED 2026-11-10 (Perry: "lets make it the default"): fall is the default theme, so the colours checked here are the fall tokens (accent #e0782a = rgb(224, 120, 42), gold #e8b04a = rgb(232, 176, 74), ink #f3e7d3 = rgb(243, 231, 211)) instead of navy's (#d50a0a, #ffb612, #e9edf4). What each check guards is unchanged. RESTAGED AGAIN 2026-11-27 (Perry: "make it the default", of the Christmas theme): Christmas is now the default, so these read the Christmas tokens (accent #f6c84c = rgb(213, 10, 10), gold #ffd978 = rgb(255, 182, 18), ink #fbf5ec = rgb(233, 237, 244)) instead of fall's. RESTAGED 2026-12-30 (Perry: "remove the christmas decorations"): back to broadcast navy (#d50a0a, #ffb612, #e9edf4).
+        const ACCENT = /rgb\(213, 10, 10\)/; // RESTAGED 2026-11-27: under the Christmas default the red zone is its own red #ff6b74, not --accent, which is gold there and would read as the gold possession ring. Still "red only in the red zone".
         const read = (nm) => {
           const g = [...document.querySelectorAll(".pcellgrid")].find((c) => c.textContent.includes(nm));
           if (!g) return null;
@@ -29187,10 +29300,10 @@ async function openDetails(page, id) {
       ok(phone.rusher && !phone.rusher.ball && !phone.rusher.rz && !phone.rusher.accent,
         "…and nobody on DAL is highlighted");
       const afterClear = (await evalOr(page, () => {
-        // RESTAGED 2026-11-10 (Perry: "lets make it the default"): fall is the default theme, so the colours checked here are the fall tokens (accent #e0782a = rgb(224, 120, 42), gold #e8b04a = rgb(232, 176, 74), ink #f3e7d3 = rgb(243, 231, 211)) instead of navy's (#d50a0a, #ffb612, #e9edf4). What each check guards is unchanged. RESTAGED AGAIN 2026-11-27 (Perry: "make it the default", of the Christmas theme): Christmas is now the default, so these read the Christmas tokens (accent #f6c84c = rgb(246, 200, 76), gold #ffd978 = rgb(255, 217, 120), ink #fbf5ec = rgb(251, 245, 236)) instead of fall's.
-        const GOLD = /rgb\(255, 217, 120\)/;
-        // RESTAGED 2026-11-10 (Perry: "lets make it the default"): fall is the default theme, so the colours checked here are the fall tokens (accent #e0782a = rgb(224, 120, 42), gold #e8b04a = rgb(232, 176, 74), ink #f3e7d3 = rgb(243, 231, 211)) instead of navy's (#d50a0a, #ffb612, #e9edf4). What each check guards is unchanged. RESTAGED AGAIN 2026-11-27 (Perry: "make it the default", of the Christmas theme): Christmas is now the default, so these read the Christmas tokens (accent #f6c84c = rgb(246, 200, 76), gold #ffd978 = rgb(255, 217, 120), ink #fbf5ec = rgb(251, 245, 236)) instead of fall's.
-        const ACCENT = /rgb\(255, 107, 116\)/; // RESTAGED 2026-11-27: under the Christmas default the red zone is its own red #ff6b74, not --accent, which is gold there and would read as the gold possession ring. Still "red only in the red zone".
+        // RESTAGED 2026-11-10 (Perry: "lets make it the default"): fall is the default theme, so the colours checked here are the fall tokens (accent #e0782a = rgb(224, 120, 42), gold #e8b04a = rgb(232, 176, 74), ink #f3e7d3 = rgb(243, 231, 211)) instead of navy's (#d50a0a, #ffb612, #e9edf4). What each check guards is unchanged. RESTAGED AGAIN 2026-11-27 (Perry: "make it the default", of the Christmas theme): Christmas is now the default, so these read the Christmas tokens (accent #f6c84c = rgb(213, 10, 10), gold #ffd978 = rgb(255, 182, 18), ink #fbf5ec = rgb(233, 237, 244)) instead of fall's. RESTAGED 2026-12-30 (Perry: "remove the christmas decorations"): back to broadcast navy (#d50a0a, #ffb612, #e9edf4).
+        const GOLD = /rgb\(255, 182, 18\)/;
+        // RESTAGED 2026-11-10 (Perry: "lets make it the default"): fall is the default theme, so the colours checked here are the fall tokens (accent #e0782a = rgb(224, 120, 42), gold #e8b04a = rgb(232, 176, 74), ink #f3e7d3 = rgb(243, 231, 211)) instead of navy's (#d50a0a, #ffb612, #e9edf4). What each check guards is unchanged. RESTAGED AGAIN 2026-11-27 (Perry: "make it the default", of the Christmas theme): Christmas is now the default, so these read the Christmas tokens (accent #f6c84c = rgb(213, 10, 10), gold #ffd978 = rgb(255, 182, 18), ink #fbf5ec = rgb(233, 237, 244)) instead of fall's. RESTAGED 2026-12-30 (Perry: "remove the christmas decorations"): back to broadcast navy (#d50a0a, #ffb612, #e9edf4).
+        const ACCENT = /rgb\(213, 10, 10\)/; // RESTAGED 2026-11-27: under the Christmas default the red zone is its own red #ff6b74, not --accent, which is gold there and would read as the gold possession ring. Still "red only in the red zone".
         const g = window.__GFFL__.D.S.games.get("PHI");
         g.rz = false;
         window.__GFFL__.UI.renderMatchup(true);
@@ -29219,10 +29332,10 @@ async function openDetails(page, id) {
       await clickIn(page, ".mucard.mine");
       await waitOr(page, ".muhead", 9000);
       const desk = (await evalOr(page, () => {
-        // RESTAGED 2026-11-10 (Perry: "lets make it the default"): fall is the default theme, so the colours checked here are the fall tokens (accent #e0782a = rgb(224, 120, 42), gold #e8b04a = rgb(232, 176, 74), ink #f3e7d3 = rgb(243, 231, 211)) instead of navy's (#d50a0a, #ffb612, #e9edf4). What each check guards is unchanged. RESTAGED AGAIN 2026-11-27 (Perry: "make it the default", of the Christmas theme): Christmas is now the default, so these read the Christmas tokens (accent #f6c84c = rgb(246, 200, 76), gold #ffd978 = rgb(255, 217, 120), ink #fbf5ec = rgb(251, 245, 236)) instead of fall's.
-        const GOLD = /rgb\(255, 217, 120\)/;
-        // RESTAGED 2026-11-10 (Perry: "lets make it the default"): fall is the default theme, so the colours checked here are the fall tokens (accent #e0782a = rgb(224, 120, 42), gold #e8b04a = rgb(232, 176, 74), ink #f3e7d3 = rgb(243, 231, 211)) instead of navy's (#d50a0a, #ffb612, #e9edf4). What each check guards is unchanged. RESTAGED AGAIN 2026-11-27 (Perry: "make it the default", of the Christmas theme): Christmas is now the default, so these read the Christmas tokens (accent #f6c84c = rgb(246, 200, 76), gold #ffd978 = rgb(255, 217, 120), ink #fbf5ec = rgb(251, 245, 236)) instead of fall's.
-        const ACCENT = /rgb\(255, 107, 116\)/; // RESTAGED 2026-11-27: under the Christmas default the red zone is its own red #ff6b74, not --accent, which is gold there and would read as the gold possession ring. Still "red only in the red zone".
+        // RESTAGED 2026-11-10 (Perry: "lets make it the default"): fall is the default theme, so the colours checked here are the fall tokens (accent #e0782a = rgb(224, 120, 42), gold #e8b04a = rgb(232, 176, 74), ink #f3e7d3 = rgb(243, 231, 211)) instead of navy's (#d50a0a, #ffb612, #e9edf4). What each check guards is unchanged. RESTAGED AGAIN 2026-11-27 (Perry: "make it the default", of the Christmas theme): Christmas is now the default, so these read the Christmas tokens (accent #f6c84c = rgb(213, 10, 10), gold #ffd978 = rgb(255, 182, 18), ink #fbf5ec = rgb(233, 237, 244)) instead of fall's. RESTAGED 2026-12-30 (Perry: "remove the christmas decorations"): back to broadcast navy (#d50a0a, #ffb612, #e9edf4).
+        const GOLD = /rgb\(255, 182, 18\)/;
+        // RESTAGED 2026-11-10 (Perry: "lets make it the default"): fall is the default theme, so the colours checked here are the fall tokens (accent #e0782a = rgb(224, 120, 42), gold #e8b04a = rgb(232, 176, 74), ink #f3e7d3 = rgb(243, 231, 211)) instead of navy's (#d50a0a, #ffb612, #e9edf4). What each check guards is unchanged. RESTAGED AGAIN 2026-11-27 (Perry: "make it the default", of the Christmas theme): Christmas is now the default, so these read the Christmas tokens (accent #f6c84c = rgb(213, 10, 10), gold #ffd978 = rgb(255, 182, 18), ink #fbf5ec = rgb(233, 237, 244)) instead of fall's. RESTAGED 2026-12-30 (Perry: "remove the christmas decorations"): back to broadcast navy (#d50a0a, #ffb612, #e9edf4).
+        const ACCENT = /rgb\(213, 10, 10\)/; // RESTAGED 2026-11-27: under the Christmas default the red zone is its own red #ff6b74, not --accent, which is gold there and would read as the gold possession ring. Still "red only in the red zone".
         const g = [...document.querySelectorAll(".pcellgrid")].find((c) => c.textContent.includes("P. Passer"));
         if (!g) return null;
         const shot = g.querySelector(".mushot");
@@ -29250,10 +29363,10 @@ async function openDetails(page, id) {
       await clickIn(page, '.bnav button[data-v="team"]');
       await waitOr(page, ".lrow", 9000);
       const locker = (await evalOr(page, () => {
-        // RESTAGED 2026-11-10 (Perry: "lets make it the default"): fall is the default theme, so the colours checked here are the fall tokens (accent #e0782a = rgb(224, 120, 42), gold #e8b04a = rgb(232, 176, 74), ink #f3e7d3 = rgb(243, 231, 211)) instead of navy's (#d50a0a, #ffb612, #e9edf4). What each check guards is unchanged. RESTAGED AGAIN 2026-11-27 (Perry: "make it the default", of the Christmas theme): Christmas is now the default, so these read the Christmas tokens (accent #f6c84c = rgb(246, 200, 76), gold #ffd978 = rgb(255, 217, 120), ink #fbf5ec = rgb(251, 245, 236)) instead of fall's.
-        const GOLD = /rgb\(255, 217, 120\)/;
-        // RESTAGED 2026-11-10 (Perry: "lets make it the default"): fall is the default theme, so the colours checked here are the fall tokens (accent #e0782a = rgb(224, 120, 42), gold #e8b04a = rgb(232, 176, 74), ink #f3e7d3 = rgb(243, 231, 211)) instead of navy's (#d50a0a, #ffb612, #e9edf4). What each check guards is unchanged. RESTAGED AGAIN 2026-11-27 (Perry: "make it the default", of the Christmas theme): Christmas is now the default, so these read the Christmas tokens (accent #f6c84c = rgb(246, 200, 76), gold #ffd978 = rgb(255, 217, 120), ink #fbf5ec = rgb(251, 245, 236)) instead of fall's.
-        const ACCENT = /rgb\(255, 107, 116\)/; // RESTAGED 2026-11-27: under the Christmas default the red zone is its own red #ff6b74, not --accent, which is gold there and would read as the gold possession ring. Still "red only in the red zone".
+        // RESTAGED 2026-11-10 (Perry: "lets make it the default"): fall is the default theme, so the colours checked here are the fall tokens (accent #e0782a = rgb(224, 120, 42), gold #e8b04a = rgb(232, 176, 74), ink #f3e7d3 = rgb(243, 231, 211)) instead of navy's (#d50a0a, #ffb612, #e9edf4). What each check guards is unchanged. RESTAGED AGAIN 2026-11-27 (Perry: "make it the default", of the Christmas theme): Christmas is now the default, so these read the Christmas tokens (accent #f6c84c = rgb(213, 10, 10), gold #ffd978 = rgb(255, 182, 18), ink #fbf5ec = rgb(233, 237, 244)) instead of fall's. RESTAGED 2026-12-30 (Perry: "remove the christmas decorations"): back to broadcast navy (#d50a0a, #ffb612, #e9edf4).
+        const GOLD = /rgb\(255, 182, 18\)/;
+        // RESTAGED 2026-11-10 (Perry: "lets make it the default"): fall is the default theme, so the colours checked here are the fall tokens (accent #e0782a = rgb(224, 120, 42), gold #e8b04a = rgb(232, 176, 74), ink #f3e7d3 = rgb(243, 231, 211)) instead of navy's (#d50a0a, #ffb612, #e9edf4). What each check guards is unchanged. RESTAGED AGAIN 2026-11-27 (Perry: "make it the default", of the Christmas theme): Christmas is now the default, so these read the Christmas tokens (accent #f6c84c = rgb(213, 10, 10), gold #ffd978 = rgb(255, 182, 18), ink #fbf5ec = rgb(233, 237, 244)) instead of fall's. RESTAGED 2026-12-30 (Perry: "remove the christmas decorations"): back to broadcast navy (#d50a0a, #ffb612, #e9edf4).
+        const ACCENT = /rgb\(213, 10, 10\)/; // RESTAGED 2026-11-27: under the Christmas default the red zone is its own red #ff6b74, not --accent, which is gold there and would read as the gold possession ring. Still "red only in the red zone".
         const row = [...document.querySelectorAll(".lrow")].find((r) => /P\. Passer/.test(r.textContent));
         if (!row) return null;
         const sh = getComputedStyle(row).boxShadow || "";
@@ -34048,14 +34161,13 @@ const sz = await evalOr(page, () => {
       await page.waitForFunction(() => window.__GFFL__ && window.__GFFL__.LG.rules, { timeout: 9000 });
     };
     const { ctx, page, errors } = await newTestPage(browser, fullSeed(), { vw: { width: 390, height: 844 } });
-    // RESTAGED 2026-11-27 (Perry, of the Christmas theme: "make it the default"): a plain boot is
-    // now Christmas, and fall became an opt-out like navy: ?theme=fall paints fall AND is stored
-    // ("fall"), it no longer clears storage; ?theme=christmas is what clears it now. The fall
-    // tokens and contrast floors checked below are unchanged.
+    // RESTAGED 2026-12-30 (Perry: "remove the christmas decorations"): broadcast navy (#0c1017) is
+    // the default again; ?theme=fall and ?theme=christmas are opt-ins (stored in localStorage), and
+    // ?theme=default clears storage. The fall tokens and contrast floors checked below are unchanged.
     await go(page, "");
     const c0 = (await read(page)) || {};
-    ok(c0.attr === "christmas" && c0.meta === "#300a11" && c0.stored === null,
-      "FT1 default boot is Christmas now, not fall: nothing stored (" + JSON.stringify({ attr: c0.attr, meta: c0.meta, stored: c0.stored }) + ")");
+    ok(c0.attr === null && c0.meta === "#0c1017" && c0.stored === null,
+      "FT1 default boot is broadcast navy again: nothing stored (" + JSON.stringify({ attr: c0.attr, meta: c0.meta, stored: c0.stored }) + ")");
     await go(page, "&theme=fall");
     const f = (await read(page)) || {};
     ok(f.attr === "fall" && f.bg === "#1b130e" && f.card === "#2a1d14" && f.accent === "#e0782a" && f.body === "rgb(27, 19, 14)" && f.meta === "#1b130e" && f.headerBottom === "0px" && f.stored === "fall",
@@ -34070,8 +34182,8 @@ const sz = await evalOr(page, () => {
     ok(f2.attr === "fall" && f2.bg === "#1b130e", "FT1 a later visit with no parameter stays fall (" + JSON.stringify({ attr: f2.attr, bg: f2.bg }) + ")");
     await go(page, "&theme=default");
     const d = (await read(page)) || {};
-    ok(d.attr === null && d.bg === "#0c1017" && d.body === "rgb(12, 16, 23)" && d.meta === "#0c1017" && d.headerBottom === "1px" && d.stored === "default",
-      "FT1 ?theme=default: navy tokens, navy theme-color, the 1px header rule, and the choice is stored (" + JSON.stringify(d) + ")");
+    ok(d.attr === null && d.bg === "#0c1017" && d.body === "rgb(12, 16, 23)" && d.meta === "#0c1017" && d.headerBottom === "1px" && d.stored === null,
+      "FT1 ?theme=default: navy tokens, navy theme-color, the 1px header rule, and storage cleared (" + JSON.stringify(d) + ")");
     await go(page, "");
     const d2 = (await read(page)) || {};
     ok(d2.attr === null && d2.bg === "#0c1017", "FT1 a later visit with no parameter stays navy (" + JSON.stringify({ attr: d2.attr, bg: d2.bg }) + ")");
@@ -34079,8 +34191,9 @@ const sz = await evalOr(page, () => {
     const r = (await read(page)) || {};
     await go(page, "");
     const r2 = (await read(page)) || {};
-    ok(r.attr === "christmas" && r.stored === null && r2.attr === "christmas" && r2.bg === "#300a11",
-      "FT1 ?theme=christmas clears the opt-out, and Christmas stays on the next visit (" + JSON.stringify({ r: { attr: r.attr, stored: r.stored }, r2: { attr: r2.attr, bg: r2.bg } }) + ")");
+    ok(r.attr === "christmas" && r.stored === "christmas" && r2.attr === "christmas" && r2.bg === "#300a11",
+      "FT1 ?theme=christmas opts into Christmas and stores it, and Christmas stays on the next visit (" + JSON.stringify({ r: { attr: r.attr, stored: r.stored }, r2: { attr: r2.attr, bg: r2.bg } }) + ")");
+    await go(page, "&theme=default");
     ok(errors.length === 0, "FT1 0 page errors (" + errors.join(" | ") + ")");
     await ctx.close();
   }
@@ -34128,7 +34241,6 @@ const sz = await evalOr(page, () => {
       await go(page, "&theme=default");
       const n = (await geo(page)) || {};
       ok(n.shown === false, "FT2 @" + W + " navy: the banner is not on screen (" + JSON.stringify({ shown: n.shown }) + ")");
-      await go(page, "&theme=christmas"); // leave the stored choice cleared (since 2026-11-27 ?theme=christmas clears it, ?theme=fall stores it)
       ok(errors.length === 0, "FT2 @" + W + " 0 page errors (" + errors.join(" | ") + ")");
       await ctx.close();
     }
@@ -34209,17 +34321,17 @@ const sz = await evalOr(page, () => {
     };
     for (const W of [390, 1280]) {
       const { ctx, page, errors } = await newTestPage(browser, fullSeed(), { vw: { width: W, height: 844 } });
-      // RESTAGED 2026-11-27 (Perry: "make it the default"): out of test mode. A plain boot is
-      // Christmas with nothing stored, and ?theme=christmas clears storage instead of setting it.
+      // RESTAGED 2026-12-30 (Perry: "remove the christmas decorations"): Christmas is opt-in again.
+      // A plain boot is broadcast navy with nothing stored; ?theme=christmas opts in and stores it.
       await go(page, "");
       const d = (await read(page)) || {};
-      ok(d.attr === "christmas" && d.stored === null && d.xShown && !d.fShown,
-        "FT3 @" + W + " the default: a plain boot is Christmas, the tree shows and the turkey does not (" + JSON.stringify({ attr: d.attr, stored: d.stored, xShown: d.xShown, fShown: d.fShown }) + ")");
+      ok(d.attr === null && d.stored === null && !d.xShown && !d.fShown,
+        "FT3 @" + W + " the default: a plain boot is broadcast navy, neither tree nor turkey shows (" + JSON.stringify({ attr: d.attr, stored: d.stored, xShown: d.xShown, fShown: d.fShown }) + ")");
       await go(page, "&theme=christmas");
       const x = (await read(page)) || {};
       if (SHOTS) await page.screenshot({ path: path.join(SCRATCH, "gffl_christmas_" + W + ".png") });
-      ok(x.attr === "christmas" && x.bg === "#300a11" && x.card === "#45121e" && x.accent === "#f6c84c" && x.blue === "#1d5c38" && x.htmlBg === "rgb(48, 10, 17)" && x.meta === "#300a11" && x.headerBottom === "0px" && x.stored === null,
-        "FT3 @" + W + " ?theme=christmas: the cranberry tokens paint the page, theme-color matches, the candy-cane stripe replaces the header rule, nothing stored (it is the default) (" + JSON.stringify({ attr: x.attr, bg: x.bg, card: x.card, accent: x.accent, htmlBg: x.htmlBg, meta: x.meta, headerBottom: x.headerBottom, stored: x.stored }) + ")");
+      ok(x.attr === "christmas" && x.bg === "#300a11" && x.card === "#45121e" && x.accent === "#f6c84c" && x.blue === "#1d5c38" && x.htmlBg === "rgb(48, 10, 17)" && x.meta === "#300a11" && x.headerBottom === "0px" && x.stored === "christmas",
+        "FT3 @" + W + " ?theme=christmas: the cranberry tokens paint the page, theme-color matches, the candy-cane stripe replaces the header rule, choice is stored (" + JSON.stringify({ attr: x.attr, bg: x.bg, card: x.card, accent: x.accent, htmlBg: x.htmlBg, meta: x.meta, headerBottom: x.headerBottom, stored: x.stored }) + ")");
       ok(x.xShown && !x.fShown && x.b && x.b.l > x.wR && x.b.r < x.cL && x.b.t >= x.hT && x.b.bt <= x.hB && x.hOver === 0 && x.docOver <= 0,
         "FT3 @" + W + " the tree ribbon replaces the turkey, between the wordmark and the crest, inside the header, no overflow (" + JSON.stringify({ b: x.b, wR: x.wR, cL: x.cL, hOver: x.hOver, docOver: x.docOver }) + ")");
       ok(x.text === "Merry Christmas" && x.textShown && x.inkBox && x.inkBox.l >= x.b.l && x.inkBox.r <= x.b.r && x.tree >= 28,
@@ -34259,7 +34371,7 @@ const sz = await evalOr(page, () => {
       ok(x2.attr === "christmas" && x2.bg === "#300a11", "FT3 @" + W + " a later visit with no parameter stays Christmas (" + JSON.stringify({ attr: x2.attr, bg: x2.bg }) + ")");
       await go(page, "&theme=default");
       const n = (await read(page)) || {};
-      ok(n.attr === null && n.stored === "default" && !n.xShown && !n.fShown, "FT3 @" + W + " ?theme=default from Christmas is navy, no banner (" + JSON.stringify({ attr: n.attr, stored: n.stored }) + ")");
+      ok(n.attr === null && n.stored === null && !n.xShown && !n.fShown, "FT3 @" + W + " ?theme=default from Christmas is navy, no banner, storage cleared (" + JSON.stringify({ attr: n.attr, stored: n.stored }) + ")");
       await go(page, "&theme=christmas");
       await go(page, "&theme=fall");
       const r = (await read(page)) || {};
@@ -34267,7 +34379,7 @@ const sz = await evalOr(page, () => {
       const r2 = (await read(page)) || {};
       ok(r.attr === "fall" && r.stored === "fall" && r2.attr === "fall" && r2.fShown && !r2.xShown,
         "FT3 @" + W + " ?theme=fall leaves Christmas and is stored, and fall stays on the next visit (" + JSON.stringify({ r: { attr: r.attr, stored: r.stored }, r2: { attr: r2.attr } }) + ")");
-      await go(page, "&theme=christmas");
+      await go(page, "&theme=default");
       ok(errors.length === 0, "FT3 @" + W + " 0 page errors (" + errors.join(" | ") + ")");
       await ctx.close();
     }
@@ -34336,7 +34448,7 @@ const sz = await evalOr(page, () => {
     const wavy = "0,30 30,26 60,34 90,22 120,40 150,30 180,18 220,12";
     for (const W of [390, 1280]) {
       const { ctx, page, errors } = await newTestPage(browser, fullSeed(), { vw: { width: W, height: 844 } });
-      await go(page, "");
+      await go(page, "&theme=christmas");
       const f = (await probe(page, flat)) || {};
       // every star sits ON the line: y is the plot's middle (28/56), x runs left to right from 0
       // to 280/286 of the width, and the sleigh's box keeps its drawn size (it is not stretched)
@@ -34394,7 +34506,7 @@ const sz = await evalOr(page, () => {
       // pixel after that is the shipping matchupWinGraphHtml → wpTrailWrap → CSS. The sleigh's back
       // must land on the last vertex the page itself drew. --shots keeps the plate.
       const { ctx, page, errors } = await newTestPage(browser, fullSeed(), { vw: { width: 390, height: 844 } });
-      await bootPage(page);
+      await go(page, "&theme=christmas");
       await waitOr(page, ".mucard");
       await page.evaluate(() => {
         const G = window.__GFFL__, LG = G.LG, now = Date.now(), t0 = now - 3 * 3600000;
@@ -34436,7 +34548,6 @@ const sz = await evalOr(page, () => {
       const n = (await probe(page, flat)) || {};
       ok(f.same && !f.wrapped && f.n === 0 && n.same && !n.wrapped && n.n === 0,
         "FT4 under fall and navy the win-% line is untouched: no wrapper, no stars, no sleigh (" + JSON.stringify({ fall: { same: f.same, n: f.n }, navy: { same: n.same, n: n.n } }) + ")");
-      await go(page, "&theme=christmas");
       await ctx.close();
     }
   }
