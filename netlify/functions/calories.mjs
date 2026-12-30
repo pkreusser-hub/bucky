@@ -156,7 +156,10 @@ export default async (req) => {
 
   const result = await callGeminiCalories(text);
   if (!result.ok) {
-    return jsonResponse(result.status, { error: result.error }, headers);
+    const errBody = { error: result.error };
+    if (result.upstreamStatus) errBody.upstreamStatus = result.upstreamStatus;
+    if (result.upstreamError) errBody.upstreamError = result.upstreamError;
+    return jsonResponse(result.status, errBody, headers);
   }
 
   const { parsed } = result;
