@@ -121,7 +121,15 @@ async function callGeminiCalories(text) {
   let data = null;
   try { data = await resp.json(); } catch {}
   if (!resp.ok) {
-    return { ok: false, status: 502, error: "The calorie estimator isn't reachable right now" };
+    const upstreamMsg = String(data?.error?.message || "").slice(0, 200);
+    console.error("Gemini calories upstream error:", resp.status, upstreamMsg);
+    return {
+      ok: false,
+      status: 502,
+      error: "The calorie estimator isn't reachable right now",
+      upstreamStatus: resp.status,
+      upstreamError: upstreamMsg || undefined,
+    };
   }
 
   const replyText = extractGeminiText(data);
