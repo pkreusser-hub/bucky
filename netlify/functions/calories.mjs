@@ -99,7 +99,6 @@ async function callGeminiCalories(text) {
       temperature: 0.2,
       maxOutputTokens: 600,
       responseMimeType: "application/json",
-      thinkingConfig: { thinkingBudget: 0 },
     },
   };
 

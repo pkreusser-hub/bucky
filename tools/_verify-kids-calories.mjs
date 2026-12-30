@@ -86,7 +86,7 @@ console.log("— Gemini happy path —");
   ok(g.url === "/v1beta/models/gemini-3.5-flash-lite:generateContent", "calls gemini-3.5-flash-lite generateContent");
   ok(g.headers["x-goog-api-key"] === "fake-gemini-key", "sends GEMINI_API_KEY in x-goog-api-key header");
   ok(g.body.generationConfig.responseMimeType === "application/json", "requests JSON responseMimeType");
-  ok(g.body.generationConfig.thinkingConfig.thinkingBudget === 0, "disables thinking budget for fast response");
+  ok(g.body.generationConfig.thinkingConfig === undefined, "omits thinkingConfig for gemini-3.5-flash-lite compatibility");
   ok(String(g.body.systemInstruction.parts[0].text).includes("STRICT JSON"), "systemInstruction sent");
   ok(g.body.contents[0].parts[0].text === "2 slices cheese pizza and an apple", "user text sent cleanly");
 }
