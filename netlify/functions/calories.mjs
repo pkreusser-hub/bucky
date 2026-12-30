@@ -5,10 +5,10 @@
 // Env vars:
 //   BUCKY_NOTIFY_SECRET  - shared family passphrase (same as farmgpt.mjs / notify.mjs)
 //   GEMINI_API_KEY       - Google AI Studio API key
-//   GEMINI_CALORIES_MODEL - optional model override (default: gemini-2.5-flash)
+//   GEMINI_CALORIES_MODEL - optional model override (default: gemini-3.5-flash-lite)
 //   GEMINI_BASE_URL      - optional base URL override for local/unit tests
 
-const DEFAULT_MODEL = "gemini-2.5-flash";
+const DEFAULT_MODEL = "gemini-3.5-flash-lite";
 
 const ALLOWED_ORIGINS = new Set([
   "https://amenfarms.netlify.app",

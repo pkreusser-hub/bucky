@@ -83,7 +83,7 @@ console.log("— Gemini happy path —");
   ok(Array.isArray(r.json.items) && r.json.items.length === 2, "per-item breakdown has 2 items");
   ok(r.json.items[0].n === "2 slices cheese pizza" && r.json.items[0].c === 570, "first item matches");
   ok(r.json.items[1].n === "apple" && r.json.items[1].c === 95, "second item matches");
-  ok(g.url === "/v1beta/models/gemini-2.5-flash:generateContent", "calls gemini-2.5-flash generateContent");
+  ok(g.url === "/v1beta/models/gemini-3.5-flash-lite:generateContent", "calls gemini-3.5-flash-lite generateContent");
   ok(g.headers["x-goog-api-key"] === "fake-gemini-key", "sends GEMINI_API_KEY in x-goog-api-key header");
   ok(g.body.generationConfig.responseMimeType === "application/json", "requests JSON responseMimeType");
   ok(g.body.generationConfig.thinkingConfig.thinkingBudget === 0, "disables thinking budget for fast response");
