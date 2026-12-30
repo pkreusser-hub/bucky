@@ -8,10 +8,14 @@ looks like it should be shared (the Firebase block, the family password) is dupl
 page on purpose; that is the house convention, not an oversight.
 
 **Pushing to `main` puts it in front of the family immediately.** For **GFFL**, a
-finished change (suite green, bite if there are new checks) is committed and pushed to
-`main` without a second ask — that approval is standing; see the last entry in
-[docs/gffl.md](docs/gffl.md). Everything else still needs preview approval. Pushing a
-branch is free and safe. Never force-push `main`.
+finished change is committed and pushed to `main` without a second ask — that approval is
+standing; see the last entries in [docs/gffl.md](docs/gffl.md). **Ship first, full suite
+after (owner ruling 2026-12-30):** push once the sections covering the change are green
+(`--only <sections>`, plus the robogoat suite if `tools/robogoat/` changed) and the bite
+test is done. Then run the full `_verify-gffl.cjs` battery against what was pushed, and if
+anything fails, fix it forward in a follow-up commit right away. Don't wait to be asked, and
+quote both counts. Everything else still needs preview approval. Pushing a branch is free
+and safe. Never force-push `main`.
 
 ## Where the detail lives
 
@@ -39,7 +43,8 @@ disagree, the lower one wins.**
 ## How work gets verified here
 
 Every feature has a suite: `node tools/_verify-<name>.{cjs,mjs}`. The battery must be green
-before anything is pushed, and the count is quoted in the commit.
+before anything is pushed, and the count is quoted in the commit. (GFFL is the exception:
+targeted sections before the push, the full battery right after. See the top of this file.)
 
 - **Restage a test with its reason written at the check, never bend it.** If a change makes an
   old assertion wrong, say in the file why the old rule no longer holds. Several entries in

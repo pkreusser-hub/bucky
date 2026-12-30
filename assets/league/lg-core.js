@@ -5076,6 +5076,18 @@
     if (!roundKey) return [];
     return (bracket.rounds[roundKey] || []).filter((g) => g.home != null && g.away != null).map((g) => [g.home, g.away]);
   };
+  // A bracket game's own title, for the pairing (either orientation) in a playoff week: the
+  // stored `label` (2026-12-30, the commissioner's "Chicken Bowl" exhibition game), or "" for
+  // every game without one. Pure and synchronous over an already-loaded bracket doc, so a card
+  // renderer can call it per card.
+  LG.bracketGameLabel = function (bracket, week, h, a) {
+    if (!bracket || !bracket.rounds) return "";
+    const sw = (LG.rules || LG.DEFAULT_RULES).seasonWeeks;
+    const roundKey = week === sw + 1 ? "r1" : week === sw + 2 ? "r2" : week === sw + 3 ? "r3" : null;
+    if (!roundKey) return "";
+    const g = (bracket.rounds[roundKey] || []).find((x) => (x.home === h && x.away === a) || (x.home === a && x.away === h));
+    return g && typeof g.label === "string" ? g.label.trim() : "";
+  };
   // Fills in whatever the bracket can resolve from what's ALREADY finalized — one round at a
   // time, so calling this repeatedly (boot, every live update, after every finalizeWeek) is
   // cheap and self-limiting: nothing to fill -> nothing changes -> nothing is written. Sets
@@ -5147,8 +5159,10 @@
             }
             // Toilet Bowl: aggregate W/L across the 3 consolation round-robin games (one per
             // playoff week); fewest wins loses it, tied by worse regular-season standing (later
-            // in b.seeds).
-            const consGames = [...(b.rounds.r1 || []), ...(b.rounds.r2 || []), ...(b.rounds.r3 || [])]
+            // in b.seeds). Only kind "consolation" counts: an exhibition game (a labelled extra
+            // like 2026's Chicken Bowl) never decides it. A bracket carrying noToilet:true
+            // (commissioner ruling, 2026-12-30: "No Toilet Bowl this year") crowns nobody.
+            const consGames = b.noToilet ? [] : [...(b.rounds.r1 || []), ...(b.rounds.r2 || []), ...(b.rounds.r3 || [])]
               .filter((g) => g.kind === "consolation");
             const byWeek = {}; byWeek[sw + 1] = wk1doc; byWeek[sw + 2] = wk2doc; byWeek[sw + 3] = wk3doc;
             const rec = {};

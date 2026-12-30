@@ -3367,13 +3367,17 @@
     // reads the same D.livePts/D.gameDone through the same starter slots), so a card here can
     // never disagree with what the dedicated Matchup page shows for the same game.
     const decided = matchupDecidedFor(h, a);
+    // 2026-12-30 (commissioner): a bracket game with its own title (the Chicken Bowl) names
+    // itself on its card, on a line under the bar. Every other game has no label and renders
+    // exactly as before.
+    const cardLabel = LG.bracketGameLabel(UI._bracket, UI.week, h, a);
     const aStar = decided.winner === "B" ? `<span class="clinchwrap sm" title="Clinched — cannot be caught">${clinchStarHtml()}</span>` : "";
     const hStar = decided.winner === "A" ? `<span class="clinchwrap sm" title="Clinched — cannot be caught">${clinchStarHtml()}</span>` : "";
     return `<button class="mucard muslash ${isMine ? "mine" : ""}" data-mu="${h}-${a}" style="${slashVars}">
       <span class="muteam">${aStar}${logoTd(A)}${teamNameHtml(A, { cls: "muteamname", attrs: nameFitAttrs(A) })}</span>
       <span class="muscore">${LG.fmtPts(liveTotal(a))} — ${LG.fmtPts(liveTotal(h))}</span>
       <span class="muteam right">${teamNameHtml(H, { cls: "muteamname", attrs: nameFitAttrs(H) })}${logoTd(H)}${hStar}</span>
-      ${matchupHeroExtra(h, a)}</button>`;
+      ${matchupHeroExtra(h, a)}${cardLabel ? `<span class="mulabel">${esc(cardLabel)}</span>` : ""}</button>`;
   }
 
   // ----------------  playoff bracket (plan §4.10, S7) ----------------
@@ -3428,6 +3432,13 @@
     const consR1 = bracket.rounds.r1.filter((g) => g.kind === "consolation");
     const consR2 = bracket.rounds.r2.filter((g) => g.kind === "consolation");
     const consR3 = bracket.rounds.r3.filter((g) => g.kind === "consolation");
+    // 2026-12-30 (commissioner): any other game in a round — an exhibition with its own title,
+    // like the Chicken Bowl — renders after that week's consolation under its own name. And a
+    // bracket with noToilet ("No Toilet Bowl this year") calls Week 17's consolation game just
+    // that, instead of "Toilet Bowl".
+    const KNOWN_KINDS = ["playin", "semi", "championship", "third", "consolation"];
+    const extrasHtml = (games) => (games || []).filter((g) => !KNOWN_KINDS.includes(g.kind))
+      .map((g) => `<h2 class="small mut">${esc(g.label || "Exhibition")}</h2>${gameHtml(g)}`).join("");
 
     main().innerHTML = `
       ${champTeam ? `<div class="champbanner">${esc(champTeam.name)} — ${bracket.season} GFFL CHAMPIONS!</div>` : ""}
@@ -3440,20 +3451,23 @@
             ${playIn.map(gameHtml).join("")}
             <h2 class="small mut">Consolation</h2>
             ${consR1.map(gameHtml).join("") || '<p class="mut small">—</p>'}
+            ${extrasHtml(bracket.rounds.r1)}
           </div>
           <div class="bracketcol">
             <h2 class="small mut">Week ${sw + 2} — semifinals</h2>
             ${semis.map(gameHtml).join("")}
             <h2 class="small mut">Consolation</h2>
             ${consR2.map(gameHtml).join("") || '<p class="mut small">—</p>'}
+            ${extrasHtml(bracket.rounds.r2)}
           </div>
           <div class="bracketcol">
             <h2 class="small mut">Week ${sw + 3} — championship</h2>
             ${champG ? gameHtml(champG) : ""}
             <h2 class="small mut">3rd place</h2>
             ${thirdG ? gameHtml(thirdG) : ""}
-            <h2 class="small mut">Toilet Bowl</h2>
+            <h2 class="small mut">${bracket.noToilet ? "Consolation" : "Toilet Bowl"}</h2>
             ${consR3.map(gameHtml).join("") || '<p class="mut small">—</p>'}
+            ${extrasHtml(bracket.rounds.r3)}
           </div>
         </div>
       </div>`;
@@ -4981,6 +4995,10 @@
       }
       await weekPairings(true);
       if (stale()) return;
+      // 2026-12-30: a playoff week's bracket, read for one thing — a titled game's name (the
+      // Chicken Bowl) on the header's week line. Regular weeks never fetch it.
+      UI._muBracket = shown > (LG.rules || LG.DEFAULT_RULES).seasonWeeks ? await LG.loadBracket().catch(() => null) : null;
+      if (stale()) return;
     }
     const d = D();
     if (!browsing) simProjEnsureAndRepaint("matchup"); // 2025 season replay — see startData()
@@ -5091,13 +5109,14 @@
     // wirePlayerCardTaps, for rows the morph genuinely created).
     const weekGames = (UI._muWeekGames && UI._muWeekGames.week === shown) ? UI._muWeekGames.games : [];
     const muSwitchHtml = muSwitchInner(weekGames, UI.matchup, UI._muWeekly);
+    const muGameLabel = LG.bracketGameLabel(UI._muBracket, shown, hId, aId);
     const muHeadInner = `
         <div class="muhrow">
           ${muTeamHead(A, aId, mine, aTot, aProj, aRem, "", aStar, headSub)}
           <div class="muhmid"></div>
           ${muTeamHead(H, hId, mine, hTot, hProj, hRem, " right", hStar, headSub)}
         </div>
-        <div class="mut small mupweek">Week ${shown}${browsing ? (weeklyRow ? " · final" : (shown > UI.week ? " · upcoming" : "")) : " · live"}</div>
+        <div class="mut small mupweek">Week ${shown}${muGameLabel ? ` · ${esc(muGameLabel)}` : ""}${browsing ? (weeklyRow ? " · final" : (shown > UI.week ? " · upcoming" : "")) : " · live"}</div>
         ${wideBar}
         <div class="rowline"><span id="healthChip" class="health" hidden></span></div>`;
     const playLine = browsing

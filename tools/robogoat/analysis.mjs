@@ -516,6 +516,8 @@ export const ROUND_NAMES = { r1: "Play-in", r2: "Semifinals", r3: "Finals" };
 /** A bracket game's label: "Play-in", "Semifinal 1", "Championship", "Third place", "Consolation". */
 export function gameLabel(g) {
   if (!g || !g.kind) return "";
+  // 2026-12-30: a game GFFL stores with its own title (the commissioner's Chicken Bowl) uses it.
+  if (typeof g.label === "string" && g.label.trim()) return g.label.trim();
   if (g.kind === "semi") return "Semifinal" + (/\d+$/.test(g.id || "") ? " " + /\d+$/.exec(g.id)[0] : "");
   return { playin: "Play-in", championship: "Championship", third: "Third place", consolation: "Consolation" }[g.kind] || g.kind;
 }
@@ -561,8 +563,9 @@ export function resolveBracket(bracket, weekly, sw) {
     if (third && third.winner != null) b.thirdPlace = third.winner;
     // Toilet Bowl: fewest consolation wins across the three weeks, a tie going to the team seeded
     // lower (later in b.seeds) — LG.advanceBracket's rule, crowned when the championship is.
+    // A bracket with noToilet (commissioner, 2026-12-30: "No Toilet Bowl this year") crowns nobody.
     const rec = {};
-    for (const g of all().filter((x) => x.kind === "consolation" && x.winner != null)) {
+    for (const g of b.noToilet ? [] : all().filter((x) => x.kind === "consolation" && x.winner != null)) {
       const loser = g.winner === g.home ? g.away : g.home;
       (rec[g.winner] ||= { w: 0, l: 0 }).w++; (rec[loser] ||= { w: 0, l: 0 }).l++;
     }
@@ -631,5 +634,6 @@ export function bracketSnapshot(b, sw, records) {
       }),
     })),
     champion: b.champion ?? null, thirdPlace: b.thirdPlace ?? null, toilet: b.toilet ?? null,
+    ...(b.noToilet ? { noToilet: true } : {}),
   };
 }

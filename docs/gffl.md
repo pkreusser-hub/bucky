@@ -11855,3 +11855,36 @@ restored from a copy, `playoffs.css` removed): **1079/1142**. All 1077 pre-exist
 63 new checks fail. Two new checks pass on HEAD by design: a negative check (a regular page carries
 no playoff CSS), and the announce check, because `announce.mjs` is unchanged and already accepted
 "(Week 15 preview)".
+
+## 2026-12-30: Week 17 re-pair, the Chicken Bowl, no Toilet Bowl (commissioner ruling)
+
+The commissioner re-paired championship weekend. The Championship (3 at 11) and Third place
+(9 at 2) are unchanged. The consolation is now Laws Rule (5) at Chula Vista (4). A fourth game,
+Battle Kreussers (1) at The GOAT Kids (12), is the **Chicken Bowl**, played for fun. There is no
+Toilet Bowl this year.
+
+- **Bracket data:** `bracket_2026` gets `noToilet: true`, and `rounds.r3` gets an extra game of
+  kind `exhibition` with a `label`. Written by a scratch script: backup, then a masked PATCH of
+  `rounds.r3,noToilet` with an updateTime precondition, then a canonical re-read. `gamesForWeek`
+  already scores any r3 game with both slots set, so live scoring and finalizing need no change.
+- **`LG.advanceBracket`** skips the Toilet Bowl when `b.noToilet`. Otherwise the re-pair would
+  have put 1 into the Toilet Bowl.
+- **`LG.bracketGameLabel(bracket, week, h, a)`** returns a playoff game's stored label in
+  either orientation. `matchupCard` shows it as `.mulabel`, and the matchup page puts it in the
+  week line. `renderBracket` lists games of any other kind under their label, and the Week 17
+  heading reads "Consolation" when `noToilet` is set.
+- **RoboGoat kit:** `analysis.mjs` prefers `g.label`, honours `noToilet`, and snapshots it.
+  `build.mjs` puts labelled extras in the lower row of the bracket panel. Existing pages rebuild
+  unchanged.
+- The two `ART` paths in `_verify-gffl.cjs` now honour `BUCKY_ART_DIR`, so the suite runs where
+  `/opt/cursor` is not writable.
+
+**VERIFY:** the new block O2c has 10 checks: labels, 4 cards with one label, bracket headings,
+the matchup week line, noToilet resolution, no toilet banner, and 0 page errors. **Bite** (HEAD's
+app files restored from a copy): `--only O` gives 69 pass and 6 fail, every failure in O2c.
+
+**Standing rule (owner, 2026-12-30): ship first, full suite after.** GFFL changes go live once
+the sections covering them pass (`--only ...`, plus robogoat if the kit changed) and the bite
+test is done. The full `_verify-gffl.cjs` battery runs right after the push, against what was
+pushed. Any failure is fixed forward in a follow-up commit without asking. This replaces "full
+suite green before push" for GFFL only.

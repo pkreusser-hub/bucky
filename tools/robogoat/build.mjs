@@ -315,17 +315,22 @@ export function buildIssue(dir) {
         `<span class="bkn">${seedOf(t) ? `<span class="sd">#${seedOf(t)}</span> · ` : ""}${esc(tm(t).owner)} · <span class="nw">${REC[t]}</span></span><span class="bks">${pts == null ? "" : f1(pts)}</span></div>`;
     };
     const card = (g) => `<div class="bkg"><span class="bkl">${esc(g.label || g.kind)}</span>${brow(g.away, g.awayPts, g, g.awayLabel)}${brow(g.home, g.homePts, g, g.homeLabel)}</div>`;
-    const title = (g) => g.kind !== "consolation";
+    // The title column holds the playoff games proper; consolation games and any titled extra (the
+    // 2026 Chicken Bowl, kind "exhibition") sit in the row under it.
+    const TITLE_KINDS = ["playin", "semi", "championship", "third"];
+    const title = (g) => g.kind === "consolation" ? false : TITLE_KINDS.includes(g.kind) || !g.label;
     const byeSeeds = (B.seeds || []).slice(0, B.byes || 0);
     const cols = B.rounds.map((r, i) => `<div><h4 class="bkh">Week ${r.week} · ${esc(r.name)}</h4>${r.games.filter(title).map(card).join("")}` +
       (i === 0 && byeSeeds.length ? `<div class="bkg"><span class="bkl">Byes</span>${byeSeeds.map((s) => brow(s.team, null, null)).join("")}</div>` : "") + "</div>").join("");
     const cons = B.rounds.map((r) => `<div><h4 class="bkh">Week ${r.week}</h4>${r.games.filter((g) => !title(g)).map(card).join("")}</div>`).join("");
+    const extras = [...new Set(B.rounds.flatMap((r) => r.games.filter((g) => !title(g) && g.kind !== "consolation").map((g) => g.label)))];
+    const extraHead = extras.length ? `Consolation and the ${extras.join(" and the ")}` : "Consolation";
     const who = (t) => `${esc(tm(t).short)} <span class="nw">(${tm(t).owner})</span>`;
     const titles = [[B.champion, "Champion"], [B.thirdPlace, "Third place"], [B.toilet, "Toilet Bowl"]].filter(([t]) => t != null)
       .map(([t, l]) => `<p class="bkt"><b>${l}</b>${who(t)}</p>`).join("");
     return `<section class="panel bracket"><span class="kick">Playoffs</span><h3>The bracket</h3>` +
-      `<p class="dek">Seeded by the final regular-season standings. The top ${B.byes} skip Week ${B.seasonWeeks + 1}; the other three play for the Toilet Bowl.</p>` +
-      `<div class="bk">${cols}</div>${titles}<h4 class="bkh" style="margin-top:16px">Consolation</h4><div class="bk">${cons}</div>` +
+      `<p class="dek">Seeded by the final regular-season standings. The top ${B.byes} skip Week ${B.seasonWeeks + 1}; the other three ${B.noToilet ? "play consolation games" : "play for the Toilet Bowl"}.</p>` +
+      `<div class="bk">${cols}</div>${titles}<h4 class="bkh" style="margin-top:16px">${esc(extraHead)}</h4><div class="bk">${cons}</div>` +
       `<p class="src">Pairings from GFFL’s bracket; scores are GFFL’s final totals.</p></section>`;
   }
 

@@ -6302,6 +6302,112 @@ async function openDetails(page, id) {
     await ctx.close();
   }
 
+  // O2c (2026-12-30, commissioner ruling): Week 17 re-paired by hand. Perry kept the championship
+  // and 3rd-place games, moved the consolation game to a different pair, added a fourth game with
+  // its own title (kind "exhibition", label "Chicken Bowl"), and ruled "No Toilet Bowl this year"
+  // (bracket.noToilet). The production change is a masked PATCH on bracket_2026; this replays the
+  // same shape on the 7-team fixture: after week 16, r3 = champ 5v1, third 3v7, consolation 8v6;
+  // the edit makes the consolation 2v8 and adds the Chicken Bowl 4 (the idle play-in loser) v 6.
+  {
+    const { ctx, page, errors } = await newTestPage(browser, seedFor7Playoffs());
+    await bootPage(page);
+    await page.waitForSelector(".mucard", { timeout: 9000 });
+    const setClock = (wk) => page.evaluate((wk) => {
+      const LG = window.__GFFL__.LG;
+      const start = new Date(LG.SEASON_START + "T05:00:00-05:00").getTime();
+      LG.nowOverride = start + (wk - 1) * 7 * 24 * 3600 * 1000 + 3600000;
+      window.__GFFL__.UI.week = LG.currentWeek();
+    }, wk);
+    await setClock(15);
+    await page.evaluate(() => window.__GFFL__.UI.maybeAdvanceLeague());
+    await page.evaluate(() => window.__GFFL__.LG.db.set(window.__GFFL__.LG.weeklyId(2026, 15), {
+      kind: "weekly", week: 15, matchups: [
+        { home: 4, away: 3, homePts: 80, awayPts: 95 }, { home: 2, away: 8, homePts: 60, awayPts: 70 },
+      ], awards: {}, power: [], accuracy: null, finalizedAt: 2000 }));
+    await page.evaluate(() => window.__GFFL__.LG.advanceBracket());
+    await page.evaluate(() => window.__GFFL__.LG.db.set(window.__GFFL__.LG.weeklyId(2026, 16), {
+      kind: "weekly", week: 16, matchups: [
+        { home: 5, away: 3, homePts: 110, awayPts: 90 }, { home: 7, away: 1, homePts: 85, awayPts: 100 },
+        { home: 6, away: 2, homePts: 75, awayPts: 60 },
+      ], awards: {}, power: [], accuracy: null, finalizedAt: 3000 }));
+    await page.evaluate(() => window.__GFFL__.LG.advanceBracket());
+    // The commissioner's edit, as the production PATCH writes it: r3 replaced whole, noToilet set.
+    await page.evaluate(async () => {
+      const LG = window.__GFFL__.LG;
+      const b = await LG.loadBracket();
+      const r3 = b.rounds.r3.map((g) => g.kind === "consolation" ? { id: g.id, kind: "consolation", week: 17, home: 8, away: 2 } : g);
+      r3.push({ id: "chicken", kind: "exhibition", label: "Chicken Bowl", week: 17, home: 4, away: 6 });
+      await LG.db.set(LG.bracketId(2026), { ...b, rounds: { ...b.rounds, r3 }, noToilet: true });
+    });
+    const gfw17 = await page.evaluate(() => window.__GFFL__.LG.gamesForWeek(17));
+    ok(JSON.stringify(gfw17) === JSON.stringify([[5, 1], [3, 7], [8, 2], [4, 6]]),
+      "O2c: week 17 plays the four stored games — championship, 3rd place, the re-paired consolation, the Chicken Bowl (" + JSON.stringify(gfw17) + ")");
+    const lbl = await page.evaluate(async () => {
+      const LG = window.__GFFL__.LG, b = await LG.loadBracket();
+      if (typeof LG.bracketGameLabel !== "function") return ["no LG.bracketGameLabel"];
+      return [LG.bracketGameLabel(b, 17, 4, 6), LG.bracketGameLabel(b, 17, 6, 4), LG.bracketGameLabel(b, 17, 5, 1), LG.bracketGameLabel(b, 16, 4, 6)];
+    });
+    ok(JSON.stringify(lbl) === JSON.stringify(["Chicken Bowl", "Chicken Bowl", "", ""]),
+      "O2c: bracketGameLabel names the Chicken Bowl in either orientation, nothing for the untitled championship or another week (" + JSON.stringify(lbl) + ")");
+
+    // League home, week 17: four cards, exactly one carrying a title, and it is the 4-v-6 card.
+    await setClock(17);
+    await page.evaluate(() => window.__GFFL__.UI.renderLeague());
+    await page.waitForSelector(".mucard", { timeout: 5000 });
+    const cards17 = await page.$$eval(".mucard", (els) => els.map((e) => {
+      const l = e.querySelector(".mulabel");
+      return { mu: e.dataset.mu, label: l ? l.textContent.trim() : null, shown: !!l && l.offsetParent !== null && l.getBoundingClientRect().height > 0 };
+    }));
+    ok(cards17.length === 4, "O2c: week 17's league home shows four matchup cards (" + JSON.stringify(cards17) + ")");
+    const titled = cards17.filter((c) => c.label != null);
+    ok(titled.length === 1 && titled[0].mu === "4-6" && titled[0].label === "Chicken Bowl" && titled[0].shown,
+      "O2c: only the Chicken Bowl card carries a title, and it is laid out on screen (" + JSON.stringify(titled) + ")");
+
+    // The bracket page: Week 17's consolation game is headed "Consolation" (no Toilet Bowl), the
+    // Chicken Bowl sits under its own heading as a tappable game, and no toilet banner exists.
+    await page.evaluate(() => window.__GFFL__.UI.openBracket());
+    await page.waitForSelector(".bracketrounds", { timeout: 5000 });
+    const bk = await page.evaluate(() => {
+      const col = [...document.querySelectorAll(".bracketcol")][2];
+      return { heads: [...col.querySelectorAll("h2")].map((h) => h.textContent.trim()), mus: [...col.querySelectorAll(".bgame[data-mu]")].map((b) => b.dataset.mu) };
+    });
+    ok(JSON.stringify(bk.heads) === JSON.stringify(["Week 17 — championship", "3rd place", "Consolation", "Chicken Bowl"]) && bk.mus.includes("4-6") && bk.mus.includes("8-2"),
+      "O2c: the bracket's week-17 column reads championship, 3rd place, Consolation, Chicken Bowl — no Toilet Bowl heading (" + JSON.stringify(bk) + ")");
+
+    // Tapping the Chicken Bowl on the bracket opens its matchup page, whose week line names it;
+    // the championship's matchup page carries no title.
+    // A bracket page without the Chicken Bowl tile has nothing to tap: that is a failure of this
+    // check, not a crash of the suite (so the toilet checks below still run).
+    let wkLine = null;
+    if (await page.$('.bgame[data-mu="4-6"]')) {
+      await clickIn(page, '.bgame[data-mu="4-6"]');
+      await page.waitForSelector(".mupweek", { timeout: 9000 });
+      wkLine = await text(page, ".mupweek");
+    }
+    ok(/Week 17 · Chicken Bowl/.test(wkLine || ""), "O2c: the Chicken Bowl's matchup page, opened from its bracket tile, reads 'Week 17 · Chicken Bowl' (" + wkLine + ")");
+    await page.evaluate(() => { window.__GFFL__.UI.matchup = [5, 1]; window.__GFFL__.UI.go("matchup"); });
+    await page.waitForFunction(() => { const m = document.querySelector(".mupweek"); return m && /Week 17/.test(m.textContent) && !document.querySelector('[data-mu="4-6"].bgame'); }, { timeout: 9000 });
+    const wkLine2 = await text(page, ".mupweek");
+    ok(!/Chicken/.test(wkLine2), "O2c: the championship's matchup page carries no title (" + wkLine2 + ")");
+
+    // Week 17 final: team2 loses the consolation game and ends 0-2 — the old rule's Toilet Bowl
+    // loser — but noToilet crowns nobody, and the champion and 3rd place resolve as always.
+    await page.evaluate(() => window.__GFFL__.LG.db.set(window.__GFFL__.LG.weeklyId(2026, 17), {
+      kind: "weekly", week: 17, matchups: [
+        { home: 5, away: 1, homePts: 95, awayPts: 140 }, { home: 3, away: 7, homePts: 90, awayPts: 80 },
+        { home: 8, away: 2, homePts: 70, awayPts: 50 }, { home: 4, away: 6, homePts: 66, awayPts: 77 },
+      ], awards: {}, power: [], accuracy: null, finalizedAt: 4000 }));
+    const advC = await page.evaluate(() => window.__GFFL__.LG.advanceBracket());
+    ok(advC.champion === 1 && advC.thirdPlace === 3 && advC.toilet == null,
+      "O2c: with noToilet the champion (team1) and 3rd place (team3) are crowned and the Toilet Bowl is not, though team2 went 0-2 (" + JSON.stringify({ c: advC.champion, t: advC.thirdPlace, toilet: advC.toilet }) + ")");
+    await page.evaluate(() => window.__GFFL__.UI.openBracket());
+    await page.waitForSelector(".champbanner", { timeout: 5000 });
+    ok(!(await page.$(".toiletbanner")), "O2c: the bracket page shows the champion banner and no Toilet Bowl banner");
+    ok(errors.length === 0, "O2c: 0 page errors through the re-paired week 17");
+    if (SHOTS) { await page.screenshot({ path: path.join(ROOT, "shots", "gffl_bracket_chicken_390.png"), fullPage: true }); console.log("  📸 shots/gffl_bracket_chicken_390.png"); }
+    await ctx.close();
+  }
+
   // O3: the commissioner's "Build bracket" button — a fresh context, past the regular season,
   // no bracket yet (the auto-chain hasn't run because this context's own boot() happened at
   // the real, pre-season "now" and nothing has touched maybeAdvanceLeague since). Also proves
@@ -26444,7 +26550,7 @@ async function openDetails(page, id) {
         };
       }, kind);
 
-      const ART = "/opt/cursor/artifacts";
+      const ART = process.env.BUCKY_ART_DIR || "/opt/cursor/artifacts";
       fs.mkdirSync(ART, { recursive: true });
       const shots = [];
       for (const kind of ["thu", "sun", "mon"]) {
@@ -26759,7 +26865,7 @@ async function openDetails(page, id) {
       ok(twoSpan.firstX != null && twoSpan.firstX < 20 && twoSpan.lastX === 220,
         "…the line starts at Thursday kickoff and ends at now (" + JSON.stringify({ firstX: twoSpan.firstX, lastX: twoSpan.lastX }) + ")");
 
-      const ART = "/opt/cursor/artifacts";
+      const ART = process.env.BUCKY_ART_DIR || "/opt/cursor/artifacts";
       try { fs.mkdirSync(ART, { recursive: true }); } catch (e) { /* already there */ }
       const card = await page.$("#muWp");
       if (card) {
