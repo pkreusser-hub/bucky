@@ -11,7 +11,8 @@ page on purpose; that is the house convention, not an oversight.
 finished change is committed and pushed to `main` without a second ask — that approval is
 standing; see the last entries in [docs/gffl.md](docs/gffl.md). **Ship first, full suite
 after (owner ruling 2026-12-30):** push once the sections covering the change are green
-(`--only <sections>`, plus the robogoat suite if `tools/robogoat/` changed) and the bite
+(`--only <sections>`, always with `AVG` if any `lg-*.js` changed, plus the robogoat suite if
+`tools/robogoat/` changed) and the bite
 test is done. Then run the full `_verify-gffl.cjs` battery against what was pushed, and if
 anything fails, fix it forward in a follow-up commit right away. Don't wait to be asked, and
 quote both counts. Everything else still needs preview approval. Pushing a branch is free

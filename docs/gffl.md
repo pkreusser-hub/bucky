@@ -11888,3 +11888,12 @@ the sections covering them pass (`--only ...`, plus robogoat if the kit changed)
 test is done. The full `_verify-gffl.cjs` battery runs right after the push, against what was
 pushed. Any failure is fixed forward in a follow-up commit without asking. This replaces "full
 suite green before push" for GFFL only.
+
+**Follow-up (same day): the first ship-first run caught a missed cache bump.** The full battery,
+run after the push, went 4541/4544. AVG failed twice because lg-core.js and lg-ui.js changed
+under the old `?v=20261127d`, so phones holding the immutable cached copies would have kept the
+old code. Fixed forward: bumped to `20261230a` in all four places and recorded the hashes. The
+third failure, TF "reopening the card does not move a stored vertex" (216.4 vs 216.3), is
+timing jitter on a repaint path this change doesn't touch; `--only AVG,TF,O` passed 155/155
+twice. Lesson, now in CLAUDE.md: a targeted pre-push run always includes `AVG` when any
+`lg-*.js` changed.
