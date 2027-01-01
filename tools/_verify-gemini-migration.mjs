@@ -261,10 +261,11 @@ console.log("\n— 1. Default Story Time seats (Gemini recommended mix) —");
 }
 
 {
-  const r = await post({ mode: "kidart", messages: [{ role: "user", content: "Draw a duck" }] });
+  const r = await post({ mode: "kidart", scene: "A friendly yellow duck splashing in a puddle", messages: [{ role: "user", content: "Draw a duck" }] });
   const g = lastGem();
-  ok(r.status === 200 && g.model === "gemini-helium" && g.body.generationConfig?.thinkingConfig?.thinkingLevel === "minimal",
-    "kidart SVG routes to gemini-helium at minimal");
+  const d = JSON.parse(r.text);
+  ok(r.status === 200 && d.source === "gemini" && g.model === "gemini-nano-banana-3",
+    "kidart defaults to Nano Banana (gemini-nano-banana-3) image instead of SVG");
 }
 
 console.log("\n— 2. Other FarmGPT modes (Research, GFFL, Calories) —");

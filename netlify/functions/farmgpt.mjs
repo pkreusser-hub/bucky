@@ -1901,8 +1901,9 @@ Rules for the drawing:
 // Gemini image generation (opt-in experiment): real illustrations instead of drawn SVG.
 // KID_ART_PROVIDER=gemini + GEMINI_API_KEY turns it on; anything else keeps the free SVG path.
 // Costs roughly 4 cents per image, so it stays off unless the family asks for it.
-const KID_ART_PROVIDER = (process.env.KID_ART_PROVIDER || "svg").toLowerCase();
+const KID_ART_PROVIDER = (process.env.KID_ART_PROVIDER || "gemini").toLowerCase();
 const GEMINI_IMAGE_MODEL = process.env.GEMINI_IMAGE_MODEL || "gemini-nano-banana-3";
+const GEMINI_IMAGE_FALLBACK = "gemini-3.1-flash-lite-image";
 const KID_ART_IMAGE_PROMPT = `A single illustration for a children's picture book, for a
 six-year-old. Bright, warm, cheerful, hand-painted storybook style with bold simple shapes and
 soft rounded edges. Friendly and completely non-scary: happy faces, gentle light, cozy mood.
@@ -2037,33 +2038,41 @@ async function generateStoryArt(body) {
   }
   parts.push({ text: artPrompt });
 
-  try {
-    const r = await fetch(`${base}/v1beta/models/${encodeURIComponent(GEMINI_IMAGE_MODEL)}:generateContent`, {
-      method: "POST",
-      headers: { "x-goog-api-key": key, "content-type": "application/json" },
-      body: JSON.stringify({
-        contents: [{ role: "user", parts }],
-        safetySettings: STRICT_IMAGE_SAFETY,
-        generationConfig: {
-          responseModalities: ["IMAGE"],
-          imageConfig: { aspectRatio: kind === "portrait" ? "1:1" : "16:9" },
-        },
-      }),
-    });
-    if (!r.ok) return { ok: false, skipped: true };
-    const j = await r.json();
-    const outParts = (j.candidates && j.candidates[0] && j.candidates[0].content && j.candidates[0].content.parts) || [];
-    for (const p of outParts) {
-      const d = p.inlineData || p.inline_data;
-      if (d && d.data) {
-        await logUsage("kidimage", 0, 0, 0, 0, GEMINI_IMAGE_MODEL);
-        return { ok: true, kind, subject, mime: d.mimeType || d.mime_type || "image/png", data: d.data };
+  const tryImageModel = async (imgModel) => {
+    try {
+      const r = await fetch(`${base}/v1beta/models/${encodeURIComponent(imgModel)}:generateContent`, {
+        method: "POST",
+        headers: { "x-goog-api-key": key, "content-type": "application/json" },
+        body: JSON.stringify({
+          contents: [{ role: "user", parts }],
+          safetySettings: STRICT_IMAGE_SAFETY,
+          generationConfig: {
+            responseModalities: ["IMAGE"],
+            imageConfig: { aspectRatio: kind === "portrait" ? "1:1" : "16:9" },
+          },
+        }),
+      });
+      if (!r.ok) return { ok: false, reason: `http_${r.status}` };
+      const j = await r.json();
+      const outParts = (j.candidates && j.candidates[0] && j.candidates[0].content && j.candidates[0].content.parts) || [];
+      for (const p of outParts) {
+        const d = p.inlineData || p.inline_data;
+        if (d && d.data) {
+          await logUsage("kidimage", 0, 0, 0, 0, imgModel);
+          return { ok: true, kind, subject, model: imgModel, mime: d.mimeType || d.mime_type || "image/png", data: d.data };
+        }
       }
+      return { ok: false, reason: "no_image_part" };
+    } catch {
+      return { ok: false, reason: "fetch_error" };
     }
-    return { ok: false, skipped: true };
-  } catch {
-    return { ok: false, skipped: true };
+  };
+
+  let out = await tryImageModel(GEMINI_IMAGE_MODEL);
+  if (!out.ok && GEMINI_IMAGE_MODEL !== GEMINI_IMAGE_FALLBACK) {
+    out = await tryImageModel(GEMINI_IMAGE_FALLBACK);
   }
+  return out.ok ? out : { ok: false, skipped: true, reason: out.reason };
 }
 
 // Scanned-module transcription: photocopied module PDFs have no text layer, so the page

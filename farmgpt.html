@@ -3589,7 +3589,7 @@ if (window.self !== window.top) document.documentElement.classList.add("embedded
           firstTokenSent = true;
           try { opts.onFirstToken(); } catch {}
         }
-      }, { illustrate: shouldIllustrate(), newChapter, endChapter, endChapterSoft,
+      }, { illustrate: false, newChapter, endChapter, endChapterSoft,
            pov: storyPovFor(story),   // "second" | "third" — the server's POV line keys off it
            // Ledger stories carry their memory in its own field (a 30KB ledger stuffed into a
            // message would be sliced mid-JSON by the server's per-message cap). Trimmed to fit
@@ -3635,7 +3635,8 @@ if (window.self !== window.top) document.documentElement.classList.add("embedded
       if (p.chapterEnd) scrollStory();             // bring the "next chapter / shelve" prompt into view
       maybeSummarize();                            // background: legacy stories fold scenes into the memory note
       if (keeperFor) runKeeper(keeperFor.s, keeperFor.idx);   // background: ledger stories file the diff
-      if (newChapter && p.text) {
+      const wantAutoArt = illustSetting() !== "off" && (newChapter || shouldIllustrate());
+      if (wantAutoArt && p.text) {
         const savedMsg = story.messages[story.messages.length - 1];
         maybePaintChapterOpener(story, savedMsg, p.text, p.title, el);
       }
@@ -4236,7 +4237,7 @@ if (window.self !== window.top) document.documentElement.classList.add("embedded
         const p = parseChapter(m.content);
         if (beatOpensChapter(s.messages, i)) { chapterNo++; addChapterDivider(chapterNo, p.title); }
         if (m.artImg) addStoryBannerEl(m.artImg);
-        addArtEl(p.art);              // legacy SVG art — above the scene text
+        else addArtEl(p.art);              // legacy SVG art (older saved stories only)
         addChapterEl(p.text);
         if (p.recap) s.recap = p.recap;   // recover the running memory from the latest scene
         lastParsed = p;
