@@ -6233,7 +6233,10 @@ if (window.self !== window.top) document.documentElement.classList.add("embedded
   // Test hook: headless suites unzip and inspect the built docx.
   window.__TEACHER__ = { get docx() { return tLastDocx; }, get name() { return tLastName; }, build: buildTeacherDocx, buildPdf: () => tLastResult ? buildTeacherPdf(tLastResult, tLastClass) : null };
 
-  $("cardStory").addEventListener("click", () => { renderBookshelf(); show("storySetup"); });
+  $("cardStory").addEventListener("click", () => {
+    try { (window.top || window).location.href = "storytime.html"; }
+    catch { location.href = "storytime.html"; }
+  });
   $("cardResearch").addEventListener("click", () => {
     researchMsgs = loadResearch();
     renderResearch();

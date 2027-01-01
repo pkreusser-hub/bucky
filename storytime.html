@@ -1,0 +1,1806 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="paper">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<meta name="theme-color" id="metaTheme" content="#faf6ee" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="default" />
+<meta name="apple-mobile-web-app-title" content="Story Time" />
+<title>Story Time</title>
+<link rel="manifest" href="storytime.webmanifest" />
+<link rel="icon" href="icons/storytime-192.png" />
+<link rel="apple-touch-icon" href="icons/storytime-apple-touch.png" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Source+Sans+3:wght@400;600;700;800&display=swap" />
+<script src="https://cdn.jsdelivr.net/npm/dompurify@3.1.5/dist/purify.min.js"></script>
+<style>
+  :root, html[data-theme="paper"] {
+    --bg: #faf6ee;
+    --surface: #ffffff;
+    --surface-2: #f2ece0;
+    --ink: #1e1b16;
+    --prose: #221f1a;
+    --muted: #6e6556;
+    --accent: #274472;
+    --accent-soft: #e9eff8;
+    --gold: #9a6d1f;
+    --danger: #b8333a;
+    --line: #e5dccb;
+    --shadow: 0 2px 10px rgba(30, 27, 22, 0.06);
+    --story-size: 18px;
+  }
+  html[data-theme="sepia"] {
+    --bg: #f1e6d2;
+    --surface: #f8f0e1;
+    --surface-2: #e7d9bf;
+    --ink: #2b2116;
+    --prose: #2e2317;
+    --muted: #73604a;
+    --accent: #6b4423;
+    --accent-soft: #e8dac4;
+    --gold: #8c5a18;
+    --danger: #a63434;
+    --line: #d9c8ab;
+    --shadow: 0 2px 10px rgba(43, 33, 22, 0.08);
+  }
+  html[data-theme="dark"] {
+    --bg: #13161f;
+    --surface: #1b202d;
+    --surface-2: #242a3a;
+    --ink: #ece6d9;
+    --prose: #e4ded0;
+    --muted: #98a0b3;
+    --accent: #7da6e8;
+    --accent-soft: #232d42;
+    --gold: #e0b35c;
+    --danger: #e26b72;
+    --line: #2a3142;
+    --shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+  }
+
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; padding: 0; height: 100%; height: 100dvh;
+    overflow: hidden; overscroll-behavior: none;
+    background: var(--bg); color: var(--ink);
+    font-family: "Source Sans 3", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  body { display: flex; flex-direction: column; }
+
+  /* ---------- Top Bar (ultra-slim for max reading space) ---------- */
+  header {
+    flex: 0 0 auto;
+    padding: calc(env(safe-area-inset-top) + 6px) 14px 6px;
+    background: var(--bg);
+    border-bottom: 1px solid var(--line);
+    display: flex; align-items: center; gap: 10px;
+    z-index: 30;
+  }
+  .brand {
+    display: flex; align-items: center; gap: 8px; text-decoration: none; color: var(--ink);
+    cursor: pointer; background: none; border: 0; padding: 2px 0; font: inherit;
+  }
+  .brand img { width: 28px; height: 28px; border-radius: 7px; object-fit: cover; }
+  .brand h1 {
+    margin: 0; font-family: Fraunces, Georgia, serif; font-size: 19px; font-weight: 700;
+    letter-spacing: 0.1px; line-height: 1.1;
+  }
+  #barTitle {
+    flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    font-family: Fraunces, Georgia, serif; font-size: 16px; font-weight: 600; color: var(--ink);
+  }
+  .hdrBtn {
+    background: var(--surface); border: 1px solid var(--line); color: var(--ink);
+    font-family: inherit; font-weight: 700; font-size: 13px;
+    padding: 5px 11px; border-radius: 999px; cursor: pointer;
+    display: inline-flex; align-items: center; gap: 5px; text-decoration: none;
+    flex: 0 0 auto;
+  }
+  .hdrBtn:hover { border-color: var(--accent); }
+  .hdrBtn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  html[data-theme="dark"] .hdrBtn.primary { color: #0f1420; }
+  .hdrBtn.ghost { background: transparent; border-color: transparent; color: var(--muted); padding: 5px 8px; }
+  .hdrBtn.ghost:hover { color: var(--ink); }
+
+  /* ---------- Views ---------- */
+  main { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
+  .view { display: none; flex: 1; min-height: 0; flex-direction: column; overflow: hidden; }
+  .view.on { display: flex; }
+
+  .scrollWrap {
+    flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden;
+    -webkit-overflow-scrolling: touch; overscroll-behavior: contain;
+    padding: 16px 16px calc(env(safe-area-inset-bottom) + 28px);
+  }
+  .container { max-width: 820px; width: 100%; margin: 0 auto; }
+
+  /* ---------- Bookshelf Home ---------- */
+  .heroContinue {
+    background: var(--surface); border: 1px solid var(--line); border-radius: 18px;
+    box-shadow: var(--shadow); overflow: hidden; margin-bottom: 20px;
+    display: grid; grid-template-columns: 1fr; cursor: pointer;
+    transition: transform .12s ease;
+  }
+  .heroContinue:active { transform: scale(0.99); }
+  @media (min-width: 640px) {
+    .heroContinue { grid-template-columns: 280px 1fr; }
+  }
+  .heroCover {
+    aspect-ratio: 16 / 9; background: linear-gradient(135deg, #24385c, #3d5a80);
+    display: flex; align-items: center; justify-content: center; font-size: 52px;
+    position: relative; overflow: hidden;
+  }
+  @media (min-width: 640px) { .heroCover { aspect-ratio: auto; min-height: 175px; } }
+  .heroCover img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .heroBody { padding: 16px 18px; display: flex; flex-direction: column; justify-content: center; gap: 6px; }
+  .heroEyebrow { font-size: 11.5px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.7px; color: var(--gold); }
+  .heroTitle { font-family: Fraunces, Georgia, serif; font-size: 22px; font-weight: 700; margin: 0; line-height: 1.2; }
+  .heroMeta { font-size: 13.5px; color: var(--muted); }
+  .heroCta {
+    margin-top: 8px; align-self: flex-start;
+    background: var(--accent); color: #fff; border: 0; border-radius: 11px;
+    padding: 9px 16px; font: inherit; font-weight: 800; font-size: 14px; cursor: pointer;
+  }
+  html[data-theme="dark"] .heroCta { color: #0f1420; }
+
+  .sectionRow {
+    display: flex; align-items: baseline; justify-content: space-between;
+    margin: 4px 0 12px;
+  }
+  .sectionRow h2 {
+    margin: 0; font-family: Fraunces, Georgia, serif; font-size: 18px; font-weight: 700;
+  }
+  .sectionRow .sub { font-size: 13px; color: var(--muted); }
+
+  .shelfGrid {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(156px, 1fr)); gap: 14px;
+  }
+  @media (min-width: 640px) {
+    .shelfGrid { grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 16px; }
+  }
+  .bookCard {
+    background: var(--surface); border: 1px solid var(--line); border-radius: 15px;
+    box-shadow: var(--shadow); overflow: hidden; cursor: pointer;
+    display: flex; flex-direction: column; position: relative;
+    transition: transform .12s ease, border-color .15s ease;
+  }
+  .bookCard:hover { border-color: var(--accent); transform: translateY(-2px); }
+  .bookCover {
+    aspect-ratio: 4 / 3; background: linear-gradient(135deg, #2b3f63, #526c94);
+    display: flex; align-items: center; justify-content: center; font-size: 40px;
+    overflow: hidden; position: relative;
+  }
+  .bookCover img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .bookCover .chBadge {
+    position: absolute; bottom: 7px; left: 7px;
+    background: rgba(15, 20, 32, 0.78); color: #fff;
+    font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 999px;
+    backdrop-filter: blur(4px);
+  }
+  .bookDel {
+    position: absolute; top: 6px; right: 6px;
+    width: 26px; height: 26px; border-radius: 50%; border: 0;
+    background: rgba(15, 20, 32, 0.65); color: #fff; font-size: 14px; font-weight: 700;
+    cursor: pointer; display: flex; align-items: center; justify-content: center;
+  }
+  .bookDel:hover { background: var(--danger); }
+  .bookInfo { padding: 10px 11px 12px; display: flex; flex-direction: column; gap: 3px; flex: 1; }
+  .bookTitle {
+    font-family: Fraunces, Georgia, serif; font-size: 14.5px; font-weight: 700; line-height: 1.25;
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+  }
+  .bookSub { font-size: 12px; color: var(--muted); }
+
+  .emptyShelf {
+    text-align: center; padding: 48px 20px; background: var(--surface);
+    border: 1px dashed var(--line); border-radius: 18px;
+  }
+  .emptyShelf .ico { font-size: 48px; margin-bottom: 10px; }
+  .emptyShelf h3 { margin: 0 0 6px; font-family: Fraunces, Georgia, serif; font-size: 20px; }
+  .emptyShelf p { margin: 0 0 18px; color: var(--muted); font-size: 14.5px; }
+
+  /* ---------- New Story Wizard ---------- */
+  .setupCard {
+    background: var(--surface); border: 1px solid var(--line); border-radius: 18px;
+    box-shadow: var(--shadow); padding: 18px; margin-bottom: 14px;
+  }
+  .setupCard h2 { margin: 0 0 12px; font-family: Fraunces, Georgia, serif; font-size: 17px; }
+  .fieldLabel { display: block; font-size: 13px; font-weight: 800; color: var(--muted); margin: 12px 0 6px; text-transform: uppercase; letter-spacing: 0.4px; }
+  .fieldLabel:first-child { margin-top: 0; }
+  .uniGrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(128px, 1fr)); gap: 8px; }
+  .uniCard {
+    background: var(--surface-2); border: 2px solid transparent; border-radius: 13px;
+    padding: 10px 8px; text-align: center; cursor: pointer; font: inherit; color: var(--ink);
+    display: flex; flex-direction: column; align-items: center; gap: 4px;
+  }
+  .uniCard .uIco { font-size: 24px; line-height: 1; }
+  .uniCard .uNm { font-weight: 800; font-size: 13px; }
+  .uniCard.sel { background: var(--accent-soft); border-color: var(--accent); }
+  .chips { display: flex; flex-wrap: wrap; gap: 7px; }
+  .chip {
+    background: var(--surface-2); border: 1.5px solid transparent; color: var(--ink);
+    padding: 6px 12px; border-radius: 999px; font: inherit; font-size: 13.5px; font-weight: 700;
+    cursor: pointer;
+  }
+  .chip.sel { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+  .seg { display: flex; background: var(--surface-2); border-radius: 11px; padding: 3px; gap: 3px; }
+  .seg button {
+    flex: 1; background: transparent; border: 0; color: var(--muted);
+    font: inherit; font-size: 13px; font-weight: 700; padding: 7px 6px; border-radius: 9px; cursor: pointer;
+  }
+  .seg button.on { background: var(--surface); color: var(--ink); box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
+  .txtIn, .txtArea {
+    width: 100%; background: var(--bg); color: var(--ink); border: 1px solid var(--line);
+    border-radius: 12px; padding: 11px 13px; font: inherit; font-size: 15px;
+  }
+  .txtArea { min-height: 92px; resize: vertical; line-height: 1.45; }
+  .txtIn:focus, .txtArea:focus { outline: none; border-color: var(--accent); }
+  .goBtn {
+    width: 100%; background: var(--accent); color: #fff; border: 0; border-radius: 14px;
+    padding: 13px 18px; font: inherit; font-size: 16px; font-weight: 800; cursor: pointer;
+    box-shadow: var(--shadow);
+  }
+  html[data-theme="dark"] .goBtn { color: #0f1420; }
+  .goBtn:disabled { opacity: 0.55; cursor: default; }
+
+  /* ---------- World Building Screen ---------- */
+  #viewWorld { align-items: center; justify-content: center; padding: 24px; text-align: center; }
+  .worldBox {
+    max-width: 440px; width: 100%; background: var(--surface); border: 1px solid var(--line);
+    border-radius: 20px; padding: 28px 22px; box-shadow: var(--shadow);
+  }
+  .worldBox .wIco { font-size: 46px; margin-bottom: 10px; animation: gentleFloat 2.4s ease-in-out infinite; }
+  .worldBox h2 { margin: 0 0 8px; font-family: Fraunces, Georgia, serif; font-size: 22px; }
+  .worldBox p { margin: 0 0 18px; color: var(--muted); font-size: 14.5px; line-height: 1.45; }
+  .worldBar { height: 7px; border-radius: 999px; background: var(--surface-2); overflow: hidden; margin-bottom: 16px; }
+  .worldBar span {
+    display: block; height: 100%; width: 45%; border-radius: 999px; background: var(--accent);
+    animation: slideBar 1.5s ease-in-out infinite;
+  }
+  @keyframes gentleFloat { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+  @keyframes slideBar { 0% { transform: translateX(-110%); } 100% { transform: translateX(240%); } }
+
+  /* ---------- Distraction-Free Reader ---------- */
+  #storyScroll {
+    flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden;
+    -webkit-overflow-scrolling: touch; overscroll-behavior: contain;
+    padding: 18px 18px 36px;
+  }
+  .bookColumn { max-width: 720px; width: 100%; margin: 0 auto; }
+
+  .heroPortraitCard {
+    display: flex; align-items: center; gap: 14px; margin: 0 0 22px; padding: 12px 14px;
+    border-radius: 16px; border: 1px solid var(--line); background: var(--surface);
+    box-shadow: var(--shadow); cursor: zoom-in;
+  }
+  .heroPortraitCard img {
+    width: 82px; height: 82px; border-radius: 12px; object-fit: cover; flex: 0 0 auto;
+    box-shadow: 0 2px 8px rgba(0,0,0,.12); animation: artFadeIn .45s ease-out;
+  }
+  .heroPortraitCard .hpMeta { font-size: 13px; color: var(--muted); line-height: 1.35; }
+  .heroPortraitCard .hpMeta strong {
+    display: block; font-family: Fraunces, Georgia, serif; font-size: 17px; color: var(--ink);
+  }
+
+  .chapterDivider {
+    text-align: center; margin: 28px 0 16px; padding: 8px 0 6px;
+  }
+  .chapterDivider:first-child { margin-top: 4px; }
+  .chapterDivider .cn {
+    font-size: 11.5px; font-weight: 800; letter-spacing: 1.4px; text-transform: uppercase;
+    color: var(--gold);
+  }
+  .chapterDivider .ct {
+    font-family: Fraunces, Georgia, serif; font-size: 24px; font-weight: 700;
+    color: var(--ink); margin-top: 3px; line-height: 1.2;
+  }
+
+  .storyBannerWrap {
+    margin: 12px 0 20px; border-radius: 16px; overflow: hidden;
+    border: 1px solid var(--line); background: var(--surface-2);
+    box-shadow: var(--shadow);
+  }
+  .storyBanner {
+    display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover;
+    cursor: zoom-in; animation: artFadeIn .45s ease-out;
+  }
+  .storyBannerLoading {
+    padding: 22px 14px; text-align: center; font-size: 13.5px; font-weight: 700;
+    color: var(--muted);
+    background: linear-gradient(90deg, var(--surface-2) 25%, var(--surface) 50%, var(--surface-2) 75%);
+    background-size: 200% 100%; animation: artShimmer 1.6s infinite linear;
+  }
+  .chapterArt { margin: 12px 0 18px; border-radius: 14px; overflow: hidden; background: var(--surface); border: 1px solid var(--line); }
+  .chapterArt svg { display: block; width: 100%; height: auto; }
+
+  .chapter {
+    font-family: Newsreader, Georgia, "Times New Roman", serif;
+    font-size: var(--story-size); line-height: 1.78;
+    color: var(--prose); white-space: pre-wrap; margin: 0 0 22px;
+  }
+  .picked {
+    font-family: "Source Sans 3", sans-serif;
+    font-style: italic; font-size: 14px; color: var(--muted);
+    margin: 6px 0 18px; padding: 6px 12px;
+    border-left: 3px solid var(--line);
+  }
+  .storyRefusal {
+    font-size: 15px; line-height: 1.5; color: var(--ink); background: var(--accent-soft);
+    border: 1px solid var(--line); border-radius: 14px; padding: 12px 15px; margin: 0 0 18px;
+  }
+  .theEnd {
+    text-align: center; font-family: Fraunces, Georgia, serif; font-size: 22px;
+    color: var(--gold); padding: 24px 0;
+  }
+
+  /* ---------- Reader Bottom Controls ---------- */
+  #storyControls {
+    flex: 0 0 auto; background: var(--bg); border-top: 1px solid var(--line);
+    padding: 10px 14px calc(env(safe-area-inset-bottom) + 10px);
+  }
+  #storyControls .ctrlInner { max-width: 720px; width: 100%; margin: 0 auto; }
+  #storyControls.gated #choiceBtns,
+  #storyControls.gated #writeRow,
+  #storyControls.gated #chapterEndRow,
+  #storyControls.gated #redoBar { display: none !important; }
+  #scrollHint {
+    text-align: center; font-size: 13px; font-weight: 700; color: var(--muted);
+    padding: 4px 0; cursor: pointer;
+  }
+  #storyBusy {
+    text-align: center; font-size: 14px; font-weight: 700; color: var(--muted); padding: 6px 0;
+  }
+  #choiceBtns { display: flex; flex-direction: column; gap: 7px; margin-bottom: 8px; }
+  .choiceBtn {
+    text-align: left; width: 100%; background: var(--surface); border: 1px solid var(--line);
+    border-radius: 12px; padding: 10px 13px; font: inherit; font-size: 14.5px; color: var(--ink);
+    cursor: pointer; display: flex; gap: 8px; align-items: baseline; line-height: 1.35;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.03);
+  }
+  .choiceBtn:hover { border-color: var(--accent); background: var(--accent-soft); }
+  .choiceBtn .n { font-weight: 800; color: var(--accent); flex: 0 0 auto; }
+
+  .writeRow { display: flex; gap: 7px; align-items: center; }
+  .writeRow input {
+    flex: 1; min-width: 0; background: var(--surface); color: var(--ink);
+    border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px;
+    font: inherit; font-size: 14.5px;
+  }
+  .writeRow input:focus { outline: none; border-color: var(--accent); }
+  .writeRow button {
+    flex: 0 0 auto; background: var(--accent); color: #fff; border: 0; border-radius: 12px;
+    padding: 10px 16px; font: inherit; font-weight: 800; font-size: 14.5px; cursor: pointer;
+  }
+  html[data-theme="dark"] .writeRow button { color: #0f1420; }
+  .writeRow button.ghost { background: transparent; color: var(--muted); padding: 8px 10px; }
+
+  #redoBar {
+    margin-top: 7px; display: flex; justify-content: flex-end; gap: 6px; flex-wrap: wrap;
+  }
+  #redoBar button {
+    background: none; border: 0; color: var(--muted); font: inherit; font-size: 13px;
+    cursor: pointer; padding: 3px 6px; text-decoration: underline; text-underline-offset: 3px;
+  }
+  #redoBar button:hover { color: var(--accent); }
+  #redoBar button:disabled { opacity: 0.5; text-decoration: none; cursor: default; }
+
+  #rewindPanel {
+    margin-top: 8px; background: var(--surface); border: 1px solid var(--line);
+    border-radius: 14px; padding: 12px;
+  }
+  #rewindPanel .rwHead { font-weight: 800; font-size: 13.5px; margin-bottom: 8px; }
+  #rewindList { display: flex; flex-direction: column; gap: 6px; max-height: 36vh; overflow-y: auto; }
+  .rwItem {
+    text-align: left; width: 100%; background: var(--surface-2); border: 1px solid var(--line);
+    border-radius: 10px; padding: 8px 10px; font: inherit; font-size: 13.5px; color: var(--ink); cursor: pointer;
+  }
+  .rwItem:hover { border-color: var(--accent); }
+  .rwItem .rwWhen { display: block; font-size: 11.5px; font-weight: 700; color: var(--muted); }
+
+  #chapterEndRow { text-align: center; }
+  .chEndNote { font-family: Fraunces, Georgia, serif; font-style: italic; color: var(--gold); font-size: 15px; margin-bottom: 8px; }
+  .chEndBtns { display: flex; gap: 8px; margin-top: 8px; }
+  .chEndBtns button { flex: 1; }
+  .secBtn {
+    background: var(--surface); color: var(--ink); border: 1px solid var(--line);
+    border-radius: 12px; padding: 11px 14px; font: inherit; font-weight: 700; font-size: 14.5px; cursor: pointer;
+  }
+
+  #storyCappedRow {
+    text-align: center; background: var(--surface); border: 1px solid var(--line);
+    border-radius: 14px; padding: 12px 14px;
+  }
+  #storyCappedRow p { margin: 0 0 8px; font-size: 14px; color: var(--muted); }
+
+  /* ---------- Reading Settings Popover (Aa) ---------- */
+  #aaBackdrop {
+    display: none; position: fixed; inset: 0; z-index: 60; background: rgba(0,0,0,0.25);
+  }
+  #aaBackdrop.on { display: block; }
+  #aaSheet {
+    position: fixed; top: calc(env(safe-area-inset-top) + 48px); right: 12px; z-index: 61;
+    width: min(300px, calc(100vw - 24px));
+    background: var(--surface); border: 1px solid var(--line); border-radius: 16px;
+    box-shadow: 0 12px 32px rgba(0,0,0,0.22); padding: 14px;
+    display: none; flex-direction: column; gap: 12px;
+  }
+  #aaSheet.on { display: flex; }
+  .aaRow { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .aaLabel { font-size: 12.5px; font-weight: 800; color: var(--muted); text-transform: uppercase; letter-spacing: 0.4px; }
+  .themeBtns { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .themeBtn {
+    border: 2px solid var(--line); border-radius: 10px; padding: 8px 4px;
+    font: inherit; font-size: 12.5px; font-weight: 800; cursor: pointer; text-align: center;
+  }
+  .themeBtn[data-t="paper"] { background: #faf6ee; color: #1e1b16; }
+  .themeBtn[data-t="sepia"] { background: #f1e6d2; color: #2b2116; }
+  .themeBtn[data-t="dark"]  { background: #13161f; color: #ece6d9; }
+  .themeBtn.on { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); }
+  .fontBtns { display: flex; align-items: center; gap: 6px; }
+  .fontBtns button {
+    background: var(--surface-2); border: 1px solid var(--line); color: var(--ink);
+    border-radius: 9px; padding: 5px 12px; font: inherit; font-weight: 800; cursor: pointer;
+  }
+
+  /* ---------- Full-Screen Image Lightbox ---------- */
+  #lightbox {
+    display: none; position: fixed; inset: 0; z-index: 90;
+    background: rgba(8, 10, 16, 0.94); backdrop-filter: blur(8px);
+    flex-direction: column; align-items: center; justify-content: center;
+    padding: calc(env(safe-area-inset-top) + 16px) 16px calc(env(safe-area-inset-bottom) + 20px);
+  }
+  #lightbox.on { display: flex; }
+  #lightbox img {
+    max-width: 100%; max-height: calc(100dvh - 110px);
+    border-radius: 14px; object-fit: contain;
+    box-shadow: 0 12px 40px rgba(0,0,0,0.6);
+  }
+  .lbBar {
+    margin-top: 14px; display: flex; gap: 10px; align-items: center;
+  }
+  .lbBar button, .lbBar a {
+    background: rgba(255,255,255,0.14); color: #fff; border: 1px solid rgba(255,255,255,0.22);
+    border-radius: 999px; padding: 8px 16px; font: inherit; font-size: 13.5px; font-weight: 700;
+    cursor: pointer; text-decoration: none;
+  }
+  .lbBar button:hover, .lbBar a:hover { background: rgba(255,255,255,0.24); }
+
+  /* ---------- Reader Picker Modal ---------- */
+  #whoModal {
+    display: none; position: fixed; inset: 0; z-index: 80;
+    background: rgba(0,0,0,0.45); align-items: center; justify-content: center; padding: 16px;
+  }
+  #whoModal.on { display: flex; }
+  .whoCard {
+    background: var(--surface); border: 1px solid var(--line); border-radius: 18px;
+    padding: 20px; width: min(340px, 100%); box-shadow: 0 12px 32px rgba(0,0,0,0.25);
+  }
+  .whoCard h3 { margin: 0 0 12px; font-family: Fraunces, Georgia, serif; font-size: 19px; text-align: center; }
+  .whoGrid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .whoBtn {
+    background: var(--surface-2); border: 1.5px solid transparent; border-radius: 12px;
+    padding: 10px; font: inherit; font-weight: 800; font-size: 14.5px; color: var(--ink); cursor: pointer;
+  }
+  .whoBtn.on { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+
+  /* ---------- Toast ---------- */
+  #toast {
+    position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 22px);
+    transform: translateX(-50%) translateY(16px);
+    background: #1e2433; color: #fff; padding: 9px 16px; border-radius: 999px;
+    font-size: 13.5px; font-weight: 700; opacity: 0; pointer-events: none;
+    transition: opacity .2s ease, transform .2s ease; z-index: 100; max-width: 90vw; text-align: center;
+  }
+  #toast.on { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  @keyframes artFadeIn { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes artShimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+</style>
+</head>
+<body>
+
+<header>
+  <button class="brand" id="homeBtn" type="button" title="Bookshelf">
+    <img src="icons/storytime-192.png" alt="" />
+    <h1 id="brandTitle">Story Time</h1>
+  </button>
+  <button class="hdrBtn ghost" id="backShelfBtn" type="button" style="display:none">← Shelf</button>
+  <div id="barTitle" style="display:none"></div>
+  <div style="flex:1" id="barSpacer"></div>
+  <button class="hdrBtn ghost" id="whoPill" type="button" title="Switch reader">👤 Reader</button>
+  <button class="hdrBtn primary" id="newStoryBtn" type="button">+ New Story</button>
+  <button class="hdrBtn" id="aaBtn" type="button" style="display:none" title="Reading settings">Aa</button>
+  <a class="hdrBtn ghost" id="buckyLink" href="index.html" title="Open Bucky">Bucky ↗</a>
+</header>
+
+<main>
+  <!-- ============ VIEW 1: BOOKSHELF ============ -->
+  <section class="view on" id="viewShelf">
+    <div class="scrollWrap">
+      <div class="container">
+        <div id="continueSlot"></div>
+        <div class="sectionRow" id="shelfHead" style="display:none">
+          <h2>Your Bookshelf</h2>
+          <span class="sub" id="shelfCount"></span>
+        </div>
+        <div class="shelfGrid" id="shelfGrid"></div>
+        <div class="emptyShelf" id="emptyShelf" style="display:none">
+          <div class="ico">📖✨</div>
+          <h3>Your bookshelf is ready!</h3>
+          <p>Start a brand-new illustrated adventure — pick a favorite world or invent your own.</p>
+          <button class="hdrBtn primary" id="emptyNewBtn" type="button" style="padding:11px 20px;font-size:15px">✨ Start Your First Story</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ VIEW 2: NEW STORY CREATOR ============ -->
+  <section class="view" id="viewNew">
+    <div class="scrollWrap">
+      <div class="container" style="max-width:680px">
+        <div class="setupCard">
+          <h2>1. Choose a World</h2>
+          <div class="uniGrid" id="uniGrid"></div>
+          <div id="uniNote" style="font-size:12.5px;color:var(--muted);margin-top:8px;display:none"></div>
+        </div>
+
+        <div class="setupCard">
+          <h2>2. Shape Your Adventure</h2>
+          <label class="fieldLabel">Genre</label>
+          <div class="chips" id="genreChips"></div>
+
+          <label class="fieldLabel">Who is the story about?</label>
+          <div class="seg" id="povSeg">
+            <button type="button" data-v="second" class="on">I'm in the story (You)</button>
+            <button type="button" data-v="third">Other characters (They)</button>
+          </div>
+
+          <label class="fieldLabel" for="heroInput">Hero's name (optional)</label>
+          <input class="txtIn" id="heroInput" maxlength="60" placeholder="e.g. Eleanor, Hiccup, Aria…" />
+
+          <label class="fieldLabel" for="ideaInput">What should happen?</label>
+          <textarea class="txtArea" id="ideaInput" maxlength="2000" placeholder="e.g. A hidden island beyond Berk where a mysterious new dragon guards an ancient compass…"></textarea>
+
+          <label class="fieldLabel">Chapter illustrations</label>
+          <div class="seg" id="illustSeg">
+            <button type="button" data-v="every">Every scene</button>
+            <button type="button" data-v="every3">Every 3</button>
+            <button type="button" data-v="first">Ch. 1</button>
+            <button type="button" data-v="off">Manual</button>
+          </div>
+        </div>
+
+        <button class="goBtn" id="beginBtn" type="button">✨ Begin Adventure</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ VIEW 3: WORLD BUILDING WAIT ============ -->
+  <section class="view" id="viewWorld">
+    <div class="worldBox">
+      <div class="wIco">✨🐉📖</div>
+      <h2 id="worldTitle">Building your world…</h2>
+      <p id="worldSub">Setting up characters, locations, and opening Chapter 1.</p>
+      <div class="worldBar"><span></span></div>
+      <button class="hdrBtn ghost" id="worldCancelBtn" type="button">✕ Cancel</button>
+    </div>
+  </section>
+
+  <!-- ============ VIEW 4: ILLUSTRATED READER ============ -->
+  <section class="view" id="viewRead">
+    <div id="storyScroll">
+      <div class="bookColumn" id="bookColumn"></div>
+    </div>
+    <div id="storyControls">
+      <div class="ctrlInner">
+        <div id="storyBusy" style="display:none">✨ The storyteller is writing…</div>
+        <div id="scrollHint" style="display:none">⇣ keep reading — your choices are at the end ⇣</div>
+        <div id="choiceBtns"></div>
+        <div class="writeRow" id="writeRow" style="display:none">
+          <input id="writeInput" maxlength="2000" placeholder="…or write what happens next!" />
+          <button id="writeSend" type="button">Go</button>
+        </div>
+        <div id="chapterEndRow" style="display:none">
+          <div class="chEndNote" id="chEndNote">End of Chapter</div>
+          <div class="writeRow" style="margin-bottom:6px">
+            <input id="nextChapterIdea" maxlength="2000" placeholder="Optional: steer what happens in the next chapter…" />
+          </div>
+          <div class="chEndBtns">
+            <button class="goBtn" id="nextChapterBtn" type="button">Read Next Chapter →</button>
+            <button class="secBtn" id="shelveBtn" type="button">📚 Shelve</button>
+          </div>
+        </div>
+        <div id="storyCappedRow" style="display:none">
+          <p id="cappedMsg">You've read all 15 scenes for today! Come back tomorrow for more.</p>
+          <button class="hdrBtn primary" id="finishGrantBtn" type="button" style="display:none">✨ 5 more scenes to finish this chapter</button>
+        </div>
+        <div id="redoBar" style="display:none">
+          <button id="paintBtn" type="button" style="display:none">🎨 Paint this scene</button>
+          <button id="rewindBtn" type="button" style="display:none">🕰 Go back</button>
+          <button id="redoBtn" type="button">↻ Redo scene</button>
+        </div>
+        <div class="writeRow" id="redoRow" style="display:none;margin-top:8px">
+          <input id="redoNote" maxlength="2000" placeholder="Optional: what should change? (e.g. Toothless flies instead)" />
+          <button id="redoGo" type="button">Redo</button>
+          <button id="redoCancel" class="ghost" type="button">Cancel</button>
+        </div>
+        <div id="rewindPanel" style="display:none">
+          <div class="rwHead">Pick an earlier scene to go back to:</div>
+          <div id="rewindList"></div>
+          <button class="hdrBtn ghost" id="rwCancel" type="button" style="margin-top:8px">Cancel</button>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- Reading Settings Popover -->
+<div id="aaBackdrop"></div>
+<div id="aaSheet" role="dialog" aria-label="Reading settings">
+  <div>
+    <div class="aaLabel" style="margin-bottom:6px">Page Theme</div>
+    <div class="themeBtns" id="themeBtns">
+      <button class="themeBtn" data-t="paper" type="button">Paper</button>
+      <button class="themeBtn" data-t="sepia" type="button">Sepia</button>
+      <button class="themeBtn" data-t="dark" type="button">Bedtime</button>
+    </div>
+  </div>
+  <div class="aaRow">
+    <span class="aaLabel">Text Size</span>
+    <div class="fontBtns">
+      <button id="fontDown" type="button">A−</button>
+      <span id="fontLabel" style="font-size:13px;font-weight:700;min-width:34px;text-align:center">18</span>
+      <button id="fontUp" type="button">A+</button>
+    </div>
+  </div>
+  <div>
+    <div class="aaLabel" style="margin-bottom:6px">Auto-Illustrations</div>
+    <div class="seg" id="aaIllustSeg">
+      <button type="button" data-v="every">All</button>
+      <button type="button" data-v="every3">Every 3</button>
+      <button type="button" data-v="first">Ch. 1</button>
+      <button type="button" data-v="off">Manual</button>
+    </div>
+  </div>
+</div>
+
+<!-- Full-Screen Image Lightbox -->
+<div id="lightbox" role="dialog" aria-label="Full-screen illustration">
+  <img id="lbImg" src="" alt="Story illustration" />
+  <div class="lbBar">
+    <a id="lbSave" href="#" download="story-illustration.jpg">⬇ Save Picture</a>
+    <button id="lbClose" type="button">✕ Close</button>
+  </div>
+</div>
+
+<!-- Reader Picker Modal -->
+<div id="whoModal" role="dialog" aria-label="Who is reading?">
+  <div class="whoCard">
+    <h3>Who is reading?</h3>
+    <div class="whoGrid" id="whoGrid"></div>
+    <button class="hdrBtn ghost" id="whoClose" type="button" style="width:100%;justify-content:center;margin-top:10px">Done</button>
+  </div>
+</div>
+
+<div id="toast" role="status"></div>
+
+<script>
+(() => {
+  "use strict";
+  const $ = (id) => document.getElementById(id);
+
+  // Shared storage keys & API contract with farmgpt.html / farmgpt.mjs
+  const FAMILY_PASSWORD = "amenfarms";
+  const API_URL = "/.netlify/functions/farmgpt";
+  const STORIES_KEY = "farmgpt_stories_v1";
+  const ILLUST_KEY = "farmgpt_illust";
+  const STORY_COUNT_KEY = "farmgpt_story_count_v1";
+  const STORY_ART_COUNT_KEY = "farmgpt_storyart_count_v1";
+  const THEME_KEY = "storytime_theme_v1";
+  const FONT_KEY = "storytime_font_v1";
+
+  const STORY_DAILY_CAP = 15;
+  const STORY_ART_DAILY_CAP = 5;
+  const CHAPTER_SOFT_WORDS = 2600;
+  const CHAPTER_HARD_WORDS = 3600;
+  const LEDGER_MAX_CHARS = 30000;
+  const LEDGER_SCHEMA_VERSION = 1;
+  const NEXT_CHAPTER_MSG = "Continue to the next chapter.";
+
+  const CHOICES_MARK = "===CHOICES===";
+  const END_MARK = "===THE END===";
+  const ART_MARK = "===ART===";
+  const RECAP_MARK = "===RECAP===";
+  const CHAPTER_MARK = "===CHAPTER===";
+  const CHAPTER_END_MARK = "===CHAPTER END===";
+  const REFUSAL_MARK = "===NOT WRITTEN===";
+  const REFUSAL_MESSAGE = "Story Time can't write that part because of its content rules. Try a different idea: pick one of the choices or type what should happen next.";
+
+  const STORY_CAP_KNOWN = ["eleanor", "grandma", "grandpa", "janae", "isaac", "john", "joy", "mom"];
+  const FAMILY_READERS = ["Eleanor", "Isaac", "Janae", "Joy", "John", "Mom", "Dad"];
+  const GENRES = [
+    { v: "Fantasy", label: "🐉 Fantasy" },
+    { v: "Adventure", label: "🗺️ Adventure" },
+    { v: "Sci-Fi", label: "🚀 Sci-Fi" },
+    { v: "Mystery", label: "🕵️ Mystery" },
+    { v: "Comedy", label: "😂 Comedy" },
+    { v: "", label: "🎲 Surprise me" },
+  ];
+  const UNIVERSES = [
+    { id: "original", ico: "🌍", name: "My Own World", note: "" },
+    { id: "httyd",    ico: "🐉", name: "HTTYD",        note: "Berk, Toothless, Hiccup & dragon lore built in." },
+    { id: "starwars", ico: "✨", name: "Star Wars",    note: "Force mechanics, lightsabers & galaxy canon built in." },
+    { id: "pokemon",  ico: "⚡", name: "Pokémon",      note: "Pokémon rules, types & world lore built in." },
+    { id: "mario",    ico: "🍄", name: "Mario",        note: "Mushroom Kingdom characters & power-ups built in." },
+  ];
+  const UNIVERSE_DIR = "assets/storytime/universes/";
+
+  // State
+  let story = null;
+  let busy = false;
+  let paintingNow = false;
+  let gatePending = false;
+  let selectedUniverse = "original";
+  let selectedGenre = "Fantasy";
+  let selectedPov = "second";
+  let activeAbort = null;
+  const packCache = {};
+
+  // ---- Toast ----
+  let toastTimer = null;
+  function toast(msg) {
+    const t = $("toast");
+    t.textContent = msg;
+    t.classList.add("on");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => t.classList.remove("on"), 3200);
+  }
+
+  // ---- Theme & Font Size ----
+  const THEME_COLORS = { paper: "#faf6ee", sepia: "#f1e6d2", dark: "#13161f" };
+  function applyTheme(t) {
+    const v = THEME_COLORS[t] ? t : "paper";
+    document.documentElement.dataset.theme = v;
+    $("metaTheme").setAttribute("content", THEME_COLORS[v]);
+    try { localStorage.setItem(THEME_KEY, v); } catch {}
+    for (const b of $("themeBtns").children) b.classList.toggle("on", b.dataset.t === v);
+  }
+  function applyFont(px) {
+    const v = Math.max(15, Math.min(25, Math.round(Number(px) || 18)));
+    document.documentElement.style.setProperty("--story-size", v + "px");
+    $("fontLabel").textContent = String(v);
+    try { localStorage.setItem(FONT_KEY, String(v)); } catch {}
+  }
+  applyTheme(localStorage.getItem(THEME_KEY) || "paper");
+  applyFont(localStorage.getItem(FONT_KEY) || 18);
+
+  // ---- Identity & Daily Caps ----
+  function currentReader() { return localStorage.getItem("choreUser") || ""; }
+  function canonStoryUser(raw) {
+    const s = String(raw || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+    for (const k of STORY_CAP_KNOWN) if (s.includes(k)) return k;
+    return "~other";
+  }
+  function centralDay() {
+    return new Intl.DateTimeFormat("en-CA", { timeZone: "America/Chicago" }).format(new Date());
+  }
+  function paintWhoPill() {
+    const u = currentReader();
+    $("whoPill").textContent = u ? "👤 " + u : "👤 Who's reading?";
+  }
+  function readCount(key) {
+    const raw = currentReader();
+    if (raw === "Dad") return 0;
+    const who = canonStoryUser(raw);
+    try {
+      const m = JSON.parse(localStorage.getItem(key) || "{}");
+      const e = m[who];
+      return e && e.day === centralDay() ? (e.n | 0) : 0;
+    } catch { return 0; }
+  }
+  function bumpCount(key) {
+    const raw = currentReader();
+    if (raw === "Dad") return;
+    const who = canonStoryUser(raw);
+    try {
+      const m = JSON.parse(localStorage.getItem(key) || "{}");
+      const today = centralDay();
+      const prev = m[who] && m[who].day === today ? (m[who].n | 0) : 0;
+      m[who] = { day: today, n: prev + 1 };
+      localStorage.setItem(key, JSON.stringify(m));
+    } catch {}
+  }
+  function storyCapped() { return currentReader() !== "Dad" && readCount(STORY_COUNT_KEY) >= STORY_DAILY_CAP; }
+  function storyArtRemaining() { return currentReader() === "Dad" ? 99 : Math.max(0, STORY_ART_DAILY_CAP - readCount(STORY_ART_COUNT_KEY)); }
+  function storyArtCapped() { return storyArtRemaining() <= 0; }
+
+  // ---- Illustration Frequency (shared with farmgpt.html) ----
+  function illustSetting() {
+    const v = localStorage.getItem(ILLUST_KEY);
+    return (v === "every" || v === "every3" || v === "first" || v === "off") ? v : "every3";
+  }
+  function setIllustSetting(v) {
+    try { localStorage.setItem(ILLUST_KEY, v); } catch {}
+    for (const seg of [$("illustSeg"), $("aaIllustSeg")]) {
+      for (const b of seg.children) b.classList.toggle("on", b.dataset.v === v);
+    }
+  }
+  function shouldIllustrate() {
+    if (!story) return false;
+    const n = story.messages.filter((m) => m.role === "assistant").length;
+    const s = illustSetting();
+    return s === "every" || (s === "every3" && (n - 1) % 3 === 0) || (s === "first" && n === 1);
+  }
+  setIllustSetting(illustSetting());
+
+  // ---- Stories Persistence (shared farmgpt_stories_v1) ----
+  function loadStories() {
+    try { return JSON.parse(localStorage.getItem(STORIES_KEY)) || []; } catch { return []; }
+  }
+  function stripArt(content) {
+    const i = String(content || "").indexOf(ART_MARK);
+    return i === -1 ? content : content.slice(0, i).replace(/\s+$/, "");
+  }
+  function saveStory(target) {
+    const s = target || story;
+    if (!s) return;
+    s.updatedAt = Date.now();
+    const all = loadStories().filter((x) => x.id !== s.id);
+    all.unshift(s);
+    while (all.length > 20) all.pop();
+    if (JSON.stringify(all).length > 450000) {
+      for (const m of (s.messages || [])) {
+        if (JSON.stringify(all).length <= 450000) break;
+        if (m.role === "assistant" && typeof m.content === "string" && m.content.includes(ART_MARK)) m.content = stripArt(m.content);
+        if (m.role === "assistant" && m.artImg) delete m.artImg;
+      }
+      for (let i = all.length - 1; i >= 1 && JSON.stringify(all).length > 450000; i--) {
+        for (const m of (all[i].messages || [])) {
+          if (m.role === "assistant" && m.artImg) delete m.artImg;
+        }
+      }
+    }
+    try { localStorage.setItem(STORIES_KEY, JSON.stringify(all)); } catch {}
+  }
+
+  // ---- Helpers ----
+  const textOf = (c) => typeof c === "string" ? c : Array.isArray(c) ? c.map((b) => b.text || "").join("\n") : "";
+  const isNextChapterTurn = (c) => /^continue to the next chapter\.?/i.test(textOf(c).trim());
+  const afterNextChapter = (c) => textOf(c).trim().replace(/^continue to the next chapter\.?\s*/i, "").trim();
+
+  function parseChapter(raw) {
+    let s = String(raw || "");
+    const rIdx = s.indexOf(RECAP_MARK);
+    let recap = "";
+    if (rIdx !== -1) { recap = s.slice(rIdx + RECAP_MARK.length).trim(); s = s.slice(0, rIdx); }
+    let art = null;
+    const aIdx = s.indexOf(ART_MARK);
+    if (aIdx !== -1) {
+      const after = s.slice(aIdx + ART_MARK.length);
+      const st = after.indexOf("<svg"), en = after.lastIndexOf("</svg>");
+      if (st !== -1 && en > st) art = after.slice(st, en + 6);
+      s = s.slice(0, aIdx);
+    }
+    let title = "";
+    const chM = s.match(/^\s*===CHAPTER===\s*([^\n]*)\n?/);
+    if (chM) { title = chM[1].trim(); s = s.slice(chM[0].length); }
+    const ended = s.includes(END_MARK);
+    const chapterEnd = s.includes(CHAPTER_END_MARK);
+    let choices = [];
+    const cIdx = s.indexOf(CHOICES_MARK);
+    if (cIdx !== -1) {
+      const block = s.slice(cIdx + CHOICES_MARK.length);
+      for (const line of block.split("\n")) {
+        const m = line.match(/^\s*\d[.)]\s*(.+)$/);
+        if (m) choices.push(m[1].trim());
+      }
+      s = s.slice(0, cIdx);
+    }
+    s = s.replace(END_MARK, "").replace(CHAPTER_END_MARK, "").trim();
+    return { title, text: s, choices: choices.slice(0, 3), ended, chapterEnd, art, recap };
+  }
+
+  function visibleDuringStream(raw) {
+    let s = String(raw || "");
+    s = s.replace(/^\s*===CHAPTER===[^\n]*\n?/, "");
+    for (const mk of [CHOICES_MARK, CHAPTER_END_MARK, END_MARK, ART_MARK, RECAP_MARK]) {
+      const i = s.indexOf(mk);
+      if (i !== -1) s = s.slice(0, i);
+    }
+    return s.replace(/===+[A-Z ]*$/, "").trim();
+  }
+
+  function renderStoryText(el, text) {
+    const EMPH_RE = /\*\*(?=\S)([^*\n]*?\S)\*\*|\*(?=\S)([^*\n]*?\S)\*/g;
+    const s = String(text == null ? "" : text);
+    el.textContent = "";
+    let at = 0, m;
+    while ((m = EMPH_RE.exec(s))) {
+      if (m.index > at) el.appendChild(document.createTextNode(s.slice(at, m.index)));
+      const node = document.createElement(m[1] !== undefined ? "strong" : "em");
+      node.textContent = m[1] !== undefined ? m[1] : m[2];
+      el.appendChild(node);
+      at = EMPH_RE.lastIndex;
+    }
+    if (at < s.length) el.appendChild(document.createTextNode(s.slice(at)));
+  }
+
+  function beatOpensChapter(msgs, idx) {
+    if (idx === 1) return true;
+    const prev = msgs[idx - 1];
+    return !!(prev && prev.role === "user" && (prev.opener || isNextChapterTurn(prev.content)));
+  }
+
+  function wordsInCurrentChapter() {
+    if (!story) return 0;
+    const msgs = story.messages || [];
+    let words = 0;
+    for (let i = msgs.length - 1; i >= 0; i--) {
+      if (msgs[i].role === "assistant") {
+        const p = parseChapter(msgs[i].content);
+        words += p.text.split(/\s+/).filter(Boolean).length;
+        if (beatOpensChapter(msgs, i)) break;
+      }
+    }
+    return words;
+  }
+
+  function buildSendMessages() {
+    const msgs = (story.messages || []).map((m) => ({
+      role: m.role,
+      content: m.role === "assistant" ? stripArt(textOf(m.content)) : textOf(m.content),
+    }));
+    // Merge consecutive user turns (e.g. after redo)
+    const merged = [];
+    for (const m of msgs) {
+      if (merged.length && merged[merged.length - 1].role === m.role && m.role === "user") {
+        merged[merged.length - 1].content += "\n\n" + m.content;
+      } else merged.push(m);
+    }
+    return merged;
+  }
+
+  // ---- Universe Packs & Ledger ----
+  async function fetchUniversePack(id) {
+    if (!id || id === "original") return null;
+    if (packCache[id]) return packCache[id];
+    try {
+      const r = await fetch(UNIVERSE_DIR + id + ".json", { cache: "no-cache" });
+      if (!r.ok) return null;
+      packCache[id] = await r.json();
+      return packCache[id];
+    } catch { return null; }
+  }
+  function ledgerForSend(led) {
+    if (!led || typeof led !== "object") return null;
+    const raw = JSON.stringify(led);
+    if (raw.length <= LEDGER_MAX_CHARS) return led;
+    try {
+      const c = JSON.parse(raw);
+      if (Array.isArray(c.events) && c.events.length > 20) c.events = c.events.slice(-20);
+      if (Array.isArray(c.characters) && c.characters.length > 24) c.characters = c.characters.slice(0, 24);
+      return c;
+    } catch { return led; }
+  }
+  function storyCastSummary(s) {
+    const chars = s && s.ledger && Array.isArray(s.ledger.characters) ? s.ledger.characters : [];
+    return chars
+      .filter((c) => c && c.name && (c.physical || c.role))
+      .slice(0, 6)
+      .map((c) => `${c.name}${c.role ? " (" + c.role + ")" : ""}: ${c.physical || ""}`.trim())
+      .join("\n");
+  }
+
+  // ---- API Calls ----
+  async function callStream(mode, messages, onText, extra = {}) {
+    const ctl = new AbortController();
+    activeAbort = ctl;
+    const resp = await fetch(API_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      signal: ctl.signal,
+      body: JSON.stringify({ secret: FAMILY_PASSWORD, mode, messages, ...extra }),
+    });
+    const ct = resp.headers.get("content-type") || "";
+    if (ct.includes("application/json")) {
+      const j = await resp.json().catch(() => ({}));
+      if (j.refused) { const e = new Error(j.message || REFUSAL_MESSAGE); e.refused = true; throw e; }
+      if (j.capped) { const e = new Error(j.message || "Daily limit reached"); e.capped = true; throw e; }
+      if (!resp.ok) throw new Error(j.error || `Error (${resp.status})`);
+      return JSON.stringify(j);
+    }
+    if (!resp.ok) throw new Error(`Error (${resp.status})`);
+    const reader = resp.body.getReader();
+    const dec = new TextDecoder();
+    let full = "";
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      full += dec.decode(value, { stream: true });
+      if (onText) onText(full);
+    }
+    full += dec.decode();
+    if (onText) onText(full);
+    return full;
+  }
+
+  async function seedNewLedger(s, setup, heroName, pack) {
+    try {
+      const packLedger = pack ? {
+        meta: { title: s.title, universe: s.universe, schema_version: LEDGER_SCHEMA_VERSION, turn: 0 },
+        characters: (pack.characters || []).slice(0, 20),
+        places: (pack.locations || []).slice(0, 15),
+        canon: (pack.canon || []).slice(0, 20),
+        threads: [],
+        events: [],
+      } : null;
+      const resp = await fetch(API_URL, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        signal: AbortSignal.timeout(45000),
+        body: JSON.stringify({ secret: FAMILY_PASSWORD, mode: "storyseed", setup, heroName, packLedger }),
+      });
+      if (!resp.ok) return packLedger;
+      const txt = await resp.text();
+      const st = txt.indexOf("{"), en = txt.lastIndexOf("}");
+      if (st === -1 || en <= st) return packLedger;
+      const parsed = JSON.parse(txt.slice(st, en + 1));
+      if (parsed && typeof parsed === "object") {
+        parsed.meta = { ...(parsed.meta || {}), universe: s.universe, schema_version: LEDGER_SCHEMA_VERSION, turn: 0 };
+        return parsed;
+      }
+      return packLedger;
+    } catch { return null; }
+  }
+
+  async function runKeeperBg(s, sceneText, choiceText) {
+    if (!s || !s.ledger) return;
+    try {
+      const resp = await fetch(API_URL, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        signal: AbortSignal.timeout(40000),
+        body: JSON.stringify({
+          secret: FAMILY_PASSWORD, mode: "ledger",
+          ledger: ledgerForSend(s.ledger),
+          scene: String(sceneText || "").slice(0, 6000),
+          choice: String(choiceText || "").slice(0, 1000),
+          turn: s.ledger.meta ? (s.ledger.meta.turn || 1) : 1,
+        }),
+      });
+      if (!resp.ok) return;
+      const txt = await resp.text();
+      const st = txt.indexOf("{"), en = txt.lastIndexOf("}");
+      if (st === -1 || en <= st) return;
+      const diff = JSON.parse(txt.slice(st, en + 1));
+      if (!diff || typeof diff !== "object") return;
+      if (diff.current_state && typeof diff.current_state === "object") {
+        s.ledger.current_state = { ...(s.ledger.current_state || {}), ...diff.current_state };
+      }
+      if (Array.isArray(diff.events_add) && diff.events_add.length) {
+        s.ledger.events = [...(s.ledger.events || []), ...diff.events_add].slice(-40);
+      }
+      saveStory(s);
+    } catch {}
+  }
+
+  // ---- Nano Banana Story Art + Lightbox ----
+  function openLightbox(src) {
+    if (!src) return;
+    $("lbImg").src = src;
+    $("lbSave").href = src;
+    $("lightbox").classList.add("on");
+  }
+  function closeLightbox() { $("lightbox").classList.remove("on"); }
+  $("lbClose").addEventListener("click", closeLightbox);
+  $("lightbox").addEventListener("click", (e) => { if (e.target === $("lightbox")) closeLightbox(); });
+
+  function compressArtDataUrl(dataUrl, maxDim) {
+    return new Promise((resolve) => {
+      if (!dataUrl || typeof Image === "undefined") { resolve(dataUrl); return; }
+      const img = new Image();
+      img.onload = () => {
+        try {
+          const scale = Math.min(1, maxDim / Math.max(img.width || maxDim, img.height || maxDim));
+          const w = Math.max(1, Math.round(img.width * scale));
+          const h = Math.max(1, Math.round(img.height * scale));
+          const cv = document.createElement("canvas");
+          cv.width = w; cv.height = h;
+          cv.getContext("2d").drawImage(img, 0, 0, w, h);
+          resolve(cv.toDataURL("image/jpeg", 0.8));
+        } catch { resolve(dataUrl); }
+      };
+      img.onerror = () => resolve(dataUrl);
+      img.src = dataUrl;
+    });
+  }
+
+  function addHeroPortraitEl(dataUrl, title) {
+    if (!dataUrl) return null;
+    const col = $("bookColumn");
+    const card = document.createElement("div");
+    card.className = "heroPortraitCard";
+    card.addEventListener("click", () => openLightbox(dataUrl));
+    const img = document.createElement("img");
+    img.src = dataUrl; img.alt = "Hero portrait";
+    const meta = document.createElement("div");
+    meta.className = "hpMeta";
+    const strong = document.createElement("strong");
+    strong.textContent = title || "Your Adventure";
+    meta.append(strong, document.createTextNode("Tap any picture to view full-screen"));
+    card.append(img, meta);
+    col.insertBefore(card, col.firstChild);
+    return card;
+  }
+
+  function addBannerEl(dataUrl, beforeEl) {
+    if (!dataUrl) return null;
+    const col = $("bookColumn");
+    const wrap = document.createElement("div");
+    wrap.className = "storyBannerWrap";
+    const img = document.createElement("img");
+    img.className = "storyBanner";
+    img.src = dataUrl; img.alt = "Chapter illustration";
+    img.addEventListener("click", () => openLightbox(dataUrl));
+    wrap.appendChild(img);
+    if (beforeEl && beforeEl.parentNode === col) col.insertBefore(wrap, beforeEl);
+    else col.appendChild(wrap);
+    return wrap;
+  }
+
+  async function requestStoryArt({ s, msg, kind, scene, chapterTitle, insertBefore, showPlaceholder }) {
+    if (!s || !scene || storyArtCapped()) return false;
+    const col = $("bookColumn");
+    let ph = null;
+    if (showPlaceholder) {
+      ph = document.createElement("div");
+      ph.className = "storyBannerWrap";
+      const ld = document.createElement("div");
+      ld.className = "storyBannerLoading";
+      ld.textContent = kind === "portrait" ? "🎨 Painting hero portrait…" : "🎨 Painting illustration…";
+      ph.appendChild(ld);
+      if (insertBefore && insertBefore.parentNode === col) col.insertBefore(ph, insertBefore);
+      else col.appendChild(ph);
+    }
+    try {
+      const resp = await fetch(API_URL, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          secret: FAMILY_PASSWORD,
+          mode: "storyart",
+          kind,
+          scene: String(scene).slice(0, 3500),
+          chapterTitle: chapterTitle || "",
+          universe: (s.ledger && s.ledger.meta && s.ledger.meta.universe) || s.universe || "",
+          cast: storyCastSummary(s),
+          refImage: kind !== "portrait" && s.heroArt ? s.heroArt : undefined,
+        }),
+      });
+      const data = await resp.json().catch(() => null);
+      if (ph) ph.remove();
+      if (!resp.ok || !data || !data.ok || !data.image) return false;
+      const compressed = await compressArtDataUrl(data.image, kind === "portrait" ? 384 : 768);
+      bumpCount(STORY_ART_COUNT_KEY);
+      if (kind === "portrait") {
+        s.heroArt = compressed;
+        saveStory(s);
+        if (story && story.id === s.id && !col.querySelector(".heroPortraitCard")) addHeroPortraitEl(compressed, s.title);
+      } else if (msg) {
+        msg.artImg = compressed;
+        saveStory(s);
+        if (story && story.id === s.id) addBannerEl(compressed, insertBefore);
+      }
+      return true;
+    } catch {
+      if (ph) ph.remove();
+      return false;
+    }
+  }
+
+  async function maybePaintOpener(s, msg, sceneText, chapterTitle, sceneEl) {
+    if (!s || !msg || !sceneText || storyArtCapped()) return;
+    if (!s.heroArt && (s.chapter || 1) === 1) {
+      await requestStoryArt({ s, msg: null, kind: "portrait", scene: sceneText, chapterTitle, insertBefore: null, showPlaceholder: false });
+    }
+    if (!storyArtCapped()) {
+      await requestStoryArt({ s, msg, kind: "chapter", scene: sceneText, chapterTitle, insertBefore: sceneEl, showPlaceholder: true });
+    }
+  }
+
+  // ---- View Switching ----
+  function showView(id) {
+    for (const v of document.querySelectorAll(".view")) v.classList.toggle("on", v.id === id);
+    const inReader = id === "viewRead";
+    const inShelf = id === "viewShelf";
+    $("homeBtn").style.display = inShelf ? "flex" : "none";
+    $("backShelfBtn").style.display = inShelf ? "none" : "inline-flex";
+    $("barTitle").style.display = inReader ? "block" : "none";
+    $("barSpacer").style.display = inReader ? "none" : "block";
+    $("whoPill").style.display = inShelf ? "inline-flex" : "none";
+    $("newStoryBtn").style.display = inShelf ? "inline-flex" : "none";
+    $("buckyLink").style.display = inShelf ? "inline-flex" : "none";
+    $("aaBtn").style.display = inReader ? "inline-flex" : "none";
+    if (inShelf) renderShelf();
+  }
+
+  // ---- Bookshelf Rendering ----
+  function coverArtOf(s) {
+    if (s.heroArt) return s.heroArt;
+    for (let i = (s.messages || []).length - 1; i >= 0; i--) {
+      if (s.messages[i].artImg) return s.messages[i].artImg;
+    }
+    return null;
+  }
+  function universeEmoji(u) {
+    const hit = UNIVERSES.find((x) => x.id === u);
+    return hit ? hit.ico : "📖";
+  }
+  function relDate(ts) {
+    if (!ts) return "";
+    const d = Math.floor((Date.now() - ts) / 86400000);
+    if (d <= 0) return "Today";
+    if (d === 1) return "Yesterday";
+    return d < 7 ? `${d}d ago` : new Date(ts).toLocaleDateString(undefined, { month: "short", day: "numeric" });
+  }
+
+  function renderShelf() {
+    const all = loadStories();
+    const cont = $("continueSlot");
+    const grid = $("shelfGrid");
+    cont.innerHTML = ""; grid.innerHTML = "";
+    if (!all.length) {
+      $("emptyShelf").style.display = "block";
+      $("shelfHead").style.display = "none";
+      return;
+    }
+    $("emptyShelf").style.display = "none";
+    $("shelfHead").style.display = "flex";
+    $("shelfCount").textContent = `${all.length} ${all.length === 1 ? "book" : "books"}`;
+
+    // Continue Reading hero card
+    const top = all[0];
+    const topArt = coverArtOf(top);
+    const hero = document.createElement("div");
+    hero.className = "heroContinue";
+    hero.addEventListener("click", () => openStory(top));
+    const hCov = document.createElement("div");
+    hCov.className = "heroCover";
+    if (topArt) { const im = document.createElement("img"); im.src = topArt; im.alt = ""; hCov.appendChild(im); }
+    else hCov.textContent = universeEmoji(top.universe || (top.ledger && top.ledger.meta && top.ledger.meta.universe));
+    const hBody = document.createElement("div");
+    hBody.className = "heroBody";
+    const ey = document.createElement("div"); ey.className = "heroEyebrow"; ey.textContent = "Continue Reading";
+    const ht = document.createElement("h2"); ht.className = "heroTitle"; ht.textContent = top.title || "Untitled Adventure";
+    const hm = document.createElement("div"); hm.className = "heroMeta";
+    hm.textContent = `Chapter ${top.chapter || 1} · ${relDate(top.updatedAt)}`;
+    const hc = document.createElement("button"); hc.className = "heroCta"; hc.type = "button"; hc.textContent = "Keep Reading →";
+    hBody.append(ey, ht, hm, hc);
+    hero.append(hCov, hBody);
+    cont.appendChild(hero);
+
+    // Book Cover Grid
+    for (const s of all) {
+      const card = document.createElement("div");
+      card.className = "bookCard";
+      card.addEventListener("click", () => openStory(s));
+      const cov = document.createElement("div");
+      cov.className = "bookCover";
+      const art = coverArtOf(s);
+      if (art) { const im = document.createElement("img"); im.src = art; im.alt = ""; cov.appendChild(im); }
+      else cov.textContent = universeEmoji(s.universe || (s.ledger && s.ledger.meta && s.ledger.meta.universe));
+      const badge = document.createElement("span");
+      badge.className = "chBadge"; badge.textContent = `Ch. ${s.chapter || 1}`;
+      cov.appendChild(badge);
+      const del = document.createElement("button");
+      del.className = "bookDel"; del.type = "button"; del.textContent = "×"; del.title = "Remove book";
+      del.addEventListener("click", (e) => {
+        e.stopPropagation();
+        if (!confirm(`Remove "${s.title || "this story"}" from the shelf?`)) return;
+        const left = loadStories().filter((x) => x.id !== s.id);
+        localStorage.setItem(STORIES_KEY, JSON.stringify(left));
+        renderShelf();
+      });
+      cov.appendChild(del);
+      const info = document.createElement("div");
+      info.className = "bookInfo";
+      const bt = document.createElement("div"); bt.className = "bookTitle"; bt.textContent = s.title || "Untitled Adventure";
+      const bs = document.createElement("div"); bs.className = "bookSub"; bs.textContent = relDate(s.updatedAt);
+      info.append(bt, bs);
+      card.append(cov, info);
+      grid.appendChild(card);
+    }
+  }
+
+  // ---- Reader Rendering & Controls ----
+  function addDividerEl(n, title) {
+    const el = document.createElement("div");
+    el.className = "chapterDivider";
+    const cn = document.createElement("div"); cn.className = "cn"; cn.textContent = "Chapter " + n;
+    const ct = document.createElement("div"); ct.className = "ct"; ct.textContent = title || "";
+    el.append(cn, ct);
+    $("bookColumn").appendChild(el);
+    return el;
+  }
+  function addChapterEl(text) {
+    const el = document.createElement("div");
+    el.className = "chapter";
+    renderStoryText(el, text);
+    $("bookColumn").appendChild(el);
+    return el;
+  }
+  function addPickedEl(text) {
+    const el = document.createElement("div");
+    el.className = "picked";
+    el.textContent = "➤ " + text;
+    $("bookColumn").appendChild(el);
+  }
+  function addLegacySvgEl(svg) {
+    if (!svg || typeof DOMPurify === "undefined") return;
+    const clean = DOMPurify.sanitize(svg, { USE_PROFILES: { svg: true, svgFilters: true }, FORBID_TAGS: ["script", "foreignObject", "image"] });
+    if (!/<svg[\s\S]*<\/svg>/i.test(clean)) return;
+    const el = document.createElement("div");
+    el.className = "chapterArt";
+    el.innerHTML = clean;
+    $("bookColumn").appendChild(el);
+  }
+
+  function storyAtBottom() {
+    const s = $("storyScroll");
+    return s.scrollHeight - s.scrollTop - s.clientHeight < 56;
+  }
+  function gateChoices(on) {
+    gatePending = on && !storyAtBottom();
+    $("storyControls").classList.toggle("gated", gatePending);
+    $("scrollHint").style.display = gatePending ? "block" : "none";
+  }
+  $("storyScroll").addEventListener("scroll", () => { if (gatePending && storyAtBottom()) gateChoices(false); });
+  $("scrollHint").addEventListener("click", () => {
+    const s = $("storyScroll");
+    s.scrollTo({ top: s.scrollHeight, behavior: "smooth" });
+    gateChoices(false);
+  });
+
+  function paintStoryScroll(s) {
+    const col = $("bookColumn");
+    col.innerHTML = "";
+    if (s.heroArt) addHeroPortraitEl(s.heroArt, s.title);
+    let chapterNo = 0;
+    let lastParsed = { choices: [], ended: !!s.done, chapterEnd: false };
+    (s.messages || []).forEach((m, i) => {
+      if (m.role === "user") {
+        if (isNextChapterTurn(m.content)) {
+          const note = afterNextChapter(m.content);
+          if (note) addPickedEl(note);
+          return;
+        }
+        if (i > 0) addPickedEl(textOf(m.content));
+      } else {
+        const p = parseChapter(m.content);
+        if (beatOpensChapter(s.messages, i)) { chapterNo++; addDividerEl(chapterNo, p.title); }
+        if (m.artImg) addBannerEl(m.artImg);
+        else addLegacySvgEl(p.art);
+        addChapterEl(p.text);
+        lastParsed = p;
+      }
+    });
+    return { chapterNo, lastParsed };
+  }
+
+  function setControls({ choices = [], ended = false, chapterEnd = false, busyNow = false }) {
+    $("storyBusy").style.display = busyNow ? "block" : "none";
+    const capped = !busyNow && !ended && storyCapped();
+    const interactive = !busyNow && !ended && !chapterEnd && !capped;
+
+    const btns = $("choiceBtns");
+    btns.innerHTML = "";
+    if (interactive) {
+      choices.forEach((c, i) => {
+        const b = document.createElement("button");
+        b.className = "choiceBtn"; b.type = "button";
+        const n = document.createElement("span"); n.className = "n"; n.textContent = (i + 1) + ".";
+        const t = document.createElement("span"); t.textContent = c;
+        b.append(n, t);
+        b.addEventListener("click", () => takeTurn(c));
+        btns.appendChild(b);
+      });
+      if (!choices.length) {
+        const b = document.createElement("button");
+        b.className = "choiceBtn"; b.type = "button";
+        b.textContent = "▶ Keep going";
+        b.addEventListener("click", () => takeTurn("Keep going from where the scene left off."));
+        btns.appendChild(b);
+      }
+    }
+    $("writeRow").style.display = interactive ? "flex" : "none";
+    $("chapterEndRow").style.display = !busyNow && !ended && chapterEnd && !capped ? "block" : "none";
+    if (chapterEnd && story) {
+      $("chEndNote").textContent = `End of Chapter ${story.chapter || 1}`;
+      $("nextChapterBtn").textContent = `Read Chapter ${(story.chapter || 1) + 1} →`;
+    }
+    $("storyCappedRow").style.display = capped ? "block" : "none";
+
+    const canRedo = !busyNow && !ended && !capped && !!story && story.messages.length > 1 &&
+      story.messages[story.messages.length - 1].role === "assistant";
+    $("redoBar").style.display = canRedo ? "flex" : "none";
+    if (!canRedo) { $("redoRow").style.display = "none"; $("rewindPanel").style.display = "none"; }
+
+    const lastMsg = canRedo ? story.messages[story.messages.length - 1] : null;
+    const artLeft = storyArtRemaining();
+    const pb = $("paintBtn");
+    pb.style.display = canRedo && lastMsg && !lastMsg.artImg && artLeft > 0 ? "inline-block" : "none";
+    pb.disabled = paintingNow;
+    pb.textContent = paintingNow ? "🎨 Painting…"
+      : (currentReader() === "Dad" ? "🎨 Paint this scene" : `🎨 Paint this scene (${artLeft} left)`);
+
+    const rwCount = story ? story.messages.filter((m) => m.role === "assistant").length : 0;
+    $("rewindBtn").style.display = canRedo && rwCount > 1 ? "inline-block" : "none";
+    gateChoices(interactive || chapterEnd);
+  }
+
+  function openStory(s) {
+    if (busy) return;
+    story = s;
+    $("barTitle").textContent = s.title || "Story Time";
+    showView("viewRead");
+    const { chapterNo, lastParsed } = paintStoryScroll(s);
+    story.chapter = Math.max(chapterNo, story.chapter || 1);
+    setControls({ choices: lastParsed.choices, ended: lastParsed.ended || !!s.done, chapterEnd: lastParsed.chapterEnd, busyNow: false });
+    gateChoices(false);
+    const sc = $("storyScroll");
+    sc.scrollTop = sc.scrollHeight;
+  }
+
+  async function streamScene(opts = {}) {
+    const newChapter = !!opts.newChapter;
+    let endChapter = false, endChapterSoft = false;
+    if (!newChapter) {
+      const words = wordsInCurrentChapter();
+      if (story.closing || words >= CHAPTER_HARD_WORDS) { endChapter = true; story.closing = true; }
+      else if (words >= CHAPTER_SOFT_WORDS) endChapterSoft = true;
+    }
+    busy = true;
+    setControls({ busyNow: true });
+    gateChoices(false);
+
+    const divider = newChapter ? addDividerEl(story.chapter || 1, "") : null;
+    const el = addChapterEl("");
+    const lastUser = story.messages[story.messages.length - 1];
+    const rawChoice = lastUser && lastUser.role === "user" ? textOf(lastUser.content) : "";
+    const sceneIdx = Math.max(story.messages.filter((m) => m.role === "assistant").length, story.sceneSeq || 0);
+
+    try {
+      let firstChunk = false;
+      const full = await callStream("story", buildSendMessages(), (sofar) => {
+        if (sofar.trimStart().startsWith(REFUSAL_MARK)) return;
+        const vis = visibleDuringStream(sofar);
+        renderStoryText(el, vis);
+        if (!firstChunk && vis.trim()) {
+          firstChunk = true;
+          if (opts.onFirstToken) opts.onFirstToken();
+        }
+      }, {
+        illustrate: false,
+        newChapter, endChapter, endChapterSoft,
+        pov: story.pov || "second",
+        ...(story.ledger ? { ledger: ledgerForSend(story.ledger) } : {}),
+        user: currentReader(),
+        storyId: story.id,
+        storyTitle: story.title,
+        sceneIdx,
+        choice: (isNextChapterTurn(rawChoice) ? "▶ Next chapter " + afterNextChapter(rawChoice) : rawChoice).trim().slice(0, 2000),
+      });
+
+      if (full.trimStart().startsWith(REFUSAL_MARK)) {
+        const e = new Error(REFUSAL_MESSAGE); e.refused = true; throw e;
+      }
+
+      const p = parseChapter(full);
+      renderStoryText(el, p.text);
+      if (divider) divider.querySelector(".ct").textContent = p.title || "";
+      if (!story.title || story.title === "New Adventure") {
+        story.title = p.title || story.title || "New Adventure";
+        $("barTitle").textContent = story.title;
+      }
+      const savedMsg = { role: "assistant", content: full };
+      story.messages.push(savedMsg);
+      story.sceneSeq = sceneIdx + 1;
+      if (story.ledger) story.ledger.meta.turn = story.messages.filter((m) => m.role === "assistant").length;
+      if (p.chapterEnd) story.closing = false;
+      if (p.ended) {
+        story.done = true;
+        const fin = document.createElement("div"); fin.className = "theEnd"; fin.textContent = "🌟 The End 🌟";
+        $("bookColumn").appendChild(fin);
+      }
+      saveStory();
+      bumpCount(STORY_COUNT_KEY);
+      busy = false;
+      setControls({ choices: p.choices, ended: p.ended, chapterEnd: p.chapterEnd, busyNow: false });
+
+      if (story.ledger) runKeeperBg(story, p.text, rawChoice);
+      const wantAutoArt = illustSetting() !== "off" && (newChapter || shouldIllustrate());
+      if (wantAutoArt && p.text) maybePaintOpener(story, savedMsg, p.text, p.title, el);
+    } catch (err) {
+      el.remove();
+      if (divider) divider.remove();
+      story.messages.pop();
+      busy = false;
+      if (opts.onError) opts.onError(err);
+      if (err && err.refused) {
+        const note = document.createElement("div");
+        note.className = "storyRefusal"; note.textContent = err.message;
+        $("bookColumn").appendChild(note);
+        const last = story.messages[story.messages.length - 1];
+        const prev = last && last.role === "assistant" ? parseChapter(last.content) : { choices: [], ended: false, chapterEnd: false };
+        setControls({ choices: prev.choices, ended: prev.ended, chapterEnd: prev.chapterEnd, busyNow: false });
+        $("storyScroll").scrollTop = $("storyScroll").scrollHeight;
+        return;
+      }
+      const last = story.messages[story.messages.length - 1];
+      const prev = last && last.role === "assistant" ? parseChapter(last.content) : { choices: [], ended: false, chapterEnd: false };
+      setControls({ choices: prev.choices, ended: prev.ended, chapterEnd: prev.chapterEnd, busyNow: false });
+      toast("😵 " + ((err && err.message) || "Something went wrong"));
+    }
+  }
+
+  function takeTurn(text, opts = {}) {
+    if (busy || !story) return;
+    const clean = String(text || "").trim();
+    if (!clean) return;
+    if (/^\s*(please\s+)?re-?do\b/i.test(clean)) { redoLastScene(clean); return; }
+    story.messages.push({ role: "user", content: clean, ...(opts.opener ? { opener: true } : {}) });
+    if (!isNextChapterTurn(clean)) addPickedEl(clean);
+    else if (afterNextChapter(clean)) addPickedEl(afterNextChapter(clean));
+    saveStory();
+    streamScene({ newChapter: !!opts.newChapter });
+  }
+
+  function redoLastScene(note) {
+    if (busy || !story || story.messages.length < 2) return;
+    const last = story.messages[story.messages.length - 1];
+    if (last.role !== "assistant") return;
+    const wasOpener = beatOpensChapter(story.messages, story.messages.length - 1);
+    story.messages.pop();
+    if (note) story.messages.push({ role: "user", content: note, opener: wasOpener });
+    saveStory();
+    paintStoryScroll(story);
+    streamScene({ newChapter: wasOpener });
+  }
+
+  // ---- Wire Setup UI ----
+  const uniGrid = $("uniGrid");
+  UNIVERSES.forEach((u) => {
+    const b = document.createElement("button");
+    b.className = "uniCard" + (u.id === selectedUniverse ? " sel" : "");
+    b.type = "button";
+    b.innerHTML = `<span class="uIco">${u.ico}</span><span class="uNm">${u.name}</span>`;
+    b.addEventListener("click", () => {
+      selectedUniverse = u.id;
+      for (const c of uniGrid.children) c.classList.remove("sel");
+      b.classList.add("sel");
+      $("uniNote").textContent = u.note;
+      $("uniNote").style.display = u.note ? "block" : "none";
+    });
+    uniGrid.appendChild(b);
+  });
+
+  const gChips = $("genreChips");
+  GENRES.forEach((g) => {
+    const b = document.createElement("button");
+    b.className = "chip" + (g.v === selectedGenre ? " sel" : "");
+    b.type = "button"; b.textContent = g.label;
+    b.addEventListener("click", () => {
+      selectedGenre = g.v;
+      for (const c of gChips.children) c.classList.remove("sel");
+      b.classList.add("sel");
+    });
+    gChips.appendChild(b);
+  });
+
+  for (const b of $("povSeg").children) {
+    b.addEventListener("click", () => {
+      selectedPov = b.dataset.v;
+      for (const c of $("povSeg").children) c.classList.toggle("on", c === b);
+    });
+  }
+  for (const seg of [$("illustSeg"), $("aaIllustSeg")]) {
+    for (const b of seg.children) b.addEventListener("click", () => setIllustSetting(b.dataset.v));
+  }
+
+  $("beginBtn").addEventListener("click", async () => {
+    if (busy) return;
+    if (storyCapped()) { toast("You've reached today's 15-scene limit!"); return; }
+    const hero = $("heroInput").value.trim();
+    const idea = $("ideaInput").value.trim();
+    const uObj = UNIVERSES.find((x) => x.id === selectedUniverse) || UNIVERSES[0];
+    const setupParts = [
+      selectedGenre ? `Genre: ${selectedGenre}` : "",
+      selectedUniverse !== "original" ? `World: ${uObj.name}` : "",
+      hero ? `Hero: ${hero}` : "",
+      idea || `Start a fun, imaginative ${selectedGenre || "adventure"} story!`,
+    ].filter(Boolean);
+    const setupText = setupParts.join("\n");
+
+    story = {
+      id: "st_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+      title: idea ? idea.slice(0, 48).replace(/\s+\S*$/, "") : (uObj.id !== "original" ? uObj.name + " Adventure" : "New Adventure"),
+      universe: selectedUniverse,
+      pov: selectedPov,
+      chapter: 1,
+      closing: false,
+      sceneSeq: 0,
+      messages: [{ role: "user", content: setupText, opener: true }],
+      updatedAt: Date.now(),
+    };
+    $("worldTitle").textContent = "Building your world…";
+    $("worldSub").textContent = selectedUniverse !== "original"
+      ? `Loading ${uObj.name} lore and opening Chapter 1…`
+      : "Creating characters, setting, and opening Chapter 1…";
+    showView("viewWorld");
+
+    const pack = await fetchUniversePack(selectedUniverse);
+    const seeded = await seedNewLedger(story, setupText, hero, pack);
+    if (seeded) story.ledger = seeded;
+    saveStory();
+
+    $("barTitle").textContent = story.title;
+    $("bookColumn").innerHTML = "";
+    let handedOff = false;
+    await streamScene({
+      newChapter: true,
+      onFirstToken: () => {
+        if (!handedOff) { handedOff = true; showView("viewRead"); }
+      },
+      onError: () => {
+        if (!handedOff) showView("viewNew");
+      },
+    });
+    if (!handedOff && story.messages.length > 1) showView("viewRead");
+  });
+
+  $("worldCancelBtn").addEventListener("click", () => {
+    if (activeAbort) { try { activeAbort.abort(); } catch {} }
+    busy = false;
+    showView("viewNew");
+  });
+
+  // ---- Wire Reader Actions ----
+  $("writeSend").addEventListener("click", () => {
+    const v = $("writeInput").value.trim();
+    if (!v) return;
+    $("writeInput").value = "";
+    takeTurn(v);
+  });
+  $("writeInput").addEventListener("keydown", (e) => {
+    if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); $("writeSend").click(); }
+  });
+
+  $("nextChapterBtn").addEventListener("click", () => {
+    if (busy || !story) return;
+    const idea = $("nextChapterIdea").value.trim();
+    $("nextChapterIdea").value = "";
+    story.chapter = (story.chapter || 1) + 1;
+    story.closing = false;
+    const msg = idea ? `${NEXT_CHAPTER_MSG} ${idea}` : NEXT_CHAPTER_MSG;
+    takeTurn(msg, { newChapter: true, opener: true });
+  });
+  $("shelveBtn").addEventListener("click", () => { saveStory(); showView("viewShelf"); });
+
+  $("paintBtn").addEventListener("click", async () => {
+    if (busy || paintingNow || !story || storyArtCapped()) return;
+    const last = story.messages[story.messages.length - 1];
+    if (!last || last.role !== "assistant" || last.artImg) return;
+    const p = parseChapter(last.content);
+    if (!p.text) return;
+    const chEls = $("bookColumn").querySelectorAll(".chapter");
+    const lastEl = chEls.length ? chEls[chEls.length - 1] : null;
+    paintingNow = true;
+    $("paintBtn").disabled = true;
+    $("paintBtn").textContent = "🎨 Painting…";
+    const ok = await requestStoryArt({
+      s: story, msg: last, kind: "scene", scene: p.text,
+      chapterTitle: p.title || "", insertBefore: lastEl, showPlaceholder: true,
+    });
+    paintingNow = false;
+    setControls({ choices: p.choices, ended: p.ended, chapterEnd: p.chapterEnd, busyNow: false });
+    if (!ok) toast("Couldn't paint that scene — try another moment!");
+  });
+
+  $("redoBtn").addEventListener("click", () => {
+    $("rewindPanel").style.display = "none";
+    const r = $("redoRow");
+    r.style.display = r.style.display === "flex" ? "none" : "flex";
+    if (r.style.display === "flex") $("redoNote").focus();
+  });
+  $("redoCancel").addEventListener("click", () => { $("redoRow").style.display = "none"; $("redoNote").value = ""; });
+  $("redoGo").addEventListener("click", () => {
+    const note = $("redoNote").value.trim();
+    $("redoNote").value = "";
+    $("redoRow").style.display = "none";
+    redoLastScene(note ? `Redo that scene: ${note}` : "");
+  });
+
+  $("rewindBtn").addEventListener("click", () => {
+    $("redoRow").style.display = "none";
+    const panel = $("rewindPanel");
+    if (panel.style.display === "block") { panel.style.display = "none"; return; }
+    const list = $("rewindList");
+    list.innerHTML = "";
+    const msgs = story.messages || [];
+    let sceneN = 0;
+    for (let i = 0; i < msgs.length - 1; i++) {
+      if (msgs[i].role !== "assistant") continue;
+      sceneN++;
+      const p = parseChapter(msgs[i].content);
+      const item = document.createElement("button");
+      item.className = "rwItem"; item.type = "button";
+      const when = document.createElement("span"); when.className = "rwWhen";
+      when.textContent = p.title ? `Scene ${sceneN} — ${p.title}` : `Scene ${sceneN}`;
+      const what = document.createElement("span");
+      what.textContent = p.text.slice(0, 110) + (p.text.length > 110 ? "…" : "");
+      item.append(when, what);
+      const cutIdx = i;
+      item.addEventListener("click", () => {
+        if (!confirm("Go back to this scene? Later scenes in this branch will be removed.")) return;
+        story.messages = story.messages.slice(0, cutIdx + 1);
+        story.done = false; story.closing = false;
+        saveStory();
+        panel.style.display = "none";
+        const { chapterNo, lastParsed } = paintStoryScroll(story);
+        story.chapter = Math.max(1, chapterNo);
+        setControls({ choices: lastParsed.choices, ended: false, chapterEnd: lastParsed.chapterEnd, busyNow: false });
+      });
+      list.appendChild(item);
+    }
+    panel.style.display = "block";
+  });
+  $("rwCancel").addEventListener("click", () => { $("rewindPanel").style.display = "none"; });
+
+  // ---- Header & Popovers ----
+  $("homeBtn").addEventListener("click", () => showView("viewShelf"));
+  $("backShelfBtn").addEventListener("click", () => { if (!busy) showView("viewShelf"); });
+  $("newStoryBtn").addEventListener("click", () => showView("viewNew"));
+  $("emptyNewBtn").addEventListener("click", () => showView("viewNew"));
+
+  function toggleAa(on) {
+    const show = typeof on === "boolean" ? on : !$("aaSheet").classList.contains("on");
+    $("aaSheet").classList.toggle("on", show);
+    $("aaBackdrop").classList.toggle("on", show);
+  }
+  $("aaBtn").addEventListener("click", () => toggleAa());
+  $("aaBackdrop").addEventListener("click", () => toggleAa(false));
+  for (const b of $("themeBtns").children) b.addEventListener("click", () => applyTheme(b.dataset.t));
+  $("fontDown").addEventListener("click", () => applyFont((Number(localStorage.getItem(FONT_KEY)) || 18) - 1));
+  $("fontUp").addEventListener("click", () => applyFont((Number(localStorage.getItem(FONT_KEY)) || 18) + 1));
+
+  // Reader Picker
+  function renderWhoGrid() {
+    const cur = currentReader();
+    const g = $("whoGrid");
+    g.innerHTML = "";
+    FAMILY_READERS.forEach((name) => {
+      const b = document.createElement("button");
+      b.className = "whoBtn" + (name === cur ? " on" : "");
+      b.type = "button"; b.textContent = name;
+      b.addEventListener("click", () => {
+        try { localStorage.setItem("choreUser", name); } catch {}
+        paintWhoPill();
+        $("whoModal").classList.remove("on");
+      });
+      g.appendChild(b);
+    });
+  }
+  $("whoPill").addEventListener("click", () => { renderWhoGrid(); $("whoModal").classList.add("on"); });
+  $("whoClose").addEventListener("click", () => $("whoModal").classList.remove("on"));
+  $("whoModal").addEventListener("click", (e) => { if (e.target === $("whoModal")) $("whoModal").classList.remove("on"); });
+
+  // Init
+  paintWhoPill();
+  renderShelf();
+  if (!currentReader()) { renderWhoGrid(); $("whoModal").classList.add("on"); }
+})();
+</script>
+</body>
+</html>
