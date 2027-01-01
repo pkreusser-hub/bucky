@@ -201,28 +201,75 @@
   .emptyShelf h3 { margin: 0 0 6px; font-family: Fraunces, Georgia, serif; font-size: 20px; }
   .emptyShelf p { margin: 0 0 18px; color: var(--muted); font-size: 14.5px; }
 
-  /* ---------- New Story Wizard ---------- */
+  /* ---------- New Story Studio (open-ended, imagination-first) ---------- */
+  .studioHead {
+    text-align: center; margin: 4px 0 16px;
+  }
+  .studioHead h2 {
+    margin: 0 0 4px; font-family: Fraunces, Georgia, serif; font-size: 26px; font-weight: 700;
+    line-height: 1.15;
+  }
+  .studioHead p { margin: 0; font-size: 14.5px; color: var(--muted); }
+
+  .promptBox {
+    background: var(--surface); border: 1.5px solid var(--line); border-radius: 20px;
+    box-shadow: var(--shadow); padding: 16px 16px 12px; margin-bottom: 14px;
+    transition: border-color .15s ease;
+  }
+  .promptBox:focus-within { border-color: var(--accent); }
+  .promptTop {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px;
+  }
+  .promptLabel {
+    font-size: 12px; font-weight: 800; color: var(--gold); text-transform: uppercase; letter-spacing: 0.6px;
+  }
+  .sparkBtn {
+    background: var(--surface-2); border: 1px solid var(--line); color: var(--ink);
+    font: inherit; font-size: 12.5px; font-weight: 700; padding: 4px 10px; border-radius: 999px;
+    cursor: pointer; display: inline-flex; align-items: center; gap: 4px;
+  }
+  .sparkBtn:hover { border-color: var(--accent); color: var(--accent); }
+  .promptArea {
+    width: 100%; border: 0; background: transparent; color: var(--prose);
+    font-family: Newsreader, Georgia, serif; font-size: 18px; line-height: 1.55;
+    min-height: 122px; resize: vertical; padding: 2px 0;
+  }
+  .promptArea:focus { outline: none; }
+  .promptArea::placeholder { color: var(--muted); opacity: 0.72; font-style: italic; }
+  .promptFoot {
+    margin-top: 8px; padding-top: 10px; border-top: 1px solid var(--line);
+    display: flex; flex-wrap: wrap; align-items: center; gap: 6px;
+  }
+  .worldPill {
+    background: var(--surface-2); border: 1.5px solid transparent; color: var(--muted);
+    padding: 5px 11px; border-radius: 999px; font: inherit; font-size: 12.5px; font-weight: 700;
+    cursor: pointer; display: inline-flex; align-items: center; gap: 5px;
+    transition: all .12s ease;
+  }
+  .worldPill:hover { color: var(--ink); border-color: var(--line); }
+  .worldPill.sel { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+  .worldHint {
+    width: 100%; font-size: 12px; color: var(--muted); margin-top: 2px;
+  }
+
+  .eraBar {
+    margin-top: 10px; padding: 10px 12px; border-radius: 13px;
+    background: var(--surface-2); display: none; flex-direction: column; gap: 7px;
+  }
+  .eraBar.on { display: flex; }
+  .eraBar .eraLbl { font-size: 11.5px; font-weight: 800; color: var(--muted); text-transform: uppercase; letter-spacing: 0.4px; }
+
   .setupCard {
     background: var(--surface); border: 1px solid var(--line); border-radius: 18px;
-    box-shadow: var(--shadow); padding: 18px; margin-bottom: 14px;
+    box-shadow: var(--shadow); padding: 15px 16px; margin-bottom: 12px;
   }
-  .setupCard h2 { margin: 0 0 12px; font-family: Fraunces, Georgia, serif; font-size: 17px; }
-  .fieldLabel { display: block; font-size: 13px; font-weight: 800; color: var(--muted); margin: 12px 0 6px; text-transform: uppercase; letter-spacing: 0.4px; }
+  .fieldLabel { display: block; font-size: 12px; font-weight: 800; color: var(--muted); margin: 12px 0 7px; text-transform: uppercase; letter-spacing: 0.5px; }
   .fieldLabel:first-child { margin-top: 0; }
-  .uniGrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(128px, 1fr)); gap: 8px; }
-  .uniCard {
-    background: var(--surface-2); border: 2px solid transparent; border-radius: 13px;
-    padding: 10px 8px; text-align: center; cursor: pointer; font: inherit; color: var(--ink);
-    display: flex; flex-direction: column; align-items: center; gap: 4px;
-  }
-  .uniCard .uIco { font-size: 24px; line-height: 1; }
-  .uniCard .uNm { font-weight: 800; font-size: 13px; }
-  .uniCard.sel { background: var(--accent-soft); border-color: var(--accent); }
   .chips { display: flex; flex-wrap: wrap; gap: 7px; }
   .chip {
     background: var(--surface-2); border: 1.5px solid transparent; color: var(--ink);
-    padding: 6px 12px; border-radius: 999px; font: inherit; font-size: 13.5px; font-weight: 700;
-    cursor: pointer;
+    padding: 6px 12px; border-radius: 999px; font: inherit; font-size: 13px; font-weight: 700;
+    cursor: pointer; transition: all .12s ease;
   }
   .chip.sel { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
   .seg { display: flex; background: var(--surface-2); border-radius: 11px; padding: 3px; gap: 3px; }
@@ -231,15 +278,43 @@
     font: inherit; font-size: 13px; font-weight: 700; padding: 7px 6px; border-radius: 9px; cursor: pointer;
   }
   .seg button.on { background: var(--surface); color: var(--ink); box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
+
+  /* Collapsible Cast & Canon Drawer */
+  details.castDrawer {
+    background: var(--surface); border: 1px solid var(--line); border-radius: 18px;
+    box-shadow: var(--shadow); margin-bottom: 16px; overflow: hidden;
+  }
+  details.castDrawer summary {
+    list-style: none; cursor: pointer; padding: 14px 16px;
+    display: flex; align-items: center; justify-content: space-between;
+    font-weight: 800; font-size: 14.5px; color: var(--ink);
+  }
+  details.castDrawer summary::-webkit-details-marker { display: none; }
+  details.castDrawer summary .sumSub { font-size: 12.5px; font-weight: 600; color: var(--muted); }
+  details.castDrawer[open] summary { border-bottom: 1px solid var(--line); }
+  .castBody { padding: 14px 16px 16px; display: flex; flex-direction: column; gap: 10px; }
+  .castRow { display: grid; grid-template-columns: 1fr 1.6fr auto; gap: 7px; align-items: center; }
+  @media (max-width: 520px) { .castRow { grid-template-columns: 1fr auto; } .castRow .castLook { grid-column: 1 / -1; } }
+  .castDel {
+    background: none; border: 0; color: var(--muted); font-size: 18px; cursor: pointer; padding: 2px 6px;
+  }
+  .castDel:hover { color: var(--danger); }
+  .addCastBtn {
+    align-self: flex-start; background: var(--surface-2); border: 1px dashed var(--line);
+    color: var(--ink); border-radius: 10px; padding: 6px 12px; font: inherit; font-size: 13px;
+    font-weight: 700; cursor: pointer;
+  }
+  .addCastBtn:hover { border-color: var(--accent); color: var(--accent); }
+
   .txtIn, .txtArea {
     width: 100%; background: var(--bg); color: var(--ink); border: 1px solid var(--line);
-    border-radius: 12px; padding: 11px 13px; font: inherit; font-size: 15px;
+    border-radius: 11px; padding: 9px 12px; font: inherit; font-size: 14.5px;
   }
-  .txtArea { min-height: 92px; resize: vertical; line-height: 1.45; }
+  .txtArea { min-height: 70px; resize: vertical; line-height: 1.45; }
   .txtIn:focus, .txtArea:focus { outline: none; border-color: var(--accent); }
   .goBtn {
-    width: 100%; background: var(--accent); color: #fff; border: 0; border-radius: 14px;
-    padding: 13px 18px; font: inherit; font-size: 16px; font-weight: 800; cursor: pointer;
+    width: 100%; background: var(--accent); color: #fff; border: 0; border-radius: 15px;
+    padding: 14px 18px; font: inherit; font-size: 16.5px; font-weight: 800; cursor: pointer;
     box-shadow: var(--shadow);
   }
   html[data-theme="dark"] .goBtn { color: #0f1420; }
@@ -536,43 +611,63 @@
     </div>
   </section>
 
-  <!-- ============ VIEW 2: NEW STORY CREATOR ============ -->
+  <!-- ============ VIEW 2: NEW STORY STUDIO ============ -->
   <section class="view" id="viewNew">
     <div class="scrollWrap">
       <div class="container" style="max-width:680px">
-        <div class="setupCard">
-          <h2>1. Choose a World</h2>
-          <div class="uniGrid" id="uniGrid"></div>
-          <div id="uniNote" style="font-size:12.5px;color:var(--muted);margin-top:8px;display:none"></div>
+        <div class="studioHead">
+          <h2>Start a New Story</h2>
+          <p>Write any world, crossover, or idea — or tap a few chips to spark one.</p>
+        </div>
+
+        <div class="promptBox">
+          <div class="promptTop">
+            <span class="promptLabel">✨ Your Story Idea</span>
+            <button class="sparkBtn" id="sparkBtn" type="button">🎲 Inspire me</button>
+          </div>
+          <textarea class="promptArea" id="ideaInput" maxlength="2000" placeholder="Start anywhere… e.g. “A dragon rider from Berk discovers a crashed starfighter in the Hidden World,” or “A girl who can talk to storms sneaks aboard a skyship…”"></textarea>
+          <div class="promptFoot">
+            <span style="font-size:12px;font-weight:800;color:var(--muted);margin-right:2px">Worlds:</span>
+            <div id="worldPills" style="display:contents"></div>
+            <div class="worldHint" id="worldHint">Tap one or more worlds to load their lore (crossovers welcome!), or leave blank for any original or book world.</div>
+          </div>
+          <div class="eraBar" id="httydEraBar">
+            <span class="eraLbl">🐉 HTTYD Timeline</span>
+            <div class="seg" id="eraSeg">
+              <button type="button" data-v="rtte" class="on">Race to the Edge</button>
+              <button type="button" data-v="post_httyd3">After Hidden World</button>
+              <button type="button" data-v="custom">Custom / AU</button>
+            </div>
+          </div>
         </div>
 
         <div class="setupCard">
-          <h2>2. Shape Your Adventure</h2>
-          <label class="fieldLabel">Genre</label>
-          <div class="chips" id="genreChips"></div>
-
-          <label class="fieldLabel">Who is the story about?</label>
+          <label class="fieldLabel">Point of View</label>
           <div class="seg" id="povSeg">
-            <button type="button" data-v="second" class="on">I'm in the story (You)</button>
-            <button type="button" data-v="third">Other characters (They)</button>
+            <button type="button" data-v="second" class="on">You are in it (“You…”)</button>
+            <button type="button" data-v="third">Follow characters (“She / He / They…”)</button>
           </div>
 
-          <label class="fieldLabel" for="heroInput">Hero's name (optional)</label>
-          <input class="txtIn" id="heroInput" maxlength="60" placeholder="e.g. Eleanor, Hiccup, Aria…" />
-
-          <label class="fieldLabel" for="ideaInput">What should happen?</label>
-          <textarea class="txtArea" id="ideaInput" maxlength="2000" placeholder="e.g. A hidden island beyond Berk where a mysterious new dragon guards an ancient compass…"></textarea>
-
-          <label class="fieldLabel">Chapter illustrations</label>
-          <div class="seg" id="illustSeg">
-            <button type="button" data-v="every">Every scene</button>
-            <button type="button" data-v="every3">Every 3</button>
-            <button type="button" data-v="first">Ch. 1</button>
-            <button type="button" data-v="off">Manual</button>
-          </div>
+          <label class="fieldLabel">Story Vibe <span style="font-weight:600;text-transform:none;letter-spacing:0">(optional · mix &amp; match)</span></label>
+          <div class="chips" id="vibeChips"></div>
         </div>
 
-        <button class="goBtn" id="beginBtn" type="button">✨ Begin Adventure</button>
+        <details class="castDrawer" id="castDrawer">
+          <summary>
+            <span>🎭 Characters &amp; Canon Details</span>
+            <span class="sumSub" id="castSummary">Optional · pin looks, companions &amp; rules</span>
+          </summary>
+          <div class="castBody">
+            <div id="castRows" style="display:flex;flex-direction:column;gap:8px"></div>
+            <button class="addCastBtn" id="addCastBtn" type="button">+ Add character or companion</button>
+            <div>
+              <label class="fieldLabel" for="canonInput" style="margin-top:6px">Starting Rules / Canon Notes</label>
+              <textarea class="txtArea" id="canonInput" maxlength="1000" placeholder="Optional: e.g. “Slow-burn adventure, dragons never talk, let me decide who finds the compass.”"></textarea>
+            </div>
+          </div>
+        </details>
+
+        <button class="goBtn" id="beginBtn" type="button">✨ Open Chapter 1</button>
       </div>
     </div>
   </section>
@@ -720,20 +815,30 @@
 
   const STORY_CAP_KNOWN = ["eleanor", "grandma", "grandpa", "janae", "isaac", "john", "joy", "mom"];
   const FAMILY_READERS = ["Eleanor", "Isaac", "Janae", "Joy", "John", "Mom", "Dad"];
-  const GENRES = [
-    { v: "Fantasy", label: "🐉 Fantasy" },
-    { v: "Adventure", label: "🗺️ Adventure" },
-    { v: "Sci-Fi", label: "🚀 Sci-Fi" },
-    { v: "Mystery", label: "🕵️ Mystery" },
-    { v: "Comedy", label: "😂 Comedy" },
-    { v: "", label: "🎲 Surprise me" },
+  const VIBES = [
+    { v: "Epic Adventure",      label: "⚔️ Epic Adventure" },
+    { v: "Mystery & Secrets",   label: "🕵️ Mystery & Secrets" },
+    { v: "Dragons & Creatures", label: "🐉 Dragons & Creatures" },
+    { v: "Magic & Powers",      label: "✨ Magic & Powers" },
+    { v: "Cozy & Funny",        label: "😂 Cozy & Funny" },
+    { v: "Sci-Fi & Space",      label: "🌌 Sci-Fi & Space" },
+    { v: "Slow-Burn",           label: "🌊 Slow-Burn" },
   ];
   const UNIVERSES = [
-    { id: "original", ico: "🌍", name: "My Own World", note: "" },
-    { id: "httyd",    ico: "🐉", name: "HTTYD",        note: "Berk, Toothless, Hiccup & dragon lore built in." },
-    { id: "starwars", ico: "✨", name: "Star Wars",    note: "Force mechanics, lightsabers & galaxy canon built in." },
-    { id: "pokemon",  ico: "⚡", name: "Pokémon",      note: "Pokémon rules, types & world lore built in." },
-    { id: "mario",    ico: "🍄", name: "Mario",        note: "Mushroom Kingdom characters & power-ups built in." },
+    { id: "httyd",    ico: "🐉", name: "HTTYD",     re: /\b(httyd|toothless|hiccup|berk|astrid|stormfly|night fury|light fury|hidden world|race to the edge|dragon's edge|grimmel|viggo|dragon rider|deadly nadder|gronckle|monstrous nightmare)\b/i },
+    { id: "starwars", ico: "✨", name: "Star Wars", re: /\b(star wars|jedi|sith|lightsaber|the force|force-sensitive|mandalorian|x-wing|tatooine|coruscant|padawan|droid|millennium falcon|skywalker|vader)\b/i },
+    { id: "pokemon",  ico: "⚡", name: "Pokémon",   re: /\b(pok[eé]mon|pikachu|eevee|pok[eé]ball|gym leader|charizard|lucario|pokedex|pok[eé]dex|trainer)\b/i },
+    { id: "mario",    ico: "🍄", name: "Mario",     re: /\b(mario|luigi|bowser|princess peach|yoshi|mushroom kingdom|koopa|toadstool|star road)\b/i },
+  ];
+  const SPARKS = [
+    "After a storm over Berk, a rider discovers an uncharted sea stack where a wild dragon is guarding a glowing metal pod that definitely didn't come from this world.",
+    "A young Force-sensitive scavenger finds an ancient Jedi star map hidden inside a broken astromech droid — and the first jump lands them on an island full of dragons.",
+    "In a floating city above the clouds, a quiet mapmaker's apprentice finds a compass that points toward things people have forgotten.",
+    "During a quiet week at Dragon's Edge, a mysterious merchant arrives with a locked brass box that makes every dragon on the island go completely silent.",
+    "A Pokémon trainer lost in an ancient misty forest meets a wild Eevee wearing a silver collar tag from a region that doesn't appear on any map.",
+    "A girl who can hear the thoughts of storms stows away on a skyship headed for the edge of the known sea.",
+    "Two rival riders on Berk have to team up when a strange purple comet splits the night sky and awakens a sleeping island.",
+    "In the Mushroom Kingdom, a hidden warp pipe behind Peach's library opens into a quiet, starlit academy of forgotten inventions.",
   ];
   const UNIVERSE_DIR = "assets/storytime/universes/";
 
@@ -742,9 +847,13 @@
   let busy = false;
   let paintingNow = false;
   let gatePending = false;
-  let selectedUniverse = "original";
-  let selectedGenre = "Fantasy";
+  const selectedUniverses = new Set();
+  const manualUniverseOff = new Set();
+  const selectedVibes = new Set();
+  let selectedEra = "rtte";
   let selectedPov = "second";
+  let povManual = false;
+  let sparkIdx = Math.floor(Math.random() * SPARKS.length);
   let activeAbort = null;
   const packCache = {};
 
@@ -823,9 +932,8 @@
   }
   function setIllustSetting(v) {
     try { localStorage.setItem(ILLUST_KEY, v); } catch {}
-    for (const seg of [$("illustSeg"), $("aaIllustSeg")]) {
-      for (const b of seg.children) b.classList.toggle("on", b.dataset.v === v);
-    }
+    const seg = $("aaIllustSeg");
+    if (seg) for (const b of seg.children) b.classList.toggle("on", b.dataset.v === v);
   }
   function shouldIllustrate() {
     if (!story) return false;
@@ -1026,16 +1134,82 @@
     return full;
   }
 
-  async function seedNewLedger(s, setup, heroName, pack) {
+  function applyPackEra(pack, era) {
+    let chars = (pack.characters || []).map((c) => ({ ...c }));
+    let places = (pack.locations || []).slice();
+    let canon = (pack.canon || []).slice();
+    const erasList = pack.meta && pack.meta.eras && Array.isArray(pack.meta.eras.list) ? pack.meta.eras.list : [];
+    const eraObj = era && era !== "custom" ? erasList.find((e) => e.id === era) : null;
+    if (eraObj) {
+      if (Array.isArray(eraObj.canon_remove) && eraObj.canon_remove.length) {
+        const rm = new Set(eraObj.canon_remove);
+        canon = canon.filter((c) => !c || !rm.has(c.id));
+      }
+      if (Array.isArray(eraObj.canon_add) && eraObj.canon_add.length) {
+        canon = [...canon, ...eraObj.canon_add];
+      }
+      if (Array.isArray(eraObj.character_overrides) && eraObj.character_overrides.length) {
+        const byName = new Map(eraObj.character_overrides.map((o) => [String(o.name || "").toLowerCase(), o]));
+        chars = chars.map((c) => {
+          const ov = byName.get(String(c.name || "").toLowerCase());
+          return ov ? { ...c, ...ov } : c;
+        });
+      }
+      if (Array.isArray(eraObj.characters_add) && eraObj.characters_add.length) {
+        chars = [...chars, ...eraObj.characters_add];
+      }
+      if (Array.isArray(eraObj.locations_add) && eraObj.locations_add.length) {
+        places = [...places, ...eraObj.locations_add];
+      }
+    } else if (era === "custom") {
+      canon = [...canon, { rule: "Reader chose a Custom / AU timeline — canon events may diverge freely based on the reader's setup.", source: "reader" }];
+    }
+    return { chars, places, canon };
+  }
+
+  async function seedNewLedger(s, setup, heroName, packs = [], extraOpts = {}) {
     try {
-      const packLedger = pack ? {
-        meta: { title: s.title, universe: s.universe, schema_version: LEDGER_SCHEMA_VERSION, turn: 0 },
-        characters: (pack.characters || []).slice(0, 20),
-        places: (pack.locations || []).slice(0, 15),
-        canon: (pack.canon || []).slice(0, 20),
+      const validPacks = (Array.isArray(packs) ? packs : [packs]).filter(Boolean);
+      const pinned = Array.isArray(extraOpts.pinnedCast) ? extraOpts.pinnedCast : [];
+      const canonNotes = String(extraOpts.canonNotes || "").trim();
+      const mergedChars = pinned.map((p) => ({
+        name: p.name,
+        role: "reader-created character",
+        physical: p.desc || "",
+        source: "reader",
+      }));
+      const mergedPlaces = [];
+      const mergedCanon = [];
+      const perCharCap = validPacks.length > 1 ? 12 : 20;
+      const perPlaceCap = validPacks.length > 1 ? 9 : 15;
+      const perCanonCap = validPacks.length > 1 ? 12 : 20;
+
+      for (const pack of validPacks) {
+        const uId = pack.meta && pack.meta.universe;
+        const applied = applyPackEra(pack, uId === "httyd" ? extraOpts.era : null);
+        mergedChars.push(...applied.chars.slice(0, perCharCap));
+        mergedPlaces.push(...applied.places.slice(0, perPlaceCap));
+        mergedCanon.push(...applied.canon.slice(0, perCanonCap));
+      }
+      if (canonNotes) mergedCanon.push({ rule: canonNotes, source: "reader" });
+
+      const hasSeedData = validPacks.length > 0 || pinned.length > 0 || !!canonNotes;
+      const packLedger = hasSeedData ? {
+        meta: {
+          title: s.title,
+          universe: s.universe,
+          universes: s.universes || [],
+          ...(extraOpts.era ? { era: extraOpts.era } : {}),
+          schema_version: LEDGER_SCHEMA_VERSION,
+          turn: 0,
+        },
+        characters: mergedChars.slice(0, 26),
+        places: mergedPlaces.slice(0, 18),
+        canon: mergedCanon.slice(0, 26),
         threads: [],
         events: [],
       } : null;
+
       const resp = await fetch(API_URL, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -1048,7 +1222,27 @@
       if (st === -1 || en <= st) return packLedger;
       const parsed = JSON.parse(txt.slice(st, en + 1));
       if (parsed && typeof parsed === "object") {
-        parsed.meta = { ...(parsed.meta || {}), universe: s.universe, schema_version: LEDGER_SCHEMA_VERSION, turn: 0 };
+        parsed.meta = {
+          ...(parsed.meta || {}),
+          universe: s.universe,
+          universes: s.universes || [],
+          ...(extraOpts.era ? { era: extraOpts.era } : {}),
+          schema_version: LEDGER_SCHEMA_VERSION,
+          turn: 0,
+        };
+        // Ensure reader-pinned characters retain their exact descriptions for art & continuity
+        if (pinned.length) {
+          const existing = Array.isArray(parsed.characters) ? parsed.characters : [];
+          for (const p of [...pinned].reverse()) {
+            const idx = existing.findIndex((c) => c && String(c.name || "").toLowerCase() === p.name.toLowerCase());
+            if (idx !== -1) {
+              if (p.desc && !existing[idx].physical) existing[idx].physical = p.desc;
+            } else {
+              existing.unshift({ name: p.name, role: "reader-created character", physical: p.desc || "", source: "reader" });
+            }
+          }
+          parsed.characters = existing;
+        }
         return parsed;
       }
       return packLedger;
@@ -1569,64 +1763,213 @@
     streamScene({ newChapter: wasOpener });
   }
 
-  // ---- Wire Setup UI ----
-  const uniGrid = $("uniGrid");
+  // ---- Wire New Story Studio ----
+  let eraManual = false;
+  const POST_HTTYD3_RE = /\b(hidden world|grimmel|light fury|chief hiccup|new berk|third (movie|film)|httyd ?3|night lights|deathgripper|after the movies)\b/i;
+  const ERA_LABELS = {
+    rtte: "Race to the Edge (between HTTYD 1 & 2)",
+    post_httyd3: "After The Hidden World (post-HTTYD 3)",
+    custom: "Custom / AU timeline",
+  };
+
+  function setPov(v, manual) {
+    selectedPov = v === "third" ? "third" : "second";
+    if (manual) povManual = true;
+    for (const c of $("povSeg").children) c.classList.toggle("on", c.dataset.v === selectedPov);
+  }
+  function setEra(v, manual) {
+    selectedEra = ERA_LABELS[v] ? v : "rtte";
+    if (manual) eraManual = true;
+    for (const c of $("eraSeg").children) c.classList.toggle("on", c.dataset.v === selectedEra);
+  }
+
+  const worldPillsEl = $("worldPills");
+  const worldBtns = new Map();
   UNIVERSES.forEach((u) => {
     const b = document.createElement("button");
-    b.className = "uniCard" + (u.id === selectedUniverse ? " sel" : "");
+    b.className = "worldPill";
     b.type = "button";
-    b.innerHTML = `<span class="uIco">${u.ico}</span><span class="uNm">${u.name}</span>`;
+    b.textContent = `${u.ico} ${u.name}`;
     b.addEventListener("click", () => {
-      selectedUniverse = u.id;
-      for (const c of uniGrid.children) c.classList.remove("sel");
-      b.classList.add("sel");
-      $("uniNote").textContent = u.note;
-      $("uniNote").style.display = u.note ? "block" : "none";
+      if (selectedUniverses.has(u.id)) {
+        selectedUniverses.delete(u.id);
+        manualUniverseOff.add(u.id);
+      } else {
+        selectedUniverses.add(u.id);
+        manualUniverseOff.delete(u.id);
+      }
+      paintWorldState();
     });
-    uniGrid.appendChild(b);
+    worldPillsEl.appendChild(b);
+    worldBtns.set(u.id, b);
   });
 
-  const gChips = $("genreChips");
-  GENRES.forEach((g) => {
-    const b = document.createElement("button");
-    b.className = "chip" + (g.v === selectedGenre ? " sel" : "");
-    b.type = "button"; b.textContent = g.label;
-    b.addEventListener("click", () => {
-      selectedGenre = g.v;
-      for (const c of gChips.children) c.classList.remove("sel");
-      b.classList.add("sel");
-    });
-    gChips.appendChild(b);
-  });
+  function paintWorldState() {
+    for (const u of UNIVERSES) {
+      const b = worldBtns.get(u.id);
+      if (b) b.classList.toggle("sel", selectedUniverses.has(u.id));
+    }
+    const hasHttyd = selectedUniverses.has("httyd");
+    $("httydEraBar").classList.toggle("on", hasHttyd);
 
-  for (const b of $("povSeg").children) {
-    b.addEventListener("click", () => {
-      selectedPov = b.dataset.v;
-      for (const c of $("povSeg").children) c.classList.toggle("on", c === b);
-    });
+    const picked = UNIVERSES.filter((u) => selectedUniverses.has(u.id));
+    const hint = $("worldHint");
+    if (picked.length === 0) {
+      hint.textContent = "Tap one or more worlds to load their lore (crossovers welcome!), or leave blank for any original or book world.";
+    } else if (picked.length === 1) {
+      hint.textContent = `${picked[0].ico} ${picked[0].name} lore active — tap another world too for a crossover!`;
+    } else {
+      hint.textContent = `✨ Crossover active: ${picked.map((u) => `${u.ico} ${u.name}`).join(" + ")} lore will both load!`;
+    }
   }
-  for (const seg of [$("illustSeg"), $("aaIllustSeg")]) {
-    for (const b of seg.children) b.addEventListener("click", () => setIllustSetting(b.dataset.v));
+
+  function syncWorldDetection() {
+    const text = ($("ideaInput").value + " " + $("canonInput").value).trim();
+    for (const u of UNIVERSES) {
+      if (u.re.test(text) && !manualUniverseOff.has(u.id)) selectedUniverses.add(u.id);
+    }
+    if (selectedUniverses.has("httyd") && !eraManual) {
+      if (POST_HTTYD3_RE.test(text)) setEra("post_httyd3", false);
+    }
+    if (!povManual && text.length > 0) {
+      if (/\b(third[- ]person|3rd[- ]person)\b/i.test(text)) setPov("third", false);
+      else if (/\b(second[- ]person|2nd[- ]person)\b/i.test(text)) setPov("second", false);
+      else if (text.length >= 24 && !/\b(i|i'm|i've|my|me|myself|you|your|you're)\b/i.test(text)) setPov("third", false);
+    }
+    paintWorldState();
+  }
+
+  $("ideaInput").addEventListener("input", syncWorldDetection);
+  $("canonInput").addEventListener("input", () => { syncWorldDetection(); updateCastSummary(); });
+
+  for (const b of $("eraSeg").children) {
+    b.addEventListener("click", () => setEra(b.dataset.v, true));
+  }
+  for (const b of $("povSeg").children) {
+    b.addEventListener("click", () => setPov(b.dataset.v, true));
+  }
+
+  const vChips = $("vibeChips");
+  VIBES.forEach((v) => {
+    const b = document.createElement("button");
+    b.className = "chip";
+    b.type = "button";
+    b.textContent = v.label;
+    b.addEventListener("click", () => {
+      if (selectedVibes.has(v.v)) selectedVibes.delete(v.v);
+      else selectedVibes.add(v.v);
+      b.classList.toggle("sel", selectedVibes.has(v.v));
+    });
+    vChips.appendChild(b);
+  });
+
+  for (const b of $("aaIllustSeg").children) {
+    b.addEventListener("click", () => setIllustSetting(b.dataset.v));
+  }
+
+  $("sparkBtn").addEventListener("click", () => {
+    const spark = SPARKS[sparkIdx % SPARKS.length];
+    sparkIdx++;
+    $("ideaInput").value = spark;
+    selectedUniverses.clear();
+    manualUniverseOff.clear();
+    eraManual = false;
+    setEra("rtte", false);
+    syncWorldDetection();
+    $("ideaInput").focus();
+  });
+
+  // Characters & Canon Drawer
+  function readPinnedCast() {
+    const out = [];
+    for (const row of $("castRows").children) {
+      const inputs = row.querySelectorAll("input");
+      const name = inputs[0] ? inputs[0].value.trim() : "";
+      const desc = inputs[1] ? inputs[1].value.trim() : "";
+      if (name || desc) out.push({ name: name || "Hero", desc });
+    }
+    return out;
+  }
+
+  function updateCastSummary() {
+    const cast = readPinnedCast();
+    const hasCanon = !!$("canonInput").value.trim();
+    const parts = [];
+    if (cast.length) parts.push(`${cast.length} ${cast.length === 1 ? "character" : "characters"}`);
+    if (hasCanon) parts.push("canon notes");
+    $("castSummary").textContent = parts.length ? parts.join(" · ") : "Optional · pin looks, companions & rules";
+  }
+
+  function addCastRow(name = "", desc = "") {
+    const rows = $("castRows");
+    if (rows.children.length >= 6) { toast("Up to 6 pinned characters"); return; }
+    const row = document.createElement("div");
+    row.className = "castRow";
+    const nIn = document.createElement("input");
+    nIn.placeholder = "Name"; nIn.maxLength = 48; nIn.value = name;
+    const dIn = document.createElement("input");
+    dIn.placeholder = "Look, powers, or companion… (e.g. braided dark hair, silver cloak)";
+    dIn.maxLength = 220; dIn.value = desc;
+    const del = document.createElement("button");
+    del.className = "castDel"; del.type = "button"; del.textContent = "×"; del.title = "Remove";
+    del.addEventListener("click", () => {
+      row.remove();
+      if (!$("castRows").children.length) addCastRow();
+      updateCastSummary();
+    });
+    nIn.addEventListener("input", updateCastSummary);
+    dIn.addEventListener("input", updateCastSummary);
+    row.append(nIn, dIn, del);
+    rows.appendChild(row);
+    updateCastSummary();
+  }
+  addCastRow();
+  $("addCastBtn").addEventListener("click", () => addCastRow());
+  paintWorldState();
+
+  function buildFallbackTitle(idea, worldObjs, vibes) {
+    if (idea) {
+      const clean = idea.replace(/^["“']+|["”']+$/g, "").trim();
+      return clean.length > 48 ? clean.slice(0, 48).replace(/\s+\S*$/, "") : clean;
+    }
+    if (worldObjs.length >= 2) return worldObjs.map((u) => u.name).join(" × ");
+    if (worldObjs.length === 1) return worldObjs[0].name + " Adventure";
+    if (vibes.length) return vibes[0] + " Story";
+    return "New Adventure";
   }
 
   $("beginBtn").addEventListener("click", async () => {
     if (busy) return;
     if (storyCapped()) { toast("You've reached today's 15-scene limit!"); return; }
-    const hero = $("heroInput").value.trim();
+    syncWorldDetection();
+
     const idea = $("ideaInput").value.trim();
-    const uObj = UNIVERSES.find((x) => x.id === selectedUniverse) || UNIVERSES[0];
-    const setupParts = [
-      selectedGenre ? `Genre: ${selectedGenre}` : "",
-      selectedUniverse !== "original" ? `World: ${uObj.name}` : "",
-      hero ? `Hero: ${hero}` : "",
-      idea || `Start a fun, imaginative ${selectedGenre || "adventure"} story!`,
-    ].filter(Boolean);
+    const canonNotes = $("canonInput").value.trim();
+    const pinnedCast = readPinnedCast();
+    const worldIds = [...selectedUniverses];
+    const worldObjs = worldIds.map((id) => UNIVERSES.find((u) => u.id === id)).filter(Boolean);
+    const vibes = [...selectedVibes];
+    const primaryUniverse = worldIds[0] || "original";
+    const heroName = pinnedCast.length ? pinnedCast[0].name : "";
+
+    const setupParts = [];
+    if (worldObjs.length >= 2) setupParts.push(`Crossover Worlds: ${worldObjs.map((u) => u.name).join(" + ")}`);
+    else if (worldObjs.length === 1) setupParts.push(`World: ${worldObjs[0].name}`);
+    if (worldIds.includes("httyd")) setupParts.push(`HTTYD Timeline: ${ERA_LABELS[selectedEra] || ERA_LABELS.rtte}`);
+    if (vibes.length) setupParts.push(`Story Vibe: ${vibes.join(", ")}`);
+    if (pinnedCast.length) {
+      setupParts.push("Characters:\n" + pinnedCast.map((c) => `- ${c.name}${c.desc ? ": " + c.desc : ""}`).join("\n"));
+    }
+    if (canonNotes) setupParts.push(`Canon / Story Rules: ${canonNotes}`);
+    setupParts.push(idea || `Start a rich, imaginative ${vibes.length ? vibes[0].toLowerCase() : "adventure"} story!`);
     const setupText = setupParts.join("\n");
 
     story = {
       id: "st_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
-      title: idea ? idea.slice(0, 48).replace(/\s+\S*$/, "") : (uObj.id !== "original" ? uObj.name + " Adventure" : "New Adventure"),
-      universe: selectedUniverse,
+      title: buildFallbackTitle(idea, worldObjs, vibes),
+      universe: primaryUniverse,
+      universes: worldIds,
+      ...(worldIds.includes("httyd") ? { era: selectedEra } : {}),
       pov: selectedPov,
       chapter: 1,
       closing: false,
@@ -1634,14 +1977,18 @@
       messages: [{ role: "user", content: setupText, opener: true }],
       updatedAt: Date.now(),
     };
-    $("worldTitle").textContent = "Building your world…";
-    $("worldSub").textContent = selectedUniverse !== "original"
-      ? `Loading ${uObj.name} lore and opening Chapter 1…`
+    $("worldTitle").textContent = worldObjs.length >= 2 ? "Blending your worlds…" : "Building your world…";
+    $("worldSub").textContent = worldObjs.length
+      ? `Loading ${worldObjs.map((u) => u.name).join(" + ")} lore and opening Chapter 1…`
       : "Creating characters, setting, and opening Chapter 1…";
     showView("viewWorld");
 
-    const pack = await fetchUniversePack(selectedUniverse);
-    const seeded = await seedNewLedger(story, setupText, hero, pack);
+    const packs = await Promise.all(worldIds.map((id) => fetchUniversePack(id)));
+    const seeded = await seedNewLedger(story, setupText, heroName, packs, {
+      era: worldIds.includes("httyd") ? selectedEra : null,
+      pinnedCast,
+      canonNotes,
+    });
     if (seeded) story.ledger = seeded;
     saveStory();
 
