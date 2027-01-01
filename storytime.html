@@ -108,6 +108,14 @@
   html[data-theme="dark"] .hdrBtn.primary { color: #0f1420; }
   .hdrBtn.ghost { background: transparent; border-color: transparent; color: var(--muted); padding: 5px 8px; }
   .hdrBtn.ghost:hover { color: var(--ink); }
+  @media (max-width: 520px) {
+    header { padding: calc(env(safe-area-inset-top) + 6px) 10px 6px; gap: 5px; }
+    .brand { gap: 6px; }
+    .brand img { width: 24px; height: 24px; }
+    .brand h1 { font-size: 16px; }
+    .hdrBtn { font-size: 12px; padding: 5px 8px; gap: 4px; }
+    .hdrBtn.ghost { padding: 5px 5px; }
+  }
 
   /* ---------- Views ---------- */
   main { flex: 1; min-height: 0; display: flex; flex-direction: column; }
@@ -300,7 +308,10 @@
   details.castDrawer[open] summary { border-bottom: 1px solid var(--line); }
   .castBody { padding: 14px 16px 16px; display: flex; flex-direction: column; gap: 10px; }
   .castRow { display: grid; grid-template-columns: 1fr 1.6fr auto; gap: 7px; align-items: center; }
-  @media (max-width: 520px) { .castRow { grid-template-columns: 1fr auto; } .castRow .castLook { grid-column: 1 / -1; } }
+  @media (max-width: 520px) {
+    .castRow { grid-template-columns: 1fr auto; }
+    .castRow .castLook { grid-column: 1 / -1; grid-row: 2; }
+  }
   .castDel {
     background: none; border: 0; color: var(--muted); font-size: 18px; cursor: pointer; padding: 2px 6px;
   }
@@ -313,7 +324,7 @@
   .addCastBtn:hover { border-color: var(--accent); color: var(--accent); }
 
   .txtIn, .txtArea {
-    width: 100%; background: var(--bg); color: var(--ink); border: 1px solid var(--line);
+    width: 100%; min-width: 0; background: var(--bg); color: var(--ink); border: 1px solid var(--line);
     border-radius: 11px; padding: 9px 12px; font: inherit; font-size: 14.5px;
   }
   .txtArea { min-height: 70px; resize: vertical; line-height: 1.45; }
@@ -903,7 +914,7 @@
   }
   function paintWhoPill() {
     const u = currentReader();
-    $("whoPill").textContent = u ? "👤 " + u : "👤 Who's reading?";
+    $("whoPill").textContent = u ? "👤 " + u : "👤 Reader";
   }
   function readCount(key) {
     const raw = currentReader();
@@ -1914,8 +1925,10 @@
     const row = document.createElement("div");
     row.className = "castRow";
     const nIn = document.createElement("input");
+    nIn.className = "txtIn";
     nIn.placeholder = "Name"; nIn.maxLength = 48; nIn.value = name;
     const dIn = document.createElement("input");
+    dIn.className = "txtIn castLook";
     dIn.placeholder = "Look, powers, or companion… (e.g. braided dark hair, silver cloak)";
     dIn.maxLength = 220; dIn.value = desc;
     const del = document.createElement("button");
