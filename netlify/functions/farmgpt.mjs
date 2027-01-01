@@ -67,25 +67,22 @@
 //   GEMINI_BASE_URL      - override for local testing against a fake Gemini server
 //   XAI_BASE_URL         - override for local testing against a fake xAI server
 
-const RESEARCH_MODEL = "claude-sonnet-5";   // research mode (Anthropic)
-// THE SMALL-MODEL SEATS (2026-10-07). Until today one constant, STORY_MODEL = Haiku 4.5, filled
-// five seats: the keeper, the little-kid storyteller, the Story Log's daily report, the narrator's
-// last-resort hop and the "no xAI key" stand-in. They are separate constants now because they were
-// MEASURED separately and can be rolled back separately: a keeper that needs to think and a
-// four-sentence kid story that must not are not one decision. Haiku 4.5 stays routable and priced
-// (ROUTABLE_MODELS, the dashboard's rate table), so each seat's rollback is its own env var and
-// old usage rows keep their price.
+const RESEARCH_MODEL = "claude-sonnet-5";   // legacy Anthropic research model (reachable by name)
 const HAIKU45_MODEL = "claude-haiku-4-5";
 const HAIKU55_MODEL = "claude-haiku-5-5";
-// The story narrator since 2026-10-09 (STORY_DEFAULT_NARRATOR). Story only: research, the audit,
-// summaries and every other "Sonnet" seat stay on RESEARCH_MODEL (Sonnet 5).
 const SONNET55_MODEL = "claude-sonnet-5-5";
-const KEEPER_DEFAULT_MODEL = HAIKU55_MODEL;                            // mode "ledger"
-const KIDSTORY_MODEL = process.env.KIDSTORY_MODEL || HAIKU55_MODEL;    // mode "kidstory"
-const STORYLOG_MODEL = process.env.STORYLOG_MODEL || HAIKU55_MODEL;    // the Story Log daily report
-const GEMINI_MODEL = "gemini-2.5-flash";    // story + summary when STORY_PROVIDER=gemini
+// GEMINI-ONLY DEFAULTS (2027-01-01): recommended mix — Gemini Helium for prose/reasoning/vision
+// seats and Gemini 3.5 Flash-Lite for fast/high-volume utility seats. Legacy Anthropic/xAI models
+// stay defined and priced so env-var rollbacks and historical usage rows keep working.
+const GEMINI_HELIUM_MODEL = "gemini-helium";              // default general-purpose (narrator, seeder, research, summary, audit, dnd, kidart, GFFL, TeacherGPT)
+const GEMINI_LITE_MODEL = "gemini-3.5-flash-lite";        // fast/low-cost (keeper, kidstory, storylog, calories, dnd_update/summary, story fallback)
+const GEMINI_NEON_MODEL = "gemini-4-neon";                // optional flagship upgrade via env vars
+const GEMINI_MODEL = "gemini-2.5-flash";                  // legacy Gemini 2.5 (reachable via STORY_PROVIDER=gemini25)
+const KEEPER_DEFAULT_MODEL = GEMINI_LITE_MODEL;                            // mode "ledger"
+const KIDSTORY_MODEL = process.env.KIDSTORY_MODEL || GEMINI_LITE_MODEL;    // mode "kidstory"
+const STORYLOG_MODEL = process.env.STORYLOG_MODEL || GEMINI_LITE_MODEL;    // the Story Log daily report
 const FABLE_MODEL = "claude-fable-5";       // the ledger seeder until 2026-08-22
-const OPUS_MODEL = "claude-opus-5";         // the ledger seeder (DEFAULT since 2026-08-22)
+const OPUS_MODEL = "claude-opus-5";         // legacy ledger seeder / TeacherGPT
 // xAI is OpenAI-compatible. grok-4.5 is the default; the other published ids
 // (grok-4.3, grok-4.20-0309-{reasoning,non-reasoning}, grok-4.20-multi-agent-0309,
 // grok-build-0.1) are selectable through XAI_MODEL without a code change.
@@ -97,7 +94,8 @@ const XAI_MODEL = process.env.XAI_MODEL || "grok-4.5";
 // checks this list against the dashboard's rate table, which is why the list lives here (the
 // function's own truth) rather than being copied into the test.
 export const ROUTABLE_MODELS = [
-  "claude-sonnet-5-5", "claude-haiku-5-5", "claude-haiku-4-5", "claude-sonnet-5", "claude-opus-5", "claude-fable-5", "gemini-2.5-flash",
+  "gemini-helium", "gemini-3.5-flash-lite", "gemini-4-neon", "gemini-2.5-flash",
+  "claude-sonnet-5-5", "claude-haiku-5-5", "claude-haiku-4-5", "claude-sonnet-5", "claude-opus-5", "claude-fable-5",
   "grok-4.5", "grok-4.6", "grok-4.3",
   "grok-4.20-0309-reasoning", "grok-4.20-0309-non-reasoning", "grok-4.20-multi-agent-0309",
   // NOT listed: grok-build-0.1 (named in the XAI_MODEL comment above as selectable). It has no
@@ -151,27 +149,20 @@ export { modelSlug };
 const STORY_PLAIN_CAP = 2600;      // every narrator that does not think (see `sonnet` above)
 const STORY_ART_TOKENS = 1400;     // an illustrated scene's <svg>, on top of the scene's own cap
 export const STORY_NARRATORS = {
-  sonnet55: { provider: "anthropic", model: SONNET55_MODEL, maxTokens: 4000, thinking: "adaptive", effort: "low" },
-  haiku55: { provider: "anthropic", model: HAIKU55_MODEL, maxTokens: 4000, thinking: "adaptive", effort: "medium" },
-  sonnet:  { provider: "anthropic", model: RESEARCH_MODEL, maxTokens: STORY_PLAIN_CAP, thinking: "disabled" },
-  grok:    { provider: "xai",       model: XAI_MODEL,      maxTokens: STORY_PLAIN_CAP },
-  haiku:   { provider: "anthropic", model: HAIKU45_MODEL,  maxTokens: STORY_PLAIN_CAP, thinking: "disabled" },
-  gemini:  { provider: "gemini",    model: GEMINI_MODEL,   maxTokens: STORY_PLAIN_CAP },
+  helium:    { provider: "gemini",    model: GEMINI_HELIUM_MODEL, maxTokens: 4000, thinking: "level", effort: "low" },
+  flashlite: { provider: "gemini",    model: GEMINI_LITE_MODEL,   maxTokens: 4000, thinking: "level", effort: "low" },
+  neon:      { provider: "gemini",    model: GEMINI_NEON_MODEL,   maxTokens: 4000, thinking: "level", effort: "low" },
+  gemini:    { provider: "gemini",    model: GEMINI_HELIUM_MODEL, maxTokens: 4000, thinking: "level", effort: "low" },
+  gemini25:  { provider: "gemini",    model: GEMINI_MODEL,        maxTokens: STORY_PLAIN_CAP, thinking: "disabled" },
+  sonnet55:  { provider: "anthropic", model: SONNET55_MODEL,      maxTokens: 4000, thinking: "adaptive", effort: "low" },
+  haiku55:   { provider: "anthropic", model: HAIKU55_MODEL,       maxTokens: 4000, thinking: "adaptive", effort: "medium" },
+  sonnet:    { provider: "anthropic", model: RESEARCH_MODEL,      maxTokens: STORY_PLAIN_CAP, thinking: "disabled" },
+  grok:      { provider: "xai",       model: XAI_MODEL,           maxTokens: STORY_PLAIN_CAP },
+  haiku:     { provider: "anthropic", model: HAIKU45_MODEL,       maxTokens: STORY_PLAIN_CAP, thinking: "disabled" },
 };
-export const STORY_DEFAULT_NARRATOR = "sonnet55";
-// The ORDER is the decision. Sonnet 5.5 → Sonnet 5 → grok-4.5 since 2026-10-09 (it was Haiku 5.5 →
-// Sonnet 5 → grok-4.5): each hop behind the narrator has cleared a battery and can face a child.
-//
-// The chain is walked from wherever the narrator sits and WRAPS, so no working narrator is left
-// idle while a reader waits (storyHopsAfter, in the handler, has the detail).
-//
-// A hop fires in two cases. (1) The hop before it could not be OPENED: a thrown fetch, a timeout
-// before the first byte, or an error status (429/500/529). (2) The hop before it opened by talking
-// to the reader from OUTSIDE the story (see outOfStoryOpening). In both cases nothing has reached
-// the browser yet: openUpstream returns before a byte is forwarded, and the out-of-story guard
-// holds the opening back until it has been read. So a fallback still cannot double-write a scene.
-// Once text is flowing there is no going back and none is attempted.
-const STORY_FALLBACK_ORDER = ["sonnet55", "sonnet", "grok"];
+export const STORY_DEFAULT_NARRATOR = "helium";
+// Gemini-only fallback chain (2027-01-01): Gemini Helium → Gemini 3.5 Flash-Lite.
+const STORY_FALLBACK_ORDER = ["helium", "flashlite"];
 const STORY_FALLBACK_CHAIN = STORY_FALLBACK_ORDER.map((hop) => ({ hop, ...STORY_NARRATORS[hop] }));
 // Which row of the table a (provider, model) pair is. "other" is an id an env var named that has
 // no row of its own.
@@ -181,15 +172,9 @@ function narratorKeyOf(provider, model) {
   }
   return "other";
 }
-// The counters this chain can write. `s_fb` is the total, unchanged since it shipped for the old
-// Grok→Haiku pair, so Dad's existing dashboard line keeps meaning exactly what it meant. The
-// per-hop counters say WHICH backup answered. `s_fb_haiku` was written by the 2026-08-22 chain's
-// last hop; that hop is gone, but the rows it wrote are not, so it is still read back.
-// `s_fb_haiku55` likewise since 2026-10-09: Haiku 5.5 headed the chain for two days, and a pinned
-// Sonnet or grok narrator could have had it answer as a backup.
-const STORY_FB_RETIRED = ["s_fb_haiku", "s_fb_haiku55"];
-// Every hop has a counter, the first one included: the chain wraps (see storyHopsAfter), so with
-// the narrator pinned to Sonnet or grok by name, Haiku 5.5 can be the backup that answered.
+// Retired hops stay readable so historical Firestore rows keep their dashboard breakdown.
+const STORY_FB_RETIRED = ["s_fb_haiku", "s_fb_haiku55", "s_fb_sonnet55", "s_fb_sonnet", "s_fb_grok"];
+// Every hop has a counter, the first one included: the chain wraps (see storyHopsAfter).
 export const STORY_FB_COUNTERS = ["s_fb", ...STORY_FALLBACK_CHAIN.map((h) => "s_fb_" + h.hop), ...STORY_FB_RETIRED];
 // TRUNCATION (2026-10-07). The function used to forward text and ignore stop_reason, so a scene
 // that hit its cap just stopped mid-sentence and nobody upstream of the child knew. Now counted:
@@ -716,9 +701,10 @@ async function mergeUniverseCanon(key, title, material, extra) {
   const input = "CURRENT FAMILY CANON:\n" + (doc.text || "(empty — nothing recorded yet)") +
     "\n\nLATEST STORY BIBLE:\n" + String(material).slice(0, 12000) +
     "\n\nRewrite the family canon now.";
-  const r = await callAnthropicOnce(RESEARCH_MODEL, CANON_UPDATE_SYSTEM(title), input, 1000);
+  const canonModel = GEMINI_HELIUM_MODEL;
+  const r = await callModelOnce(canonModel, CANON_UPDATE_SYSTEM(title), input, 1200, { thinkingLevel: "minimal" });
   if (!r) return false;
-  await logUsage("summary", r.inTok, r.outTok, r.cacheWriteTok, r.cacheReadTok, RESEARCH_MODEL);
+  await logUsage("summary", r.inTok, r.outTok, r.cacheWriteTok, r.cacheReadTok, canonModel);
   const out = (r.text || "").trim();
   // NO_CHANGES still clears the counter and stamps the day — the material HAS been looked at,
   // and re-paying for the same nothing tomorrow is the failure mode this whole rule exists for.
@@ -2238,9 +2224,9 @@ const MODES = {
   // cutting off 64% of Haiku 5.5's scenes and 3 of 31 of Sonnet's. The two fields stay here as the
   // shape of a narrator with no row of its own. cacheSystem is unchanged and measured to register
   // on Haiku 5.5 too: 4,545 tokens written by one scene and read by the next.
-  story:       { system: STORY_SYSTEM,      maxTokens: STORY_PLAIN_CAP, thinking: { type: "disabled" }, cache: false, cacheSystem: STORY_CACHE_SYSTEM },
-  research:    { system: RESEARCH_SYSTEM,   maxTokens: 4096, thinking: undefined },
-  summary:     { system: SUMMARY_SYSTEM,    maxTokens: 1200, thinking: { type: "disabled" } },
+  story:       { system: STORY_SYSTEM,      maxTokens: STORY_PLAIN_CAP, thinking: { type: "disabled" }, cache: false, cacheSystem: STORY_CACHE_SYSTEM, geminiEffort: "low" },
+  research:    { system: RESEARCH_SYSTEM,   maxTokens: 8192, thinking: undefined, geminiEffort: "medium" },
+  summary:     { system: SUMMARY_SYSTEM,    maxTokens: 1600, thinking: { type: "disabled" }, geminiEffort: "minimal" },
   // The story ledger's keeper (build-order step 3). JSON only, so thinking is off.
   // 1200, NOT the 600 the plan sketched, and the 600 was MEASURED WRONG. An ordinary scene's diff
   // really is ~350 tokens — but a long, event-dense scene (a new character, a new place, a
@@ -2252,92 +2238,47 @@ const MODES = {
   // 2026-10-07: like story, the keeper's cap and thinking now follow the MODEL (KEEPER_TUNING /
   // KEEPER_PLAIN below), and the measurement that set them is there. The fields on this row are
   // the plain shape, kept so the row still reads as a whole.
-  ledger:      { system: LEDGER_KEEPER_SYSTEM, maxTokens: 2000, thinking: { type: "disabled" }, cache: false },
-  // The contradiction audit: Sonnet, not Haiku. It is a reasoning job over a whole story rather
-  // than a bookkeeping job over one scene, it runs at most a handful of times per story, and it is
-  // read by a parent deciding whether the engine is working — the cheapest place in this whole
-  // engine to be wrong. Thinking is left at the provider default (adaptive) for the same reason.
+  ledger:      { system: LEDGER_KEEPER_SYSTEM, maxTokens: 2000, thinking: { type: "disabled" }, cache: false, geminiEffort: "medium" },
+  // The contradiction audit: reasoning job over a whole story rather than a bookkeeping job over
+  // one scene, runs at most a handful of times per story.
   // cache:false — a one-shot call's cached prefix is never read, so a breakpoint is pure surcharge.
-  audit:       { system: STORY_AUDIT_SYSTEM, maxTokens: 2500, thinking: undefined, cache: false },
-  // The ledger seeder (experimental). Runs once per story, before scene one, so latency is paid
-  // where a reader is already waiting for a world to be built — and a bigger budget than the
-  // keeper's, because a whole world in JSON is several times a per-scene diff. `thinking` is left
-  // at the provider default: Fable's thinking is always on and an explicit setting is a 400.
-  // 6000, not 4000, and the 4000 was MEASURED WRONG the same way the keeper's 600 was: Fable
-  // writes a fuller world than the shape suggests, and a whole world cut off mid-field is
-  // unparseable JSON — the seed silently fails and the story starts empty. Output tokens bill
-  // only for what is produced, so the headroom costs nothing on an ordinary seed.
-  storyseed:   { system: STORY_SEED_SYSTEM, maxTokens: 6000, thinking: undefined, cache: false },
-  dnd:         { system: DND_SYSTEM,        maxTokens: 3000, thinking: undefined },
-  dnd_update:  { system: DND_UPDATE_SYSTEM, maxTokens: 1500, thinking: { type: "disabled" } },
-  dnd_summary: { system: DND_SUMMARY_SYSTEM, maxTokens: 600, thinking: { type: "disabled" } },
-  dnd_ocr:     { system: DND_OCR_SYSTEM,    maxTokens: 3000, thinking: { type: "disabled" } },
+  audit:       { system: STORY_AUDIT_SYSTEM, maxTokens: 4000, thinking: undefined, cache: false, geminiEffort: "medium" },
+  // The ledger seeder. Runs once per story, before scene one, with a bigger budget than the
+  // keeper's because a whole world in JSON is several times a per-scene diff.
+  storyseed:   { system: STORY_SEED_SYSTEM, maxTokens: 8000, thinking: undefined, cache: false, geminiEffort: "medium" },
+  dnd:         { system: DND_SYSTEM,        maxTokens: 4000, thinking: undefined, geminiEffort: "low" },
+  dnd_update:  { system: DND_UPDATE_SYSTEM, maxTokens: 3000, thinking: { type: "disabled" }, geminiEffort: "medium" },
+  dnd_summary: { system: DND_SUMMARY_SYSTEM, maxTokens: 800, thinking: { type: "disabled" }, geminiEffort: "minimal" },
+  dnd_ocr:     { system: DND_OCR_SYSTEM,    maxTokens: 4000, thinking: { type: "disabled" }, geminiEffort: "minimal" },
   // Little-kid story: short scenes, so a small token budget is plenty and keeps it snappy.
-  kidstory:    { system: KID_STORY_SYSTEM,  maxTokens: 500,  thinking: { type: "disabled" } },
-  // SVG illustration — Sonnet draws noticeably better shapes than Haiku, and it's one call
-  // per page (see KID_ART_MODEL below, which overrides the per-mode default of Haiku).
-  kidart:      { system: KID_ART_SVG_SYSTEM, maxTokens: 2200, thinking: { type: "disabled" } },
+  kidstory:    { system: KID_STORY_SYSTEM,  maxTokens: 600,  thinking: { type: "disabled" }, geminiEffort: "minimal" },
+  // SVG illustration (when KID_ART_PROVIDER !== "gemini").
+  kidart:      { system: KID_ART_SVG_SYSTEM, maxTokens: 2400, thinking: { type: "disabled" }, geminiEffort: "minimal" },
   // Fantasy advice reads a big JSON payload and writes ~300 words; the recap is one
   // 200-300 word column a week. cache:false — one-shot calls never read a cached prefix.
-  fantasy:     { system: FANTASY_SYSTEM,    maxTokens: 1400, thinking: { type: "disabled" }, cache: false },
-  ffcommentary:{ system: FFBOOTH_SYSTEM,    maxTokens: 200,  thinking: { type: "disabled" }, cache: false },
-  ffrecap:     { system: FFRECAP_SYSTEM,    maxTokens: 1200, thinking: { type: "disabled" }, cache: false },
-  // The live in-game projection adjuster: strict JSON, small payload, small reply — 800 is
-  // comfortable headroom for a handful of {name,mult,why} objects. cache:false — one-shot, no
-  // cached prefix to read.
-  gfflproj:    { system: GFFLPROJ_SYSTEM,   maxTokens: 800,  thinking: { type: "disabled" }, cache: false },
-  // maxTokens 4000, NOT 1400: grok-4.5's REASONING tokens bill against max_tokens on the xAI
-  // API, and at 1400 the reasoning ate the budget and cut the ===TRADE=== machine tail
-  // (measured live 2026-08-12). Output bills only for what is produced, so the headroom is free.
-  gffltrade:   { system: GFFLTRADE_SYSTEM,  maxTokens: 4000, thinking: { type: "disabled" }, cache: false },
-  // The weekly projection adjuster: a JSON array of up to ~40 {key,proj,note} objects (~25
-  // tokens each) PLUS grok's reasoning, which bills against max_tokens on the xAI API (the
-  // gffltrade lesson) — 6000 keeps a full batch's tail from ever being cut mid-JSON, and
-  // output bills only for what is produced.
-  gffladjust:  { system: GFFLADJUST_SYSTEM, maxTokens: 6000, thinking: { type: "disabled" }, cache: false },
+  fantasy:     { system: FANTASY_SYSTEM,    maxTokens: 2000, thinking: { type: "disabled" }, cache: false, geminiEffort: "minimal" },
+  ffcommentary:{ system: FFBOOTH_SYSTEM,    maxTokens: 400,  thinking: { type: "disabled" }, cache: false, geminiEffort: "minimal" },
+  ffrecap:     { system: FFRECAP_SYSTEM,    maxTokens: 1600, thinking: { type: "disabled" }, cache: false, geminiEffort: "minimal" },
+  // The live in-game projection adjuster: strict JSON, small payload, small reply.
+  gfflproj:    { system: GFFLPROJ_SYSTEM,   maxTokens: 1200, thinking: { type: "disabled" }, cache: false, geminiEffort: "minimal" },
+  gffltrade:   { system: GFFLTRADE_SYSTEM,  maxTokens: 4000, thinking: { type: "disabled" }, cache: false, geminiEffort: "low" },
+  gffladjust:  { system: GFFLADJUST_SYSTEM, maxTokens: 6000, thinking: { type: "disabled" }, cache: false, geminiEffort: "low" },
 };
-const KID_ART_MODEL = RESEARCH_MODEL;   // Sonnet 5 — better at clean, readable vector art
+const KID_ART_MODEL = process.env.KID_ART_MODEL || GEMINI_HELIUM_MODEL;
 
-// THE KEEPER'S REQUEST SHAPE, BY MODEL (2026-10-07). Measured that day with
-// tools/_probe-storykeeper.mjs (--promo, --habits) and a long event-dense scene, on the same
-// prompt, every configuration against the same fixtures. The bar is Haiku 4.5's own score.
-//
-//                                 promotions   habits    malformed JSON   median / worst latency
-//   Haiku 4.5, thinking off         40/40      40/40       0 of 80           2.3s / 3.4s
-//   Haiku 5.5, thinking OFF         28/40      40/40       0 of 80           1.6s / 2.4s
-//   Haiku 5.5, adaptive, LOW       119/120    118/120      2 of 240          1.8s / 5.0s
-//   Haiku 5.5, adaptive, MEDIUM    120/120    120/120      0 of 240          3.6s / 5.9s *
-//   * plus ONE call of the 240 that stalled for 65s mid-stream with 399 tokens written and no
-//     thinking: an API stall, not a slow think. The client gives the keeper 45s, so that scene's
-//     bookkeeping would have been lost; the keeper still does not retry (known, 2026-09-24).
-//
-// THINKING OFF IS NOT AN OPTION ON THIS MODEL. It left the secret hidden on 12 of the 16
-// "suspected" trials (3/8 and 1/8), which is the exact failure the keeper exists to prevent.
-// LOW passes on judgement but only thought on a third of its calls, and twice returned JSON with
-// a stray closing brace, which the client cannot parse and which silently loses that scene's
-// bookkeeping. MEDIUM thought on 4 calls in 5 and is the only Haiku 5.5 shape that met the bar.
-// It is slower than Haiku 4.5 by about 1.4s on an ordinary scene; the keeper runs beside the
-// story and the reader never waits on it.
-//
-// THE CAP. Thinking is billed as output and counts toward max_tokens, so the old 1200 is not
-// close. On the dense scene (two new people, two new places, a reveal, three threads, two items
-// changing hands), 8 trials each:
-//   Haiku 4.5 at its shipped 1200:  4 of 8 CUT OFF mid-JSON. Its diffs ran 977 to 1200+ tokens.
-//   Haiku 5.5 medium:               1,839 to 3,140 tokens, of which up to 1,846 were thinking.
-// 6000 is about twice the worst reply measured. Output bills only for what is produced.
-// The plain shape goes 1200 → 2000 for the same reason: a rollback to Haiku 4.5
-// (KEEPER_MODEL=claude-haiku-4-5) should not bring the truncation back with it.
+// THE KEEPER'S REQUEST SHAPE, BY MODEL.
+// Gemini 3.5 Flash-Lite (default since 2027-01-01) and Gemini Helium run at thinkingLevel "medium"
+// with a 6000 cap (thinking counts toward maxOutputTokens). Haiku 5.5 stays tuned for rollbacks.
 const KEEPER_TUNING = {
-  [HAIKU55_MODEL]: { maxTokens: 6000, thinking: "adaptive", effort: "medium" },
+  [GEMINI_LITE_MODEL]:   { maxTokens: 6000, thinking: "level", effort: "medium" },
+  [GEMINI_HELIUM_MODEL]: { maxTokens: 6000, thinking: "level", effort: "medium" },
+  [HAIKU55_MODEL]:       { maxTokens: 6000, thinking: "adaptive", effort: "medium" },
 };
 const KEEPER_PLAIN = { maxTokens: 2000, thinking: "disabled" };
 // The Story Log's daily report: strict JSON, read later by a parent, written inside a request
-// that summarises up to three (date, reader) groups in a row. Thinking is disabled for it on
-// every model (it never was on, on Haiku 4.5). The cap goes 600 → 1500. MEASURED 2026-10-07 on
-// five (date, reader) groups: a flagged day's report ran 587 and 592 tokens on Haiku 5.5 and 484
-// and 581 on Haiku 4.5, so the old cap was one long flag note away from cutting a report off
-// mid-JSON, which is discarded and retried and, if it keeps happening, never lands.
-const STORYLOG_MAX_TOKENS = 1500;
+// that summarises up to three (date, reader) groups in a row. 2500 leaves comfortable headroom
+// for Gemini 3.5 Flash-Lite at thinkingLevel "low" (thinking counts toward maxOutputTokens).
+const STORYLOG_MAX_TOKENS = 2500;
 
 // Server-side history caps — the client is untrusted, so bound everything here.
 const MAX_MESSAGES = 60;        // ~15-30 story chapters or a long research chat
@@ -2366,7 +2307,7 @@ const GOOGLE_TOKEN_URL = process.env.FARMGPT_GOOGLE_TOKEN_URL || "https://oauth2
 // STRUCTURED quiz JSON; the PAGE builds a .docx on the device (save / native share sheet) —
 // no Google APIs, no service account storage, nothing to enable. (The Google-Docs pipeline
 // died on the SA's zero Drive quota; docx opens in Word AND imports cleanly into Google Docs.)
-const TEACHER_MODEL = "claude-opus-5";   // explicitly Opus — assessment quality is the product
+const TEACHER_MODEL = process.env.TEACHER_MODEL || GEMINI_HELIUM_MODEL;
 const TEACHER_SYSTEM = `You are TeacherGPT: you write polished, print-ready quizzes and tests for
 a real classroom teacher, from photographs of teaching material. The photos may show textbook
 pages, worksheets, notes, or an EXISTING quiz/test.
@@ -2463,7 +2404,7 @@ async function teacherGenerate(body) {
   blocks.push({ type: "text", text:
     `Create a ${kind.toUpperCase()} with EXACTLY ${count} questions from the photographed material above.` +
     (notes ? `\nTeacher's notes: ${notes}` : "") });
-  const r = await callAnthropicOnce(TEACHER_MODEL, TEACHER_SYSTEM, blocks, 8000);
+  const r = await callModelOnce(TEACHER_MODEL, TEACHER_SYSTEM, blocks, 12000, { thinkingLevel: "medium" });
   if (!r) return { error: "TeacherGPT couldn't reach the model — try again" };
   await logUsage("teacher", r.inTok, r.outTok, r.cacheWriteTok, r.cacheReadTok, TEACHER_MODEL);
   const t = parseTeacherJSON(r.text);
@@ -3002,6 +2943,54 @@ async function callAnthropicOnce(model, system, userText, maxTokens, extra) {
   } catch { return null; }
 }
 
+// One-shot, non-streaming Gemini call. Supports plain string or Anthropic-style content blocks
+// (text + base64 images) via toGeminiContent(). Filters out thought parts and accounts for
+// thinking tokens in outTok and cached reads in cacheReadTok.
+async function callGeminiOnce(model, system, userContent, maxTokens, opts) {
+  const apiKey = process.env.GEMINI_API_KEY;
+  if (!apiKey) return null;
+  const base = (process.env.GEMINI_BASE_URL || "https://generativelanguage.googleapis.com").replace(/\/+$/, "");
+  const generationConfig = { maxOutputTokens: maxTokens };
+  if (opts && opts.thinkingLevel && !String(model).startsWith("gemini-2.5")) {
+    generationConfig.thinkingConfig = { thinkingLevel: opts.thinkingLevel };
+  } else if (String(model).startsWith("gemini-2.5")) {
+    generationConfig.thinkingConfig = { thinkingBudget: 0 };
+  }
+  const reqBody = {
+    system_instruction: { parts: [{ text: system }] },
+    contents: [toGeminiContent({ role: "user", content: userContent })],
+    generationConfig,
+  };
+  try {
+    const resp = await fetch(`${base}/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
+      method: "POST",
+      headers: { "x-goog-api-key": apiKey, "content-type": "application/json" },
+      body: JSON.stringify(reqBody),
+    });
+    if (!resp.ok) return null;
+    const j = await resp.json();
+    const parts = (j.candidates && j.candidates[0] && j.candidates[0].content && j.candidates[0].content.parts) || [];
+    const text = parts
+      .filter((p) => p && typeof p.text === "string" && !p.thought)
+      .map((p) => p.text)
+      .join("");
+    const u = j.usageMetadata || {};
+    const cached = u.cachedContentTokenCount || 0;
+    const inTok = Math.max(0, (u.promptTokenCount || 0) - cached);
+    const outTok = (u.candidatesTokenCount || 0) + (u.thoughtsTokenCount || 0);
+    return { text, inTok, outTok, cacheWriteTok: 0, cacheReadTok: cached };
+  } catch { return null; }
+}
+
+// Dispatches one-shot calls by model family: claude-* → Anthropic, everything else → Gemini.
+async function callModelOnce(model, system, userContent, maxTokens, opts) {
+  if (String(model || "").startsWith("claude-")) {
+    const extra = opts && opts.anthropicExtra ? opts.anthropicExtra : undefined;
+    return callAnthropicOnce(model, system, userContent, maxTokens, extra);
+  }
+  return callGeminiOnce(model, system, userContent, maxTokens, opts);
+}
+
 // Defensive JSON parse: strips code fences, then takes the outermost {...}. Returns null (never
 // throws) on anything malformed, so a bad model reply is a retry, not a crash.
 function parseSummaryJSON(text) {
@@ -3137,7 +3126,8 @@ async function processStoryLogGroup(token, item, summaryMap) {
 
   let verdict = null;
   for (let attempt = 0; attempt < 2 && !verdict; attempt++) {   // one retry
-    const r = await callAnthropicOnce(STORYLOG_MODEL, STORY_LOG_SUMMARY_SYSTEM, input, STORYLOG_MAX_TOKENS, { thinking: { type: "disabled" } });
+    const r = await callModelOnce(STORYLOG_MODEL, STORY_LOG_SUMMARY_SYSTEM, input, STORYLOG_MAX_TOKENS,
+      { thinkingLevel: "low", anthropicExtra: { thinking: { type: "disabled" } } });
     if (!r) continue;
     await logUsage("summary", r.inTok, r.outTok, r.cacheWriteTok, r.cacheReadTok, STORYLOG_MODEL);   // billed either way
     verdict = parseSummaryJSON(r.text);
@@ -4320,9 +4310,10 @@ export default async (req) => {
   if (body.mode === "calories") {
     const text = String(body.text || "").replace(/\s+/g, " ").trim().slice(0, 500);
     if (!text) return jsonError(400, "Nothing to estimate", jsonHeaders);
-    const r = await callAnthropicOnce(RESEARCH_MODEL, CALORIE_SYSTEM, text, 800);
+    const calModel = GEMINI_LITE_MODEL;
+    const r = await callModelOnce(calModel, CALORIE_SYSTEM, text, 1000, { thinkingLevel: "minimal" });
     if (!r) return jsonError(502, "The calorie estimator isn't reachable right now", jsonHeaders);
-    await logUsage("calories", r.inTok, r.outTok, r.cacheWriteTok, r.cacheReadTok, RESEARCH_MODEL);
+    await logUsage("calories", r.inTok, r.outTok, r.cacheWriteTok, r.cacheReadTok, calModel);
     const parsed = parseCalorieJSON(r.text);
     if (!parsed) return jsonError(502, "Couldn't read the estimate — try rewording it", jsonHeaders);
     if (parsed.notFood) return new Response(JSON.stringify({ ok: false, message: "That didn't look like a food description — try naming the dish or its parts." }), { status: 200, headers: jsonHeaders });
@@ -4419,7 +4410,7 @@ export default async (req) => {
   // off, in which case the mode answers 200 + {seeded:false} immediately without calling any
   // model and the client falls back to the ordinary empty/pack-seeded start — the same graceful
   // path a failed seed takes, so switching it off can never break story creation.
-  const SEED_PROVIDER_ENV = (process.env.STORY_SEED_PROVIDER || "opus").toLowerCase();
+  const SEED_PROVIDER_ENV = (process.env.STORY_SEED_PROVIDER || "gemini").toLowerCase();
   const SEED_OFF = ["off", "none", "0", "false"].includes(SEED_PROVIDER_ENV);
   if (body.mode === "storyseed" && SEED_OFF) {
     return new Response(JSON.stringify({ seeded: false, reason: "disabled" }),
@@ -4636,90 +4627,73 @@ export default async (req) => {
   // that comes from the narrator's row in STORY_NARRATORS, never from here. An unknown
   // STORY_PROVIDER value gets the default narrator rather than an error.
   const STORY_PROVIDER = (process.env.STORY_PROVIDER || STORY_DEFAULT_NARRATOR).toLowerCase();
-  let provider = "anthropic", model = RESEARCH_MODEL;
+  const GFFL_PROVIDER = (process.env.GFFL_PROVIDER || "gemini").toLowerCase();
+  let provider = "gemini", model = GEMINI_HELIUM_MODEL;
   if (body.mode === "story") {
     const nar = Object.prototype.hasOwnProperty.call(STORY_NARRATORS, STORY_PROVIDER)
       ? STORY_NARRATORS[STORY_PROVIDER] : STORY_NARRATORS[STORY_DEFAULT_NARRATOR];
     provider = nar.provider; model = nar.model;
   }
-  // The story bible IS the story's long-term memory — run it on Sonnet regardless of the story
-  // provider (user-approved token spend: continuity accuracy beats the ~3x summary cost).
-  else if (body.mode === "summary") { provider = "anthropic"; model = RESEARCH_MODEL; }
-  // Little-kid story: Haiku is plenty for 4 short sentences and keeps it fast for a child
-  // waiting. Its illustration runs on Sonnet, which draws far cleaner shapes.
-  else if (body.mode === "kidstory") { provider = "anthropic"; model = KIDSTORY_MODEL; }
-  // The keeper still does NOT follow STORY_PROVIDER — flipping the narrator is a prose decision
-  // and must not quietly move the bookkeeper — but it now has its own knob, so a keeper model can
-  // be chosen (and measured) independently of who is telling the story. Default is unchanged:
-  // Haiku on Anthropic, the model the keeper prompt was tuned against.
+  else if (body.mode === "summary") { provider = "gemini"; model = GEMINI_HELIUM_MODEL; }
+  else if (body.mode === "kidstory") {
+    provider = String(KIDSTORY_MODEL).startsWith("claude-") ? "anthropic" : "gemini";
+    model = KIDSTORY_MODEL;
+  }
   else if (body.mode === "ledger") {
-    const kp = (process.env.KEEPER_PROVIDER || "haiku").toLowerCase();
+    const kp = (process.env.KEEPER_PROVIDER || "gemini").toLowerCase();
     if (kp === "grok") { provider = "xai"; model = process.env.KEEPER_MODEL || XAI_MODEL; }
     else if (kp === "sonnet") { provider = "anthropic"; model = process.env.KEEPER_MODEL || RESEARCH_MODEL; }
-    else { provider = "anthropic"; model = process.env.KEEPER_MODEL || KEEPER_DEFAULT_MODEL; }
+    else if (kp === "haiku") { provider = "anthropic"; model = process.env.KEEPER_MODEL || HAIKU55_MODEL; }
+    else if (kp === "helium") { provider = "gemini"; model = process.env.KEEPER_MODEL || GEMINI_HELIUM_MODEL; }
+    else { provider = "gemini"; model = process.env.KEEPER_MODEL || KEEPER_DEFAULT_MODEL; }
   }
-  // The seeder. OPUS 5 by default since 2026-08-22 — RESTAGED from Fable 5, and the reason is
-  // latency, not quality or money: measured on the merged HTTYD pack the two cost the same to
-  // within a cent and both return a valid, correctly-era'd world, but Opus's first byte lands at
-  // ~1.5s against Fable's ~30s think, and it finishes in 27-31s against 50-62s. The world-creation
-  // screen is forbidden to move without a real event, so Fable's think was ~30s of a child
-  // watching a screen that had nothing true to say. `fable` stays reachable by name.
   else if (body.mode === "storyseed") {
     if (SEED_PROVIDER_ENV === "grok") { provider = "xai"; model = process.env.STORY_SEED_MODEL || XAI_MODEL; }
     else if (SEED_PROVIDER_ENV === "sonnet") { provider = "anthropic"; model = process.env.STORY_SEED_MODEL || RESEARCH_MODEL; }
     else if (SEED_PROVIDER_ENV === "fable") { provider = "anthropic"; model = process.env.STORY_SEED_MODEL || FABLE_MODEL; }
-    else { provider = "anthropic"; model = process.env.STORY_SEED_MODEL || OPUS_MODEL; }
+    else if (SEED_PROVIDER_ENV === "opus") { provider = "anthropic"; model = process.env.STORY_SEED_MODEL || OPUS_MODEL; }
+    else if (SEED_PROVIDER_ENV === "neon") { provider = "gemini"; model = process.env.STORY_SEED_MODEL || GEMINI_NEON_MODEL; }
+    else { provider = "gemini"; model = process.env.STORY_SEED_MODEL || GEMINI_HELIUM_MODEL; }
   }
-  // The audit is pinned to Sonnet for the same reason the keeper is pinned to Haiku: which model
-  // reads the story is a prose decision, and which model checks it is not.
-  else if (body.mode === "audit") { provider = "anthropic"; model = RESEARCH_MODEL; }
-  else if (body.mode === "kidart") { provider = "anthropic"; model = KID_ART_MODEL; }
-  // The fantasy analyst + the league columnist: Grok 4.5 (the user's pick — its voice suits
-  // trash talk and hot takes), falling back to Sonnet, the quality tier for advice.
-  else if (body.mode === "fantasy" || body.mode === "ffrecap" || body.mode === "ffcommentary") { provider = "xai"; model = XAI_MODEL; }
-  // The live projection adjuster: same Grok pick, same reasoning as the analyst/columnist above.
-  else if (body.mode === "gfflproj" || body.mode === "gffltrade" || body.mode === "gffladjust") { provider = "xai"; model = XAI_MODEL; }
+  else if (body.mode === "audit") { provider = "gemini"; model = GEMINI_HELIUM_MODEL; }
+  else if (body.mode === "kidart") {
+    provider = String(KID_ART_MODEL).startsWith("claude-") ? "anthropic" : "gemini";
+    model = KID_ART_MODEL;
+  }
+  else if (body.mode === "dnd_update" || body.mode === "dnd_summary") { provider = "gemini"; model = GEMINI_LITE_MODEL; }
+  else if (body.mode === "fantasy" || body.mode === "ffrecap" || body.mode === "ffcommentary"
+    || body.mode === "gfflproj" || body.mode === "gffltrade" || body.mode === "gffladjust") {
+    if (GFFL_PROVIDER === "grok") { provider = "xai"; model = XAI_MODEL; }
+    else { provider = "gemini"; model = GEMINI_HELIUM_MODEL; }
+  }
 
-  // DEGRADE BEFORE WE EVEN ASK. A site with no XAI_API_KEY is a working site: every xAI route
-  // resolves back to its Anthropic equivalent here, so the reader gets a Haiku-narrated story
-  // rather than a 500. (The mid-request outage fallback is further down, after the first fetch.)
+  // DEGRADE BEFORE WE EVEN ASK. A site with no XAI_API_KEY degrades any xAI route back to Gemini.
   if (provider === "xai" && !process.env.XAI_API_KEY) {
-    provider = "anthropic";
-    model = body.mode === "storyseed" ? OPUS_MODEL
-      : (body.mode === "fantasy" || body.mode === "ffrecap" || body.mode === "ffcommentary") ? RESEARCH_MODEL
-      // The only other xAI routes are STORY_PROVIDER=grok and KEEPER_PROVIDER=grok. Each falls
-      // back to its own seat's default (2026-10-07; both were Haiku 4.5 before).
-      : body.mode === "ledger" ? KEEPER_DEFAULT_MODEL
-      : STORY_NARRATORS[STORY_DEFAULT_NARRATOR].model;
+    provider = "gemini";
+    model = body.mode === "ledger" ? KEEPER_DEFAULT_MODEL : GEMINI_HELIUM_MODEL;
   }
-  // gfflproj falls under the block above too (it also starts on "xai"), but that block's ternary
-  // doesn't know about it and would leave it on STORY_MODEL (Haiku) — wrong tier for advice. Correct
-  // it here rather than touch that ternary: RESEARCH_MODEL is the fallback quality tier every other
-  // Grok-backed mode (fantasy/ffrecap) already gets.
-  if ((body.mode === "gfflproj" || body.mode === "gffltrade" || body.mode === "gffladjust") && !process.env.XAI_API_KEY) { provider = "anthropic"; model = RESEARCH_MODEL; }
 
   let upstream;
   // One attempt at one provider. Returns {ok:true, upstream} or {ok:false, status, msg} — an
   // upstream that answers with an error status is a FAILURE here (not just a thrown fetch), so a
   // 429/500 from the narrator's provider is recoverable the same way an outage is.
   //
-  // THE REQUEST SHAPE (2026-10-07). max_tokens, thinking and effort used to be one setting per
-  // MODE. They now depend on which model answers, because the same story prompt needs opposite
-  // settings on two narrators (Haiku 5.5 must think; Sonnet 5 has always been sent with thinking
-  // disabled), and a fallback hop has to get ITS shape, not the shape of the hop that failed.
-  //   thinking: "disabled" sends {type:"disabled"}; "adaptive" and "default" send no field at all.
-  //   effort:   sent as output_config.effort only when a row asks for it, so a model that was
-  //             never measured with the field (Haiku 4.5, Sonnet 5) never receives it.
+  //   thinking: "level" sends Gemini thinkingConfig.thinkingLevel (Gemini 3.5+/4);
+  //             "disabled" sends Anthropic {type:"disabled"} or Gemini 2.5 thinkingBudget 0;
+  //             "adaptive" / "default" sends no thinking field.
+  //   effort:   sent as output_config.effort (Anthropic) or thinkingConfig.thinkingLevel (Gemini).
   const requestTuning = (prov, mdl) => {
     if (body.mode === "story") {
       const n = STORY_NARRATORS[narratorKeyOf(prov, mdl)] || { maxTokens: STORY_PLAIN_CAP, thinking: "disabled" };
-      // An illustrated scene carries an <svg> after the choices; the room for it is added on top
-      // of the narrator's own cap (it was a flat 3000 when 1600 was the only cap there was).
       return { maxTokens: n.maxTokens + (illustrate ? STORY_ART_TOKENS : 0), thinking: n.thinking || "disabled", effort: n.effort || "" };
     }
     if (body.mode === "ledger") {
-      const k = (prov === "anthropic" && KEEPER_TUNING[mdl]) || KEEPER_PLAIN;
+      const k = KEEPER_TUNING[mdl] || KEEPER_PLAIN;
       return { maxTokens: k.maxTokens, thinking: k.thinking, effort: k.effort || "" };
+    }
+    if (prov === "gemini") {
+      if (String(mdl).startsWith("gemini-2.5")) return { maxTokens, thinking: "disabled", effort: "" };
+      return { maxTokens, thinking: "level", effort: mode.geminiEffort || "minimal" };
     }
     return { maxTokens, thinking: mode.thinking ? "disabled" : "default", effort: "" };
   };
@@ -4729,16 +4703,22 @@ export default async (req) => {
     if (prov === "gemini") {
       const geminiKey = process.env.GEMINI_API_KEY;
       if (!geminiKey) return { ok: false, status: 500, msg: "Server misconfigured: GEMINI_API_KEY is not set" };
-      const geminiBase = process.env.GEMINI_BASE_URL || "https://generativelanguage.googleapis.com";
+      const geminiBase = (process.env.GEMINI_BASE_URL || "https://generativelanguage.googleapis.com").replace(/\/+$/, "");
       // Gemini shape: system prompt → system_instruction; user/assistant → user/model turns.
-      // thinkingBudget 0 keeps story turns snappy (matches Sonnet's thinking-off story config).
+      // Gemini 3.5+/4 uses thinkingLevel; legacy Gemini 2.5 uses thinkingBudget: 0.
+      const generationConfig = { maxOutputTokens: tune.maxTokens };
+      if (tune.thinking === "level" && tune.effort && !String(mdl).startsWith("gemini-2.5")) {
+        generationConfig.thinkingConfig = { thinkingLevel: tune.effort };
+      } else if (tune.thinking === "disabled" && String(mdl).startsWith("gemini-2.5")) {
+        generationConfig.thinkingConfig = { thinkingBudget: 0 };
+      }
       const geminiReq = {
         system_instruction: { parts: [{ text: system }] },
         contents: messages.map(toGeminiContent),
-        generationConfig: { maxOutputTokens: tune.maxTokens, thinkingConfig: { thinkingBudget: 0 } },
+        generationConfig,
       };
       try {
-        resp = await fetch(`${geminiBase}/v1beta/models/${mdl}:streamGenerateContent?alt=sse`, {
+        resp = await fetch(`${geminiBase}/v1beta/models/${encodeURIComponent(mdl)}:streamGenerateContent?alt=sse`, {
           method: "POST",
           headers: { "x-goog-api-key": geminiKey, "content-type": "application/json" },
           body: JSON.stringify(geminiReq),
@@ -4851,50 +4831,26 @@ export default async (req) => {
     const at = STORY_FALLBACK_CHAIN.findIndex((h) => h.provider === prov && h.model === mdl);
     return [...STORY_FALLBACK_CHAIN.slice(at + 1), ...STORY_FALLBACK_CHAIN.slice(0, Math.max(at, 0))]
       .filter((h) => !triedHops.has(hopId(h.provider, h.model)))
-      .filter((h) => !(h.provider === "xai" && !process.env.XAI_API_KEY));
+      .filter((h) => !(h.provider === "xai" && !process.env.XAI_API_KEY))
+      .filter((h) => !(h.provider === "anthropic" && !process.env.ANTHROPIC_API_KEY))
+      .filter((h) => !(h.provider === "gemini" && !process.env.GEMINI_API_KEY));
   };
   let attempt = await openUpstream(provider, model);
-  // THE OUTAGE FALLBACK. A reader in the middle of a chapter must never meet an error page
-  // because a third-party API is having a bad afternoon: if the narrator's provider fails for any
-  // reason — unreachable, rate-limited, overloaded (529), 500 — the request is retried on the next
-  // narrator in STORY_FALLBACK_CHAIN and the scene arrives as if nothing happened.
-  //
-  // RESTAGED from "retry ONCE on the Anthropic default": that form was written when the narrator
-  // was Grok and the only backup was Haiku, so one hop was the whole chain. Now the narrator IS
-  // Anthropic, so the old guard (provider !== "anthropic") would have disabled the fallback
-  // altogether on the very case it now exists for: an Anthropic 429/529 with xAI standing by.
-  // Story walks the chain; fantasy/ffrecap keep the single Grok→Sonnet hop they always had.
   if (!attempt.ok && body.mode === "story") {
-    // Start at the hop AFTER whichever one just failed (storyHopsAfter). A narrator pinned to
-    // something outside the chain (STORY_PROVIDER=gemini, or haiku for Haiku 4.5) is not in it and
-    // gets the whole chain — correct: it has no backup of its own, and every hop in the list has
-    // cleared a battery. A site with no XAI_API_KEY is a working site: storyHopsAfter leaves the
-    // grok hop out rather than spend a round trip on a request openUpstream would refuse to build.
     for (const next of storyHopsAfter(provider, model)) {
       if (attempt.ok) break;
       provider = next.provider; model = next.model;
       triedHops.add(hopId(provider, model));
       attempt = await openUpstream(provider, model);
-      // Same invisibility problem as the seed: the whole point of this fallback is that the reader
-      // never notices, which also means NOBODY notices — a narrator that has quietly been the
-      // backup for a week looks identical to one that never faltered. Counted, not surfaced.
-      // Counted only when the hop actually ANSWERED, because Dad's dashboard line reads "N scenes
-      // fell back to the backup narrator" and a hop that also failed wrote no scene. The per-hop
-      // counter names the model, which the single s_fb total no longer can with three in the chain.
       if (attempt.ok) logCounters({ s_fb: 1, ["s_fb_" + next.hop]: 1 });
     }
   }
-  // fantasy/ffrecap: unchanged single hop off xAI onto the Sonnet quality tier.
-  else if (!attempt.ok && provider !== "anthropic"
-    && (body.mode === "fantasy" || body.mode === "ffrecap")) {
-    provider = "anthropic";
-    model = RESEARCH_MODEL;
-    attempt = await openUpstream(provider, model);
-  }
-  // Same outage fallback, added separately for gfflproj so the condition above stays untouched.
-  if (!attempt.ok && provider !== "anthropic" && (body.mode === "gfflproj" || body.mode === "gffltrade" || body.mode === "gffladjust")) {
-    provider = "anthropic";
-    model = RESEARCH_MODEL;
+  // GFFL modes: single hop to Gemini 3.5 Flash-Lite if the primary model fails.
+  else if (!attempt.ok && model !== GEMINI_LITE_MODEL && process.env.GEMINI_API_KEY
+    && (body.mode === "fantasy" || body.mode === "ffrecap" || body.mode === "ffcommentary"
+      || body.mode === "gfflproj" || body.mode === "gffltrade" || body.mode === "gffladjust")) {
+    provider = "gemini";
+    model = GEMINI_LITE_MODEL;
     attempt = await openUpstream(provider, model);
   }
   if (!attempt.ok) return jsonError(attempt.status, attempt.msg, jsonHeaders);
@@ -5054,7 +5010,10 @@ export default async (req) => {
             // text chunk in candidates[0].content.parts and a running usageMetadata.
             const cand = ev.candidates && ev.candidates[0];
             if (cand && cand.content && cand.content.parts) {
-              const t = cand.content.parts.map((p) => p.text || "").join("");
+              const t = cand.content.parts
+                .filter((p) => p && typeof p.text === "string" && !p.thought)
+                .map((p) => p.text)
+                .join("");
               if (t) emit(t);
             }
             // A safety/recitation block with no text → friendly stand-in (shared handler below).
@@ -5062,8 +5021,10 @@ export default async (req) => {
             if (cand && cand.finishReason === "MAX_TOKENS") truncated = true;
             if (ev.promptFeedback && ev.promptFeedback.blockReason) stopReason = "refusal";
             if (ev.usageMetadata) {
-              inTok = ev.usageMetadata.promptTokenCount || inTok;
-              outTok = ev.usageMetadata.candidatesTokenCount || outTok;
+              const cached = ev.usageMetadata.cachedContentTokenCount || 0;
+              inTok = Math.max(inTok, Math.max(0, (ev.usageMetadata.promptTokenCount || 0) - cached));
+              cacheReadTok = Math.max(cacheReadTok, cached);
+              outTok = Math.max(outTok, (ev.usageMetadata.candidatesTokenCount || 0) + (ev.usageMetadata.thoughtsTokenCount || 0));
             }
           } else if (ev.type === "content_block_delta" && ev.delta && ev.delta.type === "text_delta" && ev.delta.text) {
             emit(ev.delta.text);

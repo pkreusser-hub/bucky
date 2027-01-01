@@ -4750,7 +4750,10 @@ if (window.self !== window.top) document.documentElement.classList.add("embedded
     grok4200309reasoning:    { in: 1.25, out: 2.50, cached: 0.20 },   // grok-4.20-0309-reasoning
     grok4200309nonreasoning: { in: 1.25, out: 2.50, cached: 0.20 },   // grok-4.20-0309-non-reasoning
     grok420multiagent0309:   { in: 1.25, out: 2.50, cached: 0.20 },   // grok-4.20-multi-agent-0309
-    gemini25flash:  { in: 0.30, out: 2.50 },
+    geminihelium:      { in: 1.50, out: 7.50, cached: 0.075 },  // gemini-helium
+    gemini35flashlite: { in: 0.30, out: 2.50, cached: 0.03 },   // gemini-3.5-flash-lite
+    gemini4neon:       { in: 3.00, out: 15.00, cached: 0.15 },  // gemini-4-neon
+    gemini25flash:     { in: 0.30, out: 2.50 },                 // gemini-2.5-flash
   };
   const S_IN = 1, S_OUT = 5;    // $/MTok — Haiku 4.5 (the historical story/keeper/kid rate)
   // $/MTok — the HISTORICAL Sonnet rate, and deliberately left at $3/$15 when the live rate
@@ -4874,7 +4877,7 @@ if (window.self !== window.top) document.documentElement.classList.add("embedded
     // Hops are only named when one has actually fired; the line reads as it always did otherwise.
     // Since 2026-10-09 the chain is Sonnet 5.5 → Sonnet 5 → grok-4.5; Haiku 5.5 left it after its
     // trial and is labelled for the same reason Haiku 4.5 still is.
-    const FB_HOP_LABELS = { sonnet55: "Sonnet 5.5", sonnet: "Sonnet 5", grok: "grok-4.5", haiku55: "Haiku 5.5", haiku: "Haiku 4.5" };
+    const FB_HOP_LABELS = { helium: "Gemini Helium", flashlite: "Gemini 3.5 Flash-Lite", sonnet55: "Sonnet 5.5", sonnet: "Sonnet 5", grok: "grok-4.5", haiku55: "Haiku 5.5", haiku: "Haiku 4.5" };
     const fbHops = Object.keys(FB_HOP_LABELS)
       .map((k) => [FB_HOP_LABELS[k], sum(monthDays, "s_fb_" + k)])
       .filter(([, n]) => n > 0);
@@ -4882,7 +4885,7 @@ if (window.self !== window.top) document.documentElement.classList.add("embedded
     // stops mid-sentence, and a scene re-run because the narrator stepped out of the story looks
     // like any other scene. Both are counted server-side per narrator; named here only when one
     // has happened, same rule as the hops above.
-    const NARRATOR_LABELS = { sonnet55: "Sonnet 5.5", haiku55: "Haiku 5.5", sonnet: "Sonnet 5", grok: "grok-4.5", haiku: "Haiku 4.5", gemini: "Gemini", other: "another model" };
+    const NARRATOR_LABELS = { helium: "Gemini Helium", flashlite: "Gemini 3.5 Flash-Lite", neon: "Gemini 4 Neon", gemini: "Gemini", gemini25: "Gemini 2.5 Flash", sonnet55: "Sonnet 5.5", haiku55: "Haiku 5.5", sonnet: "Sonnet 5", grok: "grok-4.5", haiku: "Haiku 4.5", other: "another model" };
     const byNarrator = (prefix) => Object.keys(NARRATOR_LABELS)
       .map((k) => [NARRATOR_LABELS[k], sum(monthDays, prefix + k)])
       .filter(([, n]) => n > 0);
