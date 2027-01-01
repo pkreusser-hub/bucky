@@ -442,13 +442,42 @@
   }
   .writeRow button:disabled { opacity: .5; }
   .writeRow button.ghost { background: none; color: var(--muted); padding: 0 12px; font-weight: 700; }
-  #redoBar { margin-top: 8px; text-align: right; display: flex; justify-content: flex-end; gap: 4px; }
-  #redoBtn, #rewindBtn, .rwCancel {
+  #redoBar { margin-top: 8px; text-align: right; display: flex; justify-content: flex-end; gap: 4px; flex-wrap: wrap; }
+  #redoBtn, #rewindBtn, #paintBtn, .rwCancel {
     background: none; border: none; color: var(--muted); font: inherit; font-size: 13px;
     cursor: pointer; padding: 4px 6px; border-radius: 8px; text-decoration: underline;
     text-underline-offset: 3px;
   }
   #redoBtn:hover, #rewindBtn:hover, .rwCancel:hover { color: var(--red); }
+  #paintBtn:hover { color: var(--green); }
+  #paintBtn:disabled { opacity: .5; cursor: default; text-decoration: none; }
+  /* Storybook Nano Banana illustrations (chapter banners, hero portrait, painted scenes) */
+  .storyBannerWrap {
+    margin: 10px 0 14px; border-radius: 14px; overflow: hidden;
+    border: 1px solid var(--line); background: #f4f1ea;
+    box-shadow: 0 3px 12px rgba(0,0,0,.07);
+  }
+  .storyBanner {
+    display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover;
+    animation: artFadeIn .45s ease-out;
+  }
+  .storyBannerLoading {
+    padding: 18px 14px; text-align: center; font-size: 13px; font-weight: 700;
+    color: var(--muted); background: linear-gradient(90deg, #f4f1ea 25%, #ebe6dc 50%, #f4f1ea 75%);
+    background-size: 200% 100%; animation: artShimmer 1.6s infinite linear;
+  }
+  .heroPortraitCard {
+    display: flex; align-items: center; gap: 12px; margin: 4px 0 14px; padding: 10px 12px;
+    border-radius: 14px; border: 1px solid var(--line); background: #faf8f3;
+  }
+  .heroPortraitCard img {
+    width: 76px; height: 76px; border-radius: 12px; object-fit: cover; flex: 0 0 auto;
+    border: 2px solid #fff; box-shadow: 0 2px 8px rgba(0,0,0,.1); animation: artFadeIn .45s ease-out;
+  }
+  .heroPortraitCard .hpMeta { font-size: 13px; color: var(--muted); line-height: 1.35; }
+  .heroPortraitCard .hpMeta strong { display: block; font-size: 15px; color: var(--ink); }
+  @keyframes artFadeIn { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes artShimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
   /* Go back: a list of earlier moments, each one a tap target sized for a thumb. */
   #rewindPanel { margin-top: 10px; border: 1px solid var(--line); border-radius: 14px; padding: 12px; background: #fff; }
   #rewindPanel .rwHead { font-weight: 800; font-size: 14px; margin-bottom: 8px; }
@@ -975,6 +1004,7 @@ if (window.self !== window.top) document.documentElement.classList.add("embedded
       <!-- Redo: throw the last scene away and ask for it again. The optional note is a READER
            ASSERTION — whatever the reader says here becomes permanent canon (source:"reader"). -->
       <div id="redoBar" style="display:none">
+        <button id="paintBtn" type="button" style="display:none">🎨 paint this scene</button>
         <button id="rewindBtn" type="button">🕰 go back</button>
         <button id="redoBtn" type="button">↻ redo this scene</button>
       </div>
@@ -2687,12 +2717,20 @@ if (window.self !== window.top) document.documentElement.classList.add("embedded
     const all = loadStories().filter((x) => x.id !== s.id);
     all.unshift(s);
     while (all.length > 20) all.pop();               // bookshelf cap
-    // Size guard: SVG art is decorative and bulky. If the shelf JSON blows past ~300KB,
-    // drop art from the OLDEST assistant messages first until it fits (never text/choices).
-    if (JSON.stringify(all).length > 300000) {
+    // Size guard: art is decorative and bulky. If the shelf JSON blows past ~450KB,
+    // drop SVG and raster art from the OLDEST assistant messages first until it fits (never text/choices).
+    if (JSON.stringify(all).length > 450000) {
       for (const m of s.messages) {
-        if (JSON.stringify(all).length <= 300000) break;
+        if (JSON.stringify(all).length <= 450000) break;
         if (m.role === "assistant" && m.content.includes(ART_MARK)) m.content = stripArt(m.content);
+        if (m.role === "assistant" && m.artImg) delete m.artImg;
+      }
+      if (JSON.stringify(all).length > 450000) {
+        for (let i = all.length - 1; i >= 1 && JSON.stringify(all).length > 450000; i--) {
+          for (const m of (all[i].messages || [])) {
+            if (m.role === "assistant" && m.artImg) delete m.artImg;
+          }
+        }
       }
       // `ledgerPrev` is the one-step undo the redo button uses. It is a convenience, not memory, so
       // it goes before any ledger is compacted — OLDEST BOOK FIRST (the shelf is newest-first, so
@@ -2902,6 +2940,167 @@ if (window.self !== window.top) document.documentElement.classList.add("embedded
     $("storyScroll").appendChild(el);
   }
 
+  // ---- Story Time Nano Banana illustrations (chapter banners, hero portrait, on-demand paint) ----
+  const STORY_ART_COUNT_KEY = "farmgpt_storyart_count_v1";
+  const STORY_ART_DAILY_CAP = 5;   // per-kid daily allowance (Dad exempt)
+  let storyPaintingNow = false;
+
+  function storyArtBucket() {
+    const raw = currentUser();
+    return raw === "Dad" ? "Dad" : canonStoryUser(raw);
+  }
+  function readStoryArtCount() {
+    const who = storyArtBucket();
+    if (who === "Dad") return 0;
+    try {
+      const m = JSON.parse(localStorage.getItem(STORY_ART_COUNT_KEY) || "{}");
+      const entry = m[who];
+      return entry && entry.day === farmToday() ? (entry.n | 0) : 0;
+    } catch { return 0; }
+  }
+  function bumpStoryArtCount() {
+    const who = storyArtBucket();
+    if (who === "Dad") return;
+    try {
+      const m = JSON.parse(localStorage.getItem(STORY_ART_COUNT_KEY) || "{}");
+      const today = farmToday();
+      const prev = m[who] && m[who].day === today ? (m[who].n | 0) : 0;
+      m[who] = { day: today, n: prev + 1 };
+      localStorage.setItem(STORY_ART_COUNT_KEY, JSON.stringify(m));
+    } catch {}
+  }
+  function storyArtRemaining() {
+    return storyArtBucket() === "Dad" ? 99 : Math.max(0, STORY_ART_DAILY_CAP - readStoryArtCount());
+  }
+  function storyArtCapped() { return storyArtRemaining() <= 0; }
+
+  // Compress a generated PNG data URL to a lightweight JPEG (~35-65KB) so localStorage stays fast.
+  function compressArtDataUrl(dataUrl, maxDim) {
+    return new Promise((resolve) => {
+      if (!dataUrl || typeof Image === "undefined") { resolve(dataUrl); return; }
+      const img = new Image();
+      img.onload = () => {
+        try {
+          const scale = Math.min(1, maxDim / Math.max(img.width || maxDim, img.height || maxDim));
+          const w = Math.max(1, Math.round(img.width * scale));
+          const h = Math.max(1, Math.round(img.height * scale));
+          const cv = document.createElement("canvas");
+          cv.width = w; cv.height = h;
+          cv.getContext("2d").drawImage(img, 0, 0, w, h);
+          resolve(cv.toDataURL("image/jpeg", 0.8));
+        } catch { resolve(dataUrl); }
+      };
+      img.onerror = () => resolve(dataUrl);
+      img.src = dataUrl;
+    });
+  }
+
+  function storyCastSummary(s) {
+    const chars = s && s.ledger && Array.isArray(s.ledger.characters) ? s.ledger.characters : [];
+    return chars
+      .filter((c) => c && c.name && (c.physical || c.role))
+      .slice(0, 6)
+      .map((c) => `${c.name}${c.role ? " (" + c.role + ")" : ""}: ${c.physical || ""}`.trim())
+      .join("\n");
+  }
+
+  function addHeroPortraitEl(dataUrl, title) {
+    if (!dataUrl) return null;
+    const card = document.createElement("div");
+    card.className = "heroPortraitCard";
+    const img = document.createElement("img");
+    img.src = dataUrl;
+    img.alt = "Story hero portrait";
+    const meta = document.createElement("div");
+    meta.className = "hpMeta";
+    const strong = document.createElement("strong");
+    strong.textContent = title || "Your Adventure";
+    meta.append(strong, document.createTextNode("Storybook edition · characters stay consistent across chapters"));
+    card.append(img, meta);
+    const scroll = $("storyScroll");
+    scroll.insertBefore(card, scroll.firstChild);
+    return card;
+  }
+
+  function addStoryBannerEl(dataUrl, beforeEl) {
+    if (!dataUrl) return null;
+    const wrap = document.createElement("div");
+    wrap.className = "storyBannerWrap";
+    const img = document.createElement("img");
+    img.className = "storyBanner";
+    img.src = dataUrl;
+    img.alt = "Story illustration";
+    wrap.appendChild(img);
+    const scroll = $("storyScroll");
+    if (beforeEl && beforeEl.parentNode === scroll) scroll.insertBefore(wrap, beforeEl);
+    else scroll.appendChild(wrap);
+    return wrap;
+  }
+
+  async function requestStoryArt({ s, msg, kind, scene, chapterTitle, insertBefore, showPlaceholder }) {
+    if (!s || !scene || storyArtCapped()) return false;
+    let ph = null;
+    if (showPlaceholder) {
+      ph = document.createElement("div");
+      ph.className = "storyBannerWrap";
+      const ld = document.createElement("div");
+      ld.className = "storyBannerLoading";
+      ld.textContent = kind === "portrait" ? "🎨 Painting your hero portrait…" : "🎨 Painting illustration…";
+      ph.appendChild(ld);
+      const scroll = $("storyScroll");
+      if (insertBefore && insertBefore.parentNode === scroll) scroll.insertBefore(ph, insertBefore);
+      else scroll.appendChild(ph);
+    }
+    try {
+      const resp = await fetch(API_URL, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          secret: FAMILY_PASSWORD,
+          mode: "storyart",
+          kind,
+          scene: String(scene).slice(0, 3500),
+          chapterTitle: chapterTitle || "",
+          universe: (s.ledger && s.ledger.meta && s.ledger.meta.universe) || s.universe || "",
+          cast: storyCastSummary(s),
+          refImage: kind !== "portrait" && s.heroArt ? s.heroArt : undefined,
+        }),
+      });
+      const data = await resp.json().catch(() => null);
+      if (ph) ph.remove();
+      if (!resp.ok || !data || !data.ok || !data.image) return false;
+      const compressed = await compressArtDataUrl(data.image, kind === "portrait" ? 384 : 768);
+      bumpStoryArtCount();
+      if (kind === "portrait") {
+        s.heroArt = compressed;
+        saveStory(s);
+        if (story && story.id === s.id && !$("storyScroll").querySelector(".heroPortraitCard")) {
+          addHeroPortraitEl(compressed, s.title);
+        }
+      } else if (msg) {
+        msg.artImg = compressed;
+        saveStory(s);
+        if (story && story.id === s.id) addStoryBannerEl(compressed, insertBefore);
+      }
+      return true;
+    } catch {
+      if (ph) ph.remove();
+      return false;
+    }
+  }
+
+  // Fires in the background when a new chapter opens: paints the Hero Portrait once on Chapter 1
+  // (for cross-chapter visual consistency), then paints the 16:9 Chapter Banner.
+  async function maybePaintChapterOpener(s, msg, sceneText, chapterTitle, sceneEl) {
+    if (!s || !msg || !sceneText || storyArtCapped()) return;
+    if (!s.heroArt && (s.chapter || 1) === 1) {
+      await requestStoryArt({ s, msg: null, kind: "portrait", scene: sceneText, chapterTitle, insertBefore: null, showPlaceholder: false });
+    }
+    if (!storyArtCapped()) {
+      await requestStoryArt({ s, msg, kind: "chapter", scene: sceneText, chapterTitle, insertBefore: sceneEl, showPlaceholder: true });
+    }
+  }
+
   // Story text with its *italics* and **bold** shown as real emphasis (2026-09-24). The narrator is
   // told not to use Markdown and uses it anyway (asterisks in ~60% of scenes since Sonnet took
   // over, against 2% before), and this view shows text verbatim — so the kids were reading literal
@@ -3019,6 +3218,14 @@ if (window.self !== window.top) document.documentElement.classList.add("embedded
     // once there is more than one scene to go back past.
     const canRewind = canRedo && rewindPoints(story).length > 0 && (!hasLedger(story) || !!story.ledgerSeed);
     $("rewindBtn").style.display = canRewind ? "inline-block" : "none";
+    const lastMsg = canRedo ? story.messages[story.messages.length - 1] : null;
+    const artLeft = storyArtRemaining();
+    const canPaint = canRedo && !!lastMsg && !lastMsg.artImg && artLeft > 0;
+    const pb = $("paintBtn");
+    pb.style.display = canPaint ? "inline-block" : "none";
+    pb.disabled = storyPaintingNow;
+    pb.textContent = storyPaintingNow ? "🎨 painting…"
+      : (storyArtBucket() === "Dad" ? "🎨 paint this scene" : `🎨 paint this scene (${artLeft} left)`);
     if (!canRewind) $("rewindPanel").style.display = "none";
     $("storyCappedRow").style.display = capped ? "block" : "none";
     // The "five more scenes" offer: only while capped, only if this reader hasn't taken it today.
@@ -3428,6 +3635,10 @@ if (window.self !== window.top) document.documentElement.classList.add("embedded
       if (p.chapterEnd) scrollStory();             // bring the "next chapter / shelve" prompt into view
       maybeSummarize();                            // background: legacy stories fold scenes into the memory note
       if (keeperFor) runKeeper(keeperFor.s, keeperFor.idx);   // background: ledger stories file the diff
+      if (newChapter && p.text) {
+        const savedMsg = story.messages[story.messages.length - 1];
+        maybePaintChapterOpener(story, savedMsg, p.text, p.title, el);
+      }
     } catch (err) {
       el.remove();
       if (divider) divider.remove();
@@ -3982,12 +4193,33 @@ if (window.self !== window.top) document.documentElement.classList.add("embedded
     finally { toTheBook(); }
   });
 
+  $("paintBtn").addEventListener("click", async () => {
+    if (busy || storyPaintingNow || !story || storyArtCapped()) return;
+    const last = story.messages[story.messages.length - 1];
+    if (!last || last.role !== "assistant" || last.artImg) return;
+    const p = parseChapter(last.content);
+    if (!p.text) return;
+    const chapters = $("storyScroll").querySelectorAll(".chapter");
+    const lastEl = chapters.length ? chapters[chapters.length - 1] : null;
+    storyPaintingNow = true;
+    $("paintBtn").disabled = true;
+    $("paintBtn").textContent = "🎨 painting…";
+    const okPainted = await requestStoryArt({
+      s: story, msg: last, kind: "scene", scene: p.text,
+      chapterTitle: p.title || "", insertBefore: lastEl, showPlaceholder: true,
+    });
+    storyPaintingNow = false;
+    setStoryControls({ choices: p.choices, ended: p.ended, chapterEnd: p.chapterEnd, busyNow: false });
+    if (!okPainted) toast("Couldn't paint that scene — try another moment!");
+  });
+
   // Repaints the whole reading view from a story's transcript. Shared by resume and by redo (which
   // has to redraw after throwing the last scene away). Returns what the last scene parsed to, and
   // the chapter count, so the caller can restore the controls.
   function paintStoryScroll(s) {
     const scroll = $("storyScroll");
     scroll.innerHTML = "";
+    if (s.heroArt) addHeroPortraitEl(s.heroArt, s.title);
     let chapterNo = 0;
     let lastParsed = { choices: [], ended: !!s.done, chapterEnd: false };
     s.messages.forEach((m, i) => {
@@ -4003,7 +4235,8 @@ if (window.self !== window.top) document.documentElement.classList.add("embedded
       } else {
         const p = parseChapter(m.content);
         if (beatOpensChapter(s.messages, i)) { chapterNo++; addChapterDivider(chapterNo, p.title); }
-        addArtEl(p.art);              // decorative — above the scene text
+        if (m.artImg) addStoryBannerEl(m.artImg);
+        addArtEl(p.art);              // legacy SVG art — above the scene text
         addChapterEl(p.text);
         if (p.recap) s.recap = p.recap;   // recover the running memory from the latest scene
         lastParsed = p;

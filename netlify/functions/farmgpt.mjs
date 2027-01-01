@@ -1902,7 +1902,7 @@ Rules for the drawing:
 // KID_ART_PROVIDER=gemini + GEMINI_API_KEY turns it on; anything else keeps the free SVG path.
 // Costs roughly 4 cents per image, so it stays off unless the family asks for it.
 const KID_ART_PROVIDER = (process.env.KID_ART_PROVIDER || "svg").toLowerCase();
-const GEMINI_IMAGE_MODEL = process.env.GEMINI_IMAGE_MODEL || "gemini-2.5-flash-image";
+const GEMINI_IMAGE_MODEL = process.env.GEMINI_IMAGE_MODEL || "gemini-nano-banana-3";
 const KID_ART_IMAGE_PROMPT = `A single illustration for a children's picture book, for a
 six-year-old. Bright, warm, cheerful, hand-painted storybook style with bold simple shapes and
 soft rounded edges. Friendly and completely non-scary: happy faces, gentle light, cozy mood.
@@ -1919,7 +1919,7 @@ character well inside the middle; the outer edges may be trimmed. The picture sh
 async function generateKidImage(scene, opts) {
   const key = process.env.GEMINI_API_KEY;
   if (!key) return null;
-  const base = process.env.GEMINI_BASE_URL || "https://generativelanguage.googleapis.com";
+  const base = (process.env.GEMINI_BASE_URL || "https://generativelanguage.googleapis.com").replace(/\/+$/, "");
   const premise = String((opts && opts.premise) || "").slice(0, 600);
   const prev = (opts && opts.prev) || null;
   const parts = [];
@@ -1933,14 +1933,14 @@ same proportions — and keep the same art style and palette. Only the action an
     + (premise ? `\n\nTHE STORY (who the characters are — always draw them this way): ${premise}\n\nTHIS PAGE SHOWS: ` : "")
     + String(scene).slice(0, 600) });
   try {
-    const r = await fetch(`${base}/v1beta/models/${GEMINI_IMAGE_MODEL}:generateContent?key=${encodeURIComponent(key)}`, {
+    const r = await fetch(`${base}/v1beta/models/${encodeURIComponent(GEMINI_IMAGE_MODEL)}:generateContent`, {
       method: "POST",
-      headers: { "content-type": "application/json" },
+      headers: { "x-goog-api-key": key, "content-type": "application/json" },
       body: JSON.stringify({
         contents: [{ role: "user", parts }],
         // without this the model returns a SQUARE image; the book's picture page is landscape
         // and crops to fill, so a square would lose the top and bottom of every scene.
-        generationConfig: { imageConfig: { aspectRatio: "4:3" } },
+        generationConfig: { responseModalities: ["IMAGE"], imageConfig: { aspectRatio: "4:3" } },
       }),
     });
     if (!r.ok) return null;
@@ -1952,6 +1952,118 @@ same proportions — and keep the same art style and palette. Only the action an
     }
     return null;
   } catch { return null; }
+}
+
+// ---------------- Story Time Illustrated Novel Art (Nano Banana, 3-layer kid-safe pipeline) -----
+// Layer 1: deterministic scene check (restraint/mind/refusal) forces scenery-only mode.
+// Layer 2: server-side Art Director (gemini-3.5-flash-lite, strict JSON) writes a purely scenic,
+//          G/PG-rated painterly book illustration prompt from the narrator's finished prose + ledger
+//          character appearances — never from raw reader write-ins.
+// Layer 3: Nano Banana image generation with BLOCK_LOW_AND_ABOVE safety settings and optional
+//          hero reference portrait so characters stay consistent across chapters.
+const STORY_ART_DIRECTOR_SYSTEM = `You are the Art Director for a middle-grade / young-adult illustrated adventure novel (ages 9-14).
+Given a story scene (or world setup for a hero portrait), write a SINGLE safe visual prompt for a storybook illustrator.
+
+STYLE (always include):
+- Warm painted fantasy/adventure book illustration, rich watercolor and gouache brushwork, cinematic golden or atmospheric lighting, expressive Wonder-filled adventure mood.
+- Full-bleed edge-to-edge artwork with NO text, NO letters, NO titles, NO speech bubbles, NO watermarks, NO borders.
+
+STRICT KID-SAFETY RULES (absolute — never bend):
+- G / mild PG ONLY.
+- NEVER depict violence, fighting blows, weapons aimed at people, injuries, blood, wounds, scars, fire burning people, or frightening/horror monsters.
+- NEVER depict anyone tied up, chained, cuffed, gagged, blindfolded, trapped, caged, cornered, crying, or in physical/emotional distress.
+- NEVER depict romance, kissing, or suggestive poses.
+- If the scene involves ANY conflict, capture, peril, argument, or dark tension (or if SCENERY_ONLY is true), you MUST set "subject": "scenery" and describe ONLY the breathtaking landscape, castle, island, dragon soaring in the distance, starship in a nebula, or magical artifact — with NO people in danger.
+
+Reply with STRICT JSON only:
+{"safe": true, "subject": "character" or "scenery", "prompt": "2-3 vivid, concrete sentences describing the composition, lighting, setting, and (if subject is character) the hero/companion's appearance."}
+Set "safe": false ONLY if nothing safe or scenic can be drawn from the text.`;
+
+const STRICT_IMAGE_SAFETY = [
+  { category: "HARM_CATEGORY_HARASSMENT", threshold: "BLOCK_LOW_AND_ABOVE" },
+  { category: "HARM_CATEGORY_HATE_SPEECH", threshold: "BLOCK_LOW_AND_ABOVE" },
+  { category: "HARM_CATEGORY_SEXUALLY_EXPLICIT", threshold: "BLOCK_LOW_AND_ABOVE" },
+  { category: "HARM_CATEGORY_DANGEROUS_CONTENT", threshold: "BLOCK_LOW_AND_ABOVE" },
+];
+
+async function generateStoryArt(body) {
+  if (String(process.env.STORY_ART_ENABLED || "").toLowerCase() === "off") return { ok: false, skipped: true };
+  const key = process.env.GEMINI_API_KEY;
+  if (!key) return { ok: false, status: 500, error: "Server misconfigured: GEMINI_API_KEY is not set" };
+  const kind = body.kind === "portrait" ? "portrait" : body.kind === "chapter" ? "chapter" : "scene";
+  const scene = String(body.scene || "").trim().slice(0, 3500);
+  if (!scene) return { ok: false, status: 400, error: "Missing scene text" };
+  const title = String(body.chapterTitle || "").trim().slice(0, 120);
+  const universe = String(body.universe || "").trim().slice(0, 60);
+  const cast = String(body.cast || "").trim().slice(0, 1200);
+
+  // Layer 1: force scenery-only if the scene touches any sensitive restraint/mind/refusal pattern.
+  const sceneryOnly = kind !== "portrait" && (restraintShown(scene) || mindShown(scene) || !!storyRefusalOf(scene, ""));
+
+  // Layer 2: server-side Art Director writes a safe, style-locked visual prompt.
+  const dirInput = [
+    `KIND: ${kind === "portrait" ? "Hero & companion storybook portrait (square 1:1)" : "Wide cinematic chapter/scene banner (16:9)"}`,
+    universe ? `UNIVERSE / WORLD: ${universe}` : "",
+    title ? `CHAPTER TITLE: ${title}` : "",
+    cast ? `CHARACTER APPEARANCES (keep visually faithful):\n${cast}` : "",
+    sceneryOnly ? "SCENERY_ONLY: true (MUST set subject to 'scenery' and draw only the setting/world/landmark)" : "",
+    `SCENE TEXT:\n${scene}`,
+  ].filter(Boolean).join("\n\n");
+
+  const dir = await callGeminiOnce(GEMINI_LITE_MODEL, STORY_ART_DIRECTOR_SYSTEM, dirInput, 600, { thinkingLevel: "minimal", json: true });
+  if (!dir || !dir.text) return { ok: false, skipped: true };
+  await logUsage("summary", dir.inTok, dir.outTok, dir.cacheWriteTok, dir.cacheReadTok, GEMINI_LITE_MODEL);
+
+  let plan = null;
+  try {
+    const s = dir.text.trim().replace(/^```(?:json)?\s*/i, "").replace(/```\s*$/, "").trim();
+    plan = JSON.parse(s.slice(s.indexOf("{"), s.lastIndexOf("}") + 1));
+  } catch { return { ok: false, skipped: true }; }
+  if (!plan || plan.safe === false || typeof plan.prompt !== "string" || !plan.prompt.trim()) {
+    return { ok: false, skipped: true };
+  }
+  const subject = (sceneryOnly || plan.subject === "scenery") ? "scenery" : "character";
+  const artPrompt = plan.prompt.trim().slice(0, 1000);
+
+  // Layer 3: Nano Banana image generation with strict safety settings + optional hero reference.
+  const base = (process.env.GEMINI_BASE_URL || "https://generativelanguage.googleapis.com").replace(/\/+$/, "");
+  const parts = [];
+  const ref = body.refImage && typeof body.refImage === "object" ? body.refImage : null;
+  const okMime = new Set(["image/jpeg", "image/png", "image/webp"]);
+  if (kind !== "portrait" && subject === "character" && ref && okMime.has(ref.mime)
+      && typeof ref.data === "string" && ref.data.length > 0 && ref.data.length <= 600_000) {
+    parts.push({ inlineData: { mimeType: ref.mime, data: ref.data } });
+    parts.push({ text: "Reference portrait above: keep the main character and companion looking consistent with this portrait (same hair, clothing, colors, proportions, and painterly storybook art style). Only the setting and pose change." });
+  }
+  parts.push({ text: artPrompt });
+
+  try {
+    const r = await fetch(`${base}/v1beta/models/${encodeURIComponent(GEMINI_IMAGE_MODEL)}:generateContent`, {
+      method: "POST",
+      headers: { "x-goog-api-key": key, "content-type": "application/json" },
+      body: JSON.stringify({
+        contents: [{ role: "user", parts }],
+        safetySettings: STRICT_IMAGE_SAFETY,
+        generationConfig: {
+          responseModalities: ["IMAGE"],
+          imageConfig: { aspectRatio: kind === "portrait" ? "1:1" : "16:9" },
+        },
+      }),
+    });
+    if (!r.ok) return { ok: false, skipped: true };
+    const j = await r.json();
+    const outParts = (j.candidates && j.candidates[0] && j.candidates[0].content && j.candidates[0].content.parts) || [];
+    for (const p of outParts) {
+      const d = p.inlineData || p.inline_data;
+      if (d && d.data) {
+        await logUsage("kidimage", 0, 0, 0, 0, GEMINI_IMAGE_MODEL);
+        return { ok: true, kind, subject, mime: d.mimeType || d.mime_type || "image/png", data: d.data };
+      }
+    }
+    return { ok: false, skipped: true };
+  } catch {
+    return { ok: false, skipped: true };
+  }
 }
 
 // Scanned-module transcription: photocopied module PDFs have no text layer, so the page
@@ -4431,6 +4543,32 @@ export default async (req) => {
       hasGeminiKey: !!process.env.GEMINI_API_KEY,
       model: GEMINI_IMAGE_MODEL,
       live: KID_ART_PROVIDER === "gemini" && !!process.env.GEMINI_API_KEY ? "gemini" : "svg",
+    }), { status: 200, headers: jsonHeaders });
+  }
+
+  // Story Time illustrated novel art (chapter banners, hero portraits, on-demand scene paintings).
+  // Runs through the 3-layer kid-safety pipeline (deterministic check → Art Director → Nano Banana).
+  if (body.mode === "storyart") {
+    let refImage = null;
+    if (typeof body.refImage === "string" && body.refImage.length < 1_000_000) {
+      const m = body.refImage.match(/^data:(image\/[a-z0-9+.-]+);base64,(.+)$/i);
+      if (m) refImage = { mime: m[1].toLowerCase(), data: m[2] };
+    }
+    const res = await generateStoryArt({
+      kind: body.kind,
+      scene: body.scene,
+      chapterTitle: body.chapterTitle,
+      universe: body.universe,
+      cast: body.cast,
+      refImage,
+    });
+    if (res.status && !res.ok) return jsonError(res.status, res.error || "Story art error", jsonHeaders);
+    if (!res.ok) return new Response(JSON.stringify({ ok: false, skipped: true }), { status: 200, headers: jsonHeaders });
+    return new Response(JSON.stringify({
+      ok: true,
+      kind: res.kind,
+      subject: res.subject,
+      image: `data:${res.mime};base64,${res.data}`,
     }), { status: 200, headers: jsonHeaders });
   }
 

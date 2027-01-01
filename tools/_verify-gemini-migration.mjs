@@ -95,8 +95,29 @@ const gemSrv = http.createServer((req, res) => {
 
     // Non-streaming generateContent
     res.writeHead(200, { "content-type": "application/json" });
+    if (model.includes("nano-banana") || model.includes("-image")) {
+      res.end(JSON.stringify({
+        candidates: [{
+          content: {
+            parts: [{ inlineData: { mimeType: "image/png", data: "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=" } }],
+          },
+          finishReason: "STOP",
+        }],
+      }));
+      return;
+    }
     let replyText = '{"ok":true}';
-    if (body.system_instruction?.parts?.[0]?.text?.includes("nutrition assistant")) {
+    if (body.system_instruction?.parts?.[0]?.text?.includes("Art Director")) {
+      const userTxt = body.contents?.[0]?.parts?.[0]?.text || "";
+      const sceneryOnly = userTxt.includes("SCENERY_ONLY: true");
+      replyText = JSON.stringify({
+        safe: true,
+        subject: sceneryOnly ? "scenery" : "character",
+        prompt: sceneryOnly
+          ? "A sweeping watercolor landscape of misty Viking sea stacks at golden hour, no people."
+          : "A warm painted storybook illustration of a young rider and a black dragon soaring above sunlit clouds.",
+      });
+    } else if (body.system_instruction?.parts?.[0]?.text?.includes("nutrition assistant")) {
       replyText = JSON.stringify({ name: "Apple", total: 95, items: [{ n: "apple", c: 95 }], protein: 0, carbs: 25, fat: 0 });
     } else if (body.system_instruction?.parts?.[0]?.text?.includes("TeacherGPT")) {
       replyText = JSON.stringify({
@@ -371,6 +392,44 @@ console.log("\n— 8. Medium #4: gemini-decision-2 pre-flight safety guard —")
   const rOpen = await post({ mode: "story", messages: [{ role: "user", content: "Fly Toothless over the cliffs." }] });
   decBehavior = null;
   ok(rOpen.status === 200 && rOpen.text.includes("Visible story text."), "Decisions API 500 fails open so stories never break");
+}
+
+console.log("\n— 9. Story Time Nano Banana illustrations (mode: storyart, 3-layer safety) —");
+{
+  const fakeRef = "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkSEw8UHRofHh0aHBwgJC4nICIsIxwcKDcpLDAxNDQ0Hyc5PTgyPC4zNDL/wAALCAABAAEBAREA/8QAFAABAAAAAAAAAAAAAAAAAAAACf/EABQQAQAAAAAAAAAAAAAAAAAAAAD/2gAIAQEAAD8AVN//2Q==";
+
+  // Portrait (1:1)
+  const rp = await post({ mode: "storyart", kind: "portrait", scene: "Eleanor stood beside Toothless on Berk's cliff.", universe: "httyd" });
+  const dp = JSON.parse(rp.text);
+  const imgReqP = lastGem();
+  ok(rp.status === 200 && dp.ok === true && dp.kind === "portrait" && dp.image.startsWith("data:image/png;base64,"),
+    "storyart portrait returns data URL image");
+  ok(imgReqP.model === "gemini-nano-banana-3" && imgReqP.body.generationConfig?.imageConfig?.aspectRatio === "1:1",
+    "storyart portrait uses gemini-nano-banana-3 at 1:1");
+  ok(Array.isArray(imgReqP.body.safetySettings) && imgReqP.body.safetySettings.every((s) => s.threshold === "BLOCK_LOW_AND_ABOVE"),
+    "storyart sends strict BLOCK_LOW_AND_ABOVE safetySettings");
+
+  // Chapter banner (16:9) with hero reference image
+  const rc = await post({ mode: "storyart", kind: "chapter", chapterTitle: "Wings Over Berk", scene: "They soared over the sparkling sea.", universe: "httyd", refImage: fakeRef });
+  const dc = JSON.parse(rc.text);
+  const imgReqC = lastGem();
+  ok(rc.status === 200 && dc.ok === true && dc.kind === "chapter" && imgReqC.body.generationConfig?.imageConfig?.aspectRatio === "16:9",
+    "storyart chapter banner uses 16:9 aspect ratio");
+  ok(imgReqC.body.contents?.[0]?.parts?.some((p) => p.inlineData?.mimeType === "image/jpeg"),
+    "storyart chapter banner forwards hero portrait as inlineData reference");
+
+  // Sensitive scene forces SCENERY_ONLY and strips character reference
+  const rs = await post({ mode: "storyart", kind: "scene", scene: "The villain tried to tie her hands with chains in the dark dungeon.", refImage: fakeRef });
+  const ds = JSON.parse(rs.text);
+  const imgReqS = lastGem();
+  ok(rs.status === 200 && ds.ok === true && ds.subject === "scenery", "sensitive scene forces scenery-only subject");
+  ok(!imgReqS.body.contents?.[0]?.parts?.some((p) => p.inlineData), "scenery-only illustration omits character reference image");
+
+  // Kill-switch
+  process.env.STORY_ART_ENABLED = "off";
+  const rk = await post({ mode: "storyart", kind: "chapter", scene: "A sunny meadow." });
+  delete process.env.STORY_ART_ENABLED;
+  ok(rk.status === 200 && JSON.parse(rk.text).skipped === true, "STORY_ART_ENABLED=off cleanly skips art generation");
 }
 
 gemSrv.close();
