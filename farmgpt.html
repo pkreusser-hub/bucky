@@ -2946,7 +2946,7 @@ if (window.self !== window.top) document.documentElement.classList.add("embedded
   let storyPaintingNow = false;
 
   function storyArtBucket() {
-    const raw = currentUser();
+    const raw = localStorage.getItem("choreUser") || "";
     return raw === "Dad" ? "Dad" : canonStoryUser(raw);
   }
   function readStoryArtCount() {
@@ -2955,7 +2955,7 @@ if (window.self !== window.top) document.documentElement.classList.add("embedded
     try {
       const m = JSON.parse(localStorage.getItem(STORY_ART_COUNT_KEY) || "{}");
       const entry = m[who];
-      return entry && entry.day === farmToday() ? (entry.n | 0) : 0;
+      return entry && entry.day === centralDay() ? (entry.n | 0) : 0;
     } catch { return 0; }
   }
   function bumpStoryArtCount() {
@@ -2963,7 +2963,7 @@ if (window.self !== window.top) document.documentElement.classList.add("embedded
     if (who === "Dad") return;
     try {
       const m = JSON.parse(localStorage.getItem(STORY_ART_COUNT_KEY) || "{}");
-      const today = farmToday();
+      const today = centralDay();
       const prev = m[who] && m[who].day === today ? (m[who].n | 0) : 0;
       m[who] = { day: today, n: prev + 1 };
       localStorage.setItem(STORY_ART_COUNT_KEY, JSON.stringify(m));
