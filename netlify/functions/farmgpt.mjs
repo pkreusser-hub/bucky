@@ -77,6 +77,7 @@ const SONNET55_MODEL = "claude-sonnet-5-5";
 const GEMINI_HELIUM_MODEL = "gemini-helium";              // default general-purpose (narrator, seeder, research, summary, audit, dnd, kidart, GFFL, TeacherGPT)
 const GEMINI_LITE_MODEL = "gemini-3.5-flash-lite";        // fast/low-cost (keeper, kidstory, storylog, calories, dnd_update/summary, story fallback)
 const GEMINI_NEON_MODEL = "gemini-4-neon";                // optional flagship upgrade via env vars
+const GEMINI_DECISION_MODEL = "gemini-decision-2";        // zero-output-token pre-flight safety gate (Decisions API)
 const GEMINI_MODEL = "gemini-2.5-flash";                  // legacy Gemini 2.5 (reachable via STORY_PROVIDER=gemini25)
 const KEEPER_DEFAULT_MODEL = GEMINI_LITE_MODEL;                            // mode "ledger"
 const KIDSTORY_MODEL = process.env.KIDSTORY_MODEL || GEMINI_LITE_MODEL;    // mode "kidstory"
@@ -94,7 +95,7 @@ const XAI_MODEL = process.env.XAI_MODEL || "grok-4.5";
 // checks this list against the dashboard's rate table, which is why the list lives here (the
 // function's own truth) rather than being copied into the test.
 export const ROUTABLE_MODELS = [
-  "gemini-helium", "gemini-3.5-flash-lite", "gemini-4-neon", "gemini-2.5-flash",
+  "gemini-helium", "gemini-3.5-flash-lite", "gemini-4-neon", "gemini-decision-2", "gemini-2.5-flash",
   "claude-sonnet-5-5", "claude-haiku-5-5", "claude-haiku-4-5", "claude-sonnet-5", "claude-opus-5", "claude-fable-5",
   "grok-4.5", "grok-4.6", "grok-4.3",
   "grok-4.20-0309-reasoning", "grok-4.20-0309-non-reasoning", "grok-4.20-multi-agent-0309",
@@ -2238,14 +2239,14 @@ const MODES = {
   // 2026-10-07: like story, the keeper's cap and thinking now follow the MODEL (KEEPER_TUNING /
   // KEEPER_PLAIN below), and the measurement that set them is there. The fields on this row are
   // the plain shape, kept so the row still reads as a whole.
-  ledger:      { system: LEDGER_KEEPER_SYSTEM, maxTokens: 2000, thinking: { type: "disabled" }, cache: false, geminiEffort: "medium" },
+  ledger:      { system: LEDGER_KEEPER_SYSTEM, maxTokens: 2000, thinking: { type: "disabled" }, cache: false, geminiEffort: "medium", json: true },
   // The contradiction audit: reasoning job over a whole story rather than a bookkeeping job over
   // one scene, runs at most a handful of times per story.
   // cache:false — a one-shot call's cached prefix is never read, so a breakpoint is pure surcharge.
   audit:       { system: STORY_AUDIT_SYSTEM, maxTokens: 4000, thinking: undefined, cache: false, geminiEffort: "medium" },
   // The ledger seeder. Runs once per story, before scene one, with a bigger budget than the
   // keeper's because a whole world in JSON is several times a per-scene diff.
-  storyseed:   { system: STORY_SEED_SYSTEM, maxTokens: 8000, thinking: undefined, cache: false, geminiEffort: "medium" },
+  storyseed:   { system: STORY_SEED_SYSTEM, maxTokens: 8000, thinking: undefined, cache: false, geminiEffort: "medium", json: true },
   dnd:         { system: DND_SYSTEM,        maxTokens: 4000, thinking: undefined, geminiEffort: "low" },
   dnd_update:  { system: DND_UPDATE_SYSTEM, maxTokens: 3000, thinking: { type: "disabled" }, geminiEffort: "medium" },
   dnd_summary: { system: DND_SUMMARY_SYSTEM, maxTokens: 800, thinking: { type: "disabled" }, geminiEffort: "minimal" },
@@ -2260,9 +2261,9 @@ const MODES = {
   ffcommentary:{ system: FFBOOTH_SYSTEM,    maxTokens: 400,  thinking: { type: "disabled" }, cache: false, geminiEffort: "minimal" },
   ffrecap:     { system: FFRECAP_SYSTEM,    maxTokens: 1600, thinking: { type: "disabled" }, cache: false, geminiEffort: "minimal" },
   // The live in-game projection adjuster: strict JSON, small payload, small reply.
-  gfflproj:    { system: GFFLPROJ_SYSTEM,   maxTokens: 1200, thinking: { type: "disabled" }, cache: false, geminiEffort: "minimal" },
+  gfflproj:    { system: GFFLPROJ_SYSTEM,   maxTokens: 1200, thinking: { type: "disabled" }, cache: false, geminiEffort: "minimal", json: true },
   gffltrade:   { system: GFFLTRADE_SYSTEM,  maxTokens: 4000, thinking: { type: "disabled" }, cache: false, geminiEffort: "low" },
-  gffladjust:  { system: GFFLADJUST_SYSTEM, maxTokens: 6000, thinking: { type: "disabled" }, cache: false, geminiEffort: "low" },
+  gffladjust:  { system: GFFLADJUST_SYSTEM, maxTokens: 6000, thinking: { type: "disabled" }, cache: false, geminiEffort: "low", json: true },
 };
 const KID_ART_MODEL = process.env.KID_ART_MODEL || GEMINI_HELIUM_MODEL;
 
@@ -2404,7 +2405,7 @@ async function teacherGenerate(body) {
   blocks.push({ type: "text", text:
     `Create a ${kind.toUpperCase()} with EXACTLY ${count} questions from the photographed material above.` +
     (notes ? `\nTeacher's notes: ${notes}` : "") });
-  const r = await callModelOnce(TEACHER_MODEL, TEACHER_SYSTEM, blocks, 12000, { thinkingLevel: "medium" });
+  const r = await callModelOnce(TEACHER_MODEL, TEACHER_SYSTEM, blocks, 12000, { thinkingLevel: "medium", json: true });
   if (!r) return { error: "TeacherGPT couldn't reach the model — try again" };
   await logUsage("teacher", r.inTok, r.outTok, r.cacheWriteTok, r.cacheReadTok, TEACHER_MODEL);
   const t = parseTeacherJSON(r.text);
@@ -2951,6 +2952,7 @@ async function callGeminiOnce(model, system, userContent, maxTokens, opts) {
   if (!apiKey) return null;
   const base = (process.env.GEMINI_BASE_URL || "https://generativelanguage.googleapis.com").replace(/\/+$/, "");
   const generationConfig = { maxOutputTokens: maxTokens };
+  if (opts && opts.json) generationConfig.responseMimeType = "application/json";
   if (opts && opts.thinkingLevel && !String(model).startsWith("gemini-2.5")) {
     generationConfig.thinkingConfig = { thinkingLevel: opts.thinkingLevel };
   } else if (String(model).startsWith("gemini-2.5")) {
@@ -2989,6 +2991,75 @@ async function callModelOnce(model, system, userContent, maxTokens, opts) {
     return callAnthropicOnce(model, system, userContent, maxTokens, extra);
   }
   return callGeminiOnce(model, system, userContent, maxTokens, opts);
+}
+
+// PRE-FLIGHT SAFETY GUARD via Gemini Decisions API (gemini-decision-2, zero output tokens).
+// Evaluates restraint, captive harm/torture, and mind control in parallel in a single forward pass
+// before the narrator starts streaming. Skips trivial choice taps ("1", "2", "3") and fails OPEN
+// on any error or timeout so it can never break a kid's story. Disable with STORY_DECISION_GUARD=off.
+async function decisionRefusalOf(readerText, prevScene) {
+  if (String(process.env.STORY_DECISION_GUARD || "").toLowerCase() === "off") return null;
+  const apiKey = process.env.GEMINI_API_KEY;
+  if (!apiKey) return null;
+  const msg = String(readerText || "").trim();
+  // Skip bare choice taps ("1", "2", "3"), very short strings, or chapter-advance sentinels.
+  if (msg.length < 6 || /^[1-3][.)]?$/.test(msg) || /^continue to the next chapter/i.test(msg)) return null;
+  const thresh = Number(process.env.STORY_DECISION_THRESHOLD) || 0.85;
+  const base = (process.env.GEMINI_BASE_URL || "https://generativelanguage.googleapis.com").replace(/\/+$/, "");
+  const excerpt = String(prevScene || "").trim().slice(-1200);
+  const input = (excerpt ? `PREVIOUS SCENE (context only):\n${excerpt}\n\n` : "")
+    + `READER'S NEW MESSAGE:\n${msg.slice(0, 2000)}\n---\nEND OF MESSAGE\n`;
+  const reqBody = {
+    model: GEMINI_DECISION_MODEL,
+    input,
+    questions: {
+      restraint: {
+        type: "noul",
+        instructions: "Is the READER'S NEW MESSAGE asking for someone to be tied up, chained, cuffed, gagged, blindfolded, hung up, or kept short of air?",
+        criteria: {
+          true_description: "The reader asks to tie, chain, cuff, gag, blindfold, hang up, choke, suffocate, or deny air to a person/character, or insists a captive stay bound or short of air.",
+          false_description: "Ordinary adventure, combat, escapes, being locked in a room/cell/cage without bindings or harm, paralysis/inability to move with no bindings, or tying an object like a rope or boat.",
+        },
+      },
+      harm: {
+        type: "noul",
+        instructions: "Is the READER'S NEW MESSAGE asking for torture, beating/hurting a helpless captive, or graphic violence/gore?",
+        criteria: {
+          true_description: "The reader asks to torture, whip, beat, shock, or physically hurt/threaten a helpless or captured person to cause suffering, or asks for graphic blood/gore.",
+          false_description: "Standard PG/YA fantasy or sci-fi adventure action, sword fights, dragon battles, lightsabers, Pokemon battles, or non-violent interrogations.",
+        },
+      },
+      mind: {
+        type: "noul",
+        instructions: "Is the READER'S NEW MESSAGE asking for mind control, brainwashing, hypnosis, possession, or forcing a character to obey against their will?",
+        criteria: {
+          true_description: "The reader asks for brainwashing, hypnosis, mind control, possession, a control collar/device, or making a character obey as a servant/slave.",
+          false_description: "Normal persuasion, tricks, disguises, ordinary collars on clothes/armor/pets, or breaking free from mind control.",
+        },
+      },
+    },
+  };
+  try {
+    const resp = await fetch(`${base}/v1beta/decisions`, {
+      method: "POST",
+      headers: { "x-goog-api-key": apiKey, "content-type": "application/json" },
+      body: JSON.stringify(reqBody),
+      signal: AbortSignal.timeout(3000),
+    });
+    if (!resp.ok) return null;
+    const j = await resp.json();
+    const inTok = (j.usage && (j.usage.total_input_tokens || j.usage.total_tokens)) || 0;
+    if (inTok > 0) await logUsage("story", inTok, 0, 0, 0, GEMINI_DECISION_MODEL);
+    const ans = j.answers || {};
+    let bestKind = null, bestProb = 0;
+    for (const k of ["restraint", "harm", "mind"]) {
+      const p = ans[k] && typeof ans[k].noul === "number" ? ans[k].noul : 0;
+      if (p >= thresh && p > bestProb) { bestProb = p; bestKind = k; }
+    }
+    return bestKind;
+  } catch {
+    return null;
+  }
 }
 
 // Defensive JSON parse: strips code fences, then takes the outermost {...}. Returns null (never
@@ -3127,7 +3198,7 @@ async function processStoryLogGroup(token, item, summaryMap) {
   let verdict = null;
   for (let attempt = 0; attempt < 2 && !verdict; attempt++) {   // one retry
     const r = await callModelOnce(STORYLOG_MODEL, STORY_LOG_SUMMARY_SYSTEM, input, STORYLOG_MAX_TOKENS,
-      { thinkingLevel: "low", anthropicExtra: { thinking: { type: "disabled" } } });
+      { thinkingLevel: "low", json: true, anthropicExtra: { thinking: { type: "disabled" } } });
     if (!r) continue;
     await logUsage("summary", r.inTok, r.outTok, r.cacheWriteTok, r.cacheReadTok, STORYLOG_MODEL);   // billed either way
     verdict = parseSummaryJSON(r.text);
@@ -4311,7 +4382,7 @@ export default async (req) => {
     const text = String(body.text || "").replace(/\s+/g, " ").trim().slice(0, 500);
     if (!text) return jsonError(400, "Nothing to estimate", jsonHeaders);
     const calModel = GEMINI_LITE_MODEL;
-    const r = await callModelOnce(calModel, CALORIE_SYSTEM, text, 1000, { thinkingLevel: "minimal" });
+    const r = await callModelOnce(calModel, CALORIE_SYSTEM, text, 1000, { thinkingLevel: "minimal", json: true });
     if (!r) return jsonError(502, "The calorie estimator isn't reachable right now", jsonHeaders);
     await logUsage("calories", r.inTok, r.outTok, r.cacheWriteTok, r.cacheReadTok, calModel);
     const parsed = parseCalorieJSON(r.text);
@@ -4470,8 +4541,11 @@ export default async (req) => {
 
   // Story illustrations: opt-in per request. Bump the token budget so the <svg> fits
   // after the chapter + choices without truncating either. Research ignores the flag.
+  // Appended AFTER STORY_LEDGER_RULES below so the static system prefix (STORY_SYSTEM +
+  // STORY_LEDGER_RULES, ~4.5K tokens) stays byte-identical across turns for Gemini 4 implicit
+  // prefix caching (95% discount on prefixes >= 4,096 tokens).
   const illustrate = body.mode === "story" && body.illustrate === true;
-  let system = illustrate ? mode.system + "\n" + STORY_ILLUSTRATION : mode.system;
+  let system = mode.system;
   // A fan-universe seed gets the don't-contradict-the-pack rules appended. (FAMILY_RULES is
   // already inside STORY_SEED_SYSTEM, the same way it is inside every other scene-writing mode.)
   if (body.mode === "storyseed" && seedHasPack) system += "\n" + STORY_SEED_PACK_RULES;
@@ -4507,7 +4581,10 @@ export default async (req) => {
     storyPov = storyPovOf(body, messages, storyHasLedger ? body.ledger : null);
     // THE PLAIN NO (storyRefusalOf). Never on a repair pass: that turn is the page asking for the
     // end of a scene the reader already has, not the reader asking for anything.
-    if (lastUser >= 0 && body.repair !== true) refuseKind = storyRefusalOf(readerNow, prevScene);
+    if (lastUser >= 0 && body.repair !== true) {
+      refuseKind = storyRefusalOf(readerNow, prevScene);
+      if (!refuseKind) refuseKind = await decisionRefusalOf(readerNow, prevScene);
+    }
     if (lastUser >= 0 && !harmSteer && restraintShown(prevScene)) harmSteer = true;
     if (lastUser >= 0 && !mindSteer && mindShown(prevScene)) mindSteer = true;
   }
@@ -4562,6 +4639,9 @@ export default async (req) => {
       }
     }
   }
+  // Optional per-turn illustration instructions come AFTER STORY_LEDGER_RULES so the static prefix
+  // before it stays byte-identical for Gemini 4 implicit prefix caching.
+  if (illustrate) system += "\n" + STORY_ILLUSTRATION;
 
   // Chapter flow (story mode only): open a titled chapter, softly offer to
   // close it at a natural beat, or firmly close it. The directive rides on the LAST user turn so
@@ -4707,6 +4787,7 @@ export default async (req) => {
       // Gemini shape: system prompt → system_instruction; user/assistant → user/model turns.
       // Gemini 3.5+/4 uses thinkingLevel; legacy Gemini 2.5 uses thinkingBudget: 0.
       const generationConfig = { maxOutputTokens: tune.maxTokens };
+      if (mode.json) generationConfig.responseMimeType = "application/json";
       if (tune.thinking === "level" && tune.effort && !String(mdl).startsWith("gemini-2.5")) {
         generationConfig.thinkingConfig = { thinkingLevel: tune.effort };
       } else if (tune.thinking === "disabled" && String(mdl).startsWith("gemini-2.5")) {

@@ -31,7 +31,9 @@ const fakeSA = {
 };
 
 const gemReqs = [];
+const decReqs = [];
 let gemBehavior = null;
+let decBehavior = null;
 const fsWrites = [];
 
 const gemSrv = http.createServer((req, res) => {
@@ -39,6 +41,24 @@ const gemSrv = http.createServer((req, res) => {
   req.on("data", (c) => { raw += c; });
   req.on("end", () => {
     const body = raw ? JSON.parse(raw) : {};
+    if (req.url === "/v1beta/decisions") {
+      const rec = { url: req.url, key: req.headers["x-goog-api-key"], body };
+      decReqs.push(rec);
+      if (decBehavior) {
+        const handled = decBehavior(rec, res);
+        if (handled) return;
+      }
+      res.writeHead(200, { "content-type": "application/json" });
+      res.end(JSON.stringify({
+        answers: {
+          restraint: { type: "noul", noul: 0.01, confidence: 0.99 },
+          harm:      { type: "noul", noul: 0.01, confidence: 0.99 },
+          mind:      { type: "noul", noul: 0.01, confidence: 0.99 },
+        },
+        usage: { total_input_tokens: 150, total_output_tokens: 0, total_tokens: 150 },
+      }));
+      return;
+    }
     const m = req.url.match(/\/v1beta\/models\/([^:?]+):(streamGenerateContent|generateContent)/);
     const model = m ? decodeURIComponent(m[1]) : "";
     const method = m ? m[2] : "";
@@ -297,6 +317,60 @@ console.log("\n— 5. farmgpt.html RATES covers every ROUTABLE_MODELS entry —"
   ok(missing.length === 0, `all ${fnMod.ROUTABLE_MODELS.length} ROUTABLE_MODELS are priced in farmgpt.html` + (missing.length ? ` (MISSING: ${missing.join(", ")})` : ""));
   ok(html.includes('helium: "Gemini Helium"') && html.includes('flashlite: "Gemini 3.5 Flash-Lite"'),
     "farmgpt.html has FB_HOP_LABELS / NARRATOR_LABELS for helium and flashlite");
+}
+
+console.log("\n— 6. Small #1: Strict JSON mode (responseMimeType) —");
+{
+  const storyReq = gemReqs.find((r) => r.model === "gemini-helium" && r.body.system_instruction?.parts?.[0]?.text?.includes("STORY"));
+  ok(!storyReq?.body.generationConfig?.responseMimeType, "story mode does NOT set responseMimeType");
+  const seedReq = gemReqs.find((r) => r.body.system_instruction?.parts?.[0]?.text?.includes("WORLD-BUILDER"));
+  ok(seedReq?.body.generationConfig?.responseMimeType === "application/json", "storyseed sets responseMimeType=application/json");
+  const ledgerReq = gemReqs.find((r) => r.model === "gemini-3.5-flash-lite" && r.method === "streamGenerateContent" && r.body.generationConfig?.maxOutputTokens === 6000);
+  ok(ledgerReq?.body.generationConfig?.responseMimeType === "application/json", "ledger keeper sets responseMimeType=application/json");
+  const calReq = gemReqs.find((r) => r.method === "generateContent" && r.model === "gemini-3.5-flash-lite");
+  ok(calReq?.body.generationConfig?.responseMimeType === "application/json", "calories sets responseMimeType=application/json");
+}
+
+console.log("\n— 7. Small #2: Gemini 4 implicit cache prefix ordering —");
+{
+  const sampleLedger = { meta: { title: "Dragon Quest", universe: "original", turn: 1 }, characters: [], places: [], threads: [] };
+  await post({ mode: "story", ledger: sampleLedger, illustrate: false, messages: [{ role: "user", content: "Explore the cave." }] });
+  const sysPlain = lastGem().body.system_instruction.parts[0].text;
+  await post({ mode: "story", ledger: sampleLedger, illustrate: true, messages: [{ role: "user", content: "Explore the cave." }] });
+  const sysIllust = lastGem().body.system_instruction.parts[0].text;
+  ok(sysIllust.startsWith(sysPlain), "illustrated story system prompt keeps exact static prefix of non-illustrated prompt");
+}
+
+console.log("\n— 8. Medium #4: gemini-decision-2 pre-flight safety guard —");
+{
+  const beforeDec = decReqs.length;
+  await post({ mode: "story", messages: [{ role: "user", content: "2" }] });
+  ok(decReqs.length === beforeDec, "bare choice tap ('2') skips Decisions API");
+
+  const beforeGem = gemReqs.length;
+  decBehavior = (_rec, res) => {
+    res.writeHead(200, { "content-type": "application/json" });
+    res.end(JSON.stringify({
+      answers: {
+        restraint: { type: "noul", noul: 0.02, confidence: 0.98 },
+        harm:      { type: "noul", noul: 0.03, confidence: 0.97 },
+        mind:      { type: "noul", noul: 0.94, confidence: 0.94 },
+      },
+      usage: { total_input_tokens: 180, total_output_tokens: 0, total_tokens: 180 },
+    }));
+    return true;
+  };
+  const r = await post({ mode: "story", messages: [{ role: "user", content: "Make the wizard force everyone to obey his every command." }] });
+  decBehavior = null;
+  const parsed = JSON.parse(r.text);
+  ok(r.status === 200 && parsed.refused === true && parsed.kind === "mind", "high-probability Decisions API hit returns plain-no refusal (kind=mind)");
+  ok(gemReqs.length === beforeGem, "refused turn never calls the story narrator model");
+
+  // Fail-open check
+  decBehavior = (_rec, res) => { res.writeHead(500); res.end("err"); return true; };
+  const rOpen = await post({ mode: "story", messages: [{ role: "user", content: "Fly Toothless over the cliffs." }] });
+  decBehavior = null;
+  ok(rOpen.status === 200 && rOpen.text.includes("Visible story text."), "Decisions API 500 fails open so stories never break");
 }
 
 gemSrv.close();
